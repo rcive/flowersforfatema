@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#160E20" />
+  <meta name="description" content="A Garden Made of You — A little universe, created with love by Rifat, just for Fatema." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>A Garden Made of You — For Fatema</title>
+
+  <!-- Optional typography enhancement (gracefully falls back to refined system fonts offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Fixed Atmospheric Backdrop (Stars, Petals, Dust, Tap Hearts) -->
+  <canvas id="atmosphere-canvas" aria-hidden="true"></canvas>
+
+  <!-- Cinematic Depth & Lighting Layers -->
+  <div class="ambient-vignette" aria-hidden="true"></div>
+  <div class="scene-transition-veil" id="transition-veil" aria-hidden="true"></div>
+
+  <!-- Minimal Floating HUD -->
+  <header class="hud-top" aria-label="Experience controls">
+    <div class="chapter-indicator" aria-live="polite">
+      <span class="chapter-num" id="chapter-num">01</span>
+      <span class="chapter-sep" aria-hidden="true"></span>
+      <span class="chapter-label" id="chapter-label">Prologue</span>
+    </div>
+
+    <div class="audio-control" id="audio-control">
+      <button
+        type="button"
+        class="audio-btn"
+        id="audio-toggle"
+        aria-label="Play ambient music"
+        aria-pressed="false"
+      >
+        <span class="audio-bars" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+        <span class="audio-state-text" id="audio-state-text">Sound</span>
+      </button>
+
+      <button
+        type="button"
+        class="volume-expand-btn"
+        id="volume-toggle"
+        aria-label="Adjust volume"
+        aria-expanded="false"
+        aria-controls="volume-popover"
+      >
+        <svg viewBox="0 0 24 24" class="icon-svg" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      <div class="volume-popover" id="volume-popover" role="dialog" aria-label="Music volume" hidden>
+        <label class="volume-label" for="volume-slider">
+          <span>Volume</span>
+          <span id="volume-value">38%</span>
+        </label>
+        <input
+          type="range"
+          id="volume-slider"
+          min="0"
+          max="100"
+          value="38"
+          aria-label="Ambient music volume"
+        />
+        <p class="volume-note" id="volume-note">Ambient piano pad</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Six-Scene Stage -->
+  <main id="stage" aria-live="off">
+
+    <!-- ============================================================
+         SCENE 01 — THE FIRST IMPRESSION (Complete)
+         ============================================================ -->
+    <section
+      class="scene scene-01 is-active"
+      id="scene-1"
+      data-scene="1"
+      data-title="Prologue"
+      aria-labelledby="scene-1-heading"
+    >
+      <!-- Ambient Orb & Delicate Orbital Rings -->
+      <div class="hero-atmosphere" aria-hidden="true">
+        <div class="hero-orb"></div>
+        <div class="hero-orb-core"></div>
+        <div class="hero-ring hero-ring--outer"></div>
+        <div class="hero-ring hero-ring--inner"></div>
+      </div>
+
+      <div class="scene-content welcome-content">
+        <p class="welcome-eyebrow reveal-item" style="--delay: 0.15s">
+          A little something for someone special
+        </p>
+
+        <div class="ornament-divider reveal-item" style="--delay: 0.3s" aria-hidden="true">
+          <span class="divider-line"></span>
+          <svg viewBox="0 0 24 24" class="divider-star">
+            <path d="M12 2.5C12.7 8.4 15.6 11.3 21.5 12C15.6 12.7 12.7 15.6 12 21.5C11.3 15.6 8.4 12.7 2.5 12C8.4 11.3 11.3 8.4 12 2.5Z" fill="currentColor" />
+          </svg>
+          <span class="divider-line"></span>
+        </div>
+
+        <h1 class="welcome-title reveal-item" id="scene-1-heading" style="--delay: 0.45s">
+          For <span class="name-accent" id="recipient-name">Fatema</span>
+        </h1>
+
+        <p class="welcome-subtitle reveal-item" style="--delay: 0.65s">
+          Some things are too beautiful to stay inside the heart.<br class="desktop-br" />
+          So I made you a little world.
+        </p>
+
+        <div class="welcome-cta-wrap reveal-item" style="--delay: 0.88s">
+          <button type="button" class="btn-primary btn-glow" id="btn-enter">
+            <span class="btn-shimmer" aria-hidden="true"></span>
+            <span class="btn-text">Open Your Surprise</span>
+            <svg viewBox="0 0 24 24" class="icon-heart" aria-hidden="true">
+              <path
+                d="M12 20.6c-.35 0-.7-.12-.98-.36C6.4 16.38 3 13.3 3 9.2 3 6.32 5.28 4 8.08 4c1.64 0 3.1.82 3.92 2.08C12.82 4.82 14.28 4 15.92 4 18.72 4 21 6.32 21 9.2c0 4.1-3.4 7.18-8.02 11.04-.28.24-.63.36-.98.36z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <p class="welcome-signature reveal-item" style="--delay: 1.12s">
+          <span class="sig-label">A garden made of you</span>
+          <span class="sig-dot" aria-hidden="true"></span>
+          <span class="sig-script" id="sender-signature">by Rifat</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SCENE 02 — THE MAGICAL FLOWER GARDEN (Shell ready for Step 2)
+         ============================================================ -->
+    <section
+      class="scene scene-02"
+      id="scene-2"
+      data-scene="2"
+      data-title="Garden"
+      aria-labelledby="scene-2-heading"
+      aria-hidden="true"
+    >
+      <div class="scene-stage-slot" id="garden-stage" data-slot="garden"></div>
+
+      <div class="scene-content placeholder-shell">
+        <p class="scene-kicker reveal-item" style="--delay: 0.1s">Chapter 02 · In Progress</p>
+        <h2 class="scene-heading reveal-item" id="scene-2-heading" style="--delay: 0.25s">
+          The Magical Flower Garden
+        </h2>
+        <p class="scene-copy reveal-item" style="--delay: 0.4s">
+          Some flowers bloom in gardens. Some bloom in moments.<br />
+          And tonight, this little garden blooms just for you, Fatema.
+        </p>
+        <div class="stage-preview-badge reveal-item" style="--delay: 0.52s">
+          <svg viewBox="0 0 24 24" class="badge-icon" aria-hidden="true">
+            <path d="M12 21V11M12 11c-2.5 0-4.5-2-4.5-4.5 0-1.5.7-2.8 1.8-3.6L12 6l2.7-3.1c1.1.8 1.8 2.1 1.8 3.6C16.5 9 14.5 11 12 11zM12 16c-2.2 0-4 1.2-5 3 2.2 0 4-.9 5-3zm0 0c2.2 0 4 1.2 5 3-2.2 0-4-.9-5-3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Animated night tulips arrive in Step 2</span>
+        </div>
+        <div class="scene-nav-row reveal-item" style="--delay: 0.65s">
+          <button type="button" class="btn-ghost" data-go-scene="1">
+            <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
+              <path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Back</span>
+          </button>
+          <button type="button" class="btn-secondary" data-go-scene="3">
+            <span>See What I Made</span>
+            <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
+              <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SCENE 03 — THE PERSONAL BOUQUET (Shell ready for Step 3)
+         ============================================================ -->
+    <section
+      class="scene scene-03"
+      id="scene-3"
+      data-scene="3"
+      data-title="Bouquet"
+      aria-labelledby="scene-3-heading"
+      aria-hidden="true"
+    >
+      <div class="scene-stage-slot" id="bouquet-stage" data-slot="bouquet"></div>
+
+      <div class="scene-content placeholder-shell">
+        <p class="scene-kicker reveal-item" style="--delay: 0.1s">Chapter 03 · In Progress</p>
+        <h2 class="scene-heading reveal-item" id="scene-3-heading" style="--delay: 0.25s">
+          A Bouquet Just For You
+        </h2>
+        <p class="scene-copy reveal-item" style="--delay: 0.4s">
+          If I could, I would bring you these flowers myself.<br />
+          Until then, here is a little bouquet made especially for you.
+        </p>
+        <div class="stage-preview-badge reveal-item" style="--delay: 0.52s">
+          <svg viewBox="0 0 24 24" class="badge-icon" aria-hidden="true">
+            <path d="M12 2.5C12.7 8.4 15.6 11.3 21.5 12C15.6 12.7 12.7 15.6 12 21.5C11.3 15.6 8.4 12.7 2.5 12C8.4 11.3 11.3 8.4 12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+          </svg>
+          <span>Interactive SVG bouquet arrives in Step 3</span>
+        </div>
+        <div class="scene-nav-row reveal-item" style="--delay: 0.65s">
+          <button type="button" class="btn-ghost" data-go-scene="2">
+            <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
+              <path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Back</span>
+          </button>
+          <button type="button" class="btn-secondary" data-go-scene="4">
+            <span>Something More</span>
+            <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
+              <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SCENE 04 — THE 3D LOVE LETTER (Shell ready for Step 4)
+         ============================================================ -->
+    <section
+      class="scene scene-04"
+      id="scene-4"
+      data-scene="4"
+      data-title="Letter"
+      aria-labelledby="scene-4-heading"
+      aria-hidden="true"
+    >
+      <div class="scene-stage-slot" id="envelope-stage" data-slot="envelope"></div>
+
+      <div class="scene-content placeholder-shell">
+        <p class="scene-kicker reveal-item" style="--delay: 0.1s">Chapter 04 · In Progress</p>
+        <h2 class="scene-heading reveal-item" id="scene-4-heading" style="--delay: 0.25s">
+          A Letter From Rifat
+        </h2>
+        <p class="scene-copy reveal-item" style="--delay: 0.4s">
+          Some feelings are easier to write than to say.
+        </p>
+        <div class="stage-preview-badge reveal-item" style="--delay: 0.52s">
+          <svg viewBox="0 0 24 24" class="badge-icon" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" />
+            <path d="M3 7l9 6 9-6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+          </svg>
+          <span>3D envelope and typewriter letter arrive in Step 4</span>
+        </div>
+        <div class="scene-nav-row reveal-item" style="--delay: 0.65s">
+          <button type="button" class="btn-ghost" data-go-scene="3">
+            <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
+              <path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Back</span>
+          </button>
+          <button type="button" class="btn-secondary" data-go-scene="5">
+            <span>Continue</span>
+            <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
+              <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SCENE 05 — MEMORY OF A FEELING (Shell ready for Step 5)
+         ============================================================ -->
+    <section
+      class="scene scene-05"
+      id="scene-5"
+      data-scene="5"
+      data-title="Memories"
+      aria-labelledby="scene-5-heading"
+      aria-hidden="true"
+    >
+      <div class="scene-stage-slot" id="memory-stage" data-slot="memory"></div>
+
+      <div class="scene-content placeholder-shell">
+        <p class="scene-kicker reveal-item" style="--delay: 0.1s">Chapter 05 · In Progress</p>
+        <h2 class="scene-heading reveal-item" id="scene-5-heading" style="--delay: 0.25s">
+          What Makes This World Special
+        </h2>
+        <p class="scene-copy reveal-item" style="--delay: 0.4s">
+          A little beauty. A little hope. A little affection.
+        </p>
+        <div class="stage-preview-badge reveal-item" style="--delay: 0.52s">
+          <svg viewBox="0 0 24 24" class="badge-icon" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.4" />
+            <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+          </svg>
+          <span>Floating glass orbs arrive in Step 5</span>
+        </div>
+        <div class="scene-nav-row reveal-item" style="--delay: 0.65s">
+          <button type="button" class="btn-ghost" data-go-scene="4">
+            <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
+              <path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Back</span>
+          </button>
+          <button type="button" class="btn-secondary" data-go-scene="6">
+            <span>Final Surprise</span>
+            <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
+              <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SCENE 06 — THE FINAL SURPRISE (Shell ready for Step 6)
+         ============================================================ -->
+    <section
+      class="scene scene-06"
+      id="scene-6"
+      data-scene="6"
+      data-title="Finale"
+      aria-labelledby="scene-6-heading"
+      aria-hidden="true"
+    >
+      <div class="scene-stage-slot" id="finale-stage" data-slot="finale"></div>
+
+      <div class="scene-content placeholder-shell">
+        <p class="scene-kicker reveal-item" style="--delay: 0.1s">Chapter 06 · In Progress</p>
+        <h2 class="scene-heading reveal-item" id="scene-6-heading" style="--delay: 0.25s">
+          Stay Lovely, Fatema.
+        </h2>
+        <p class="scene-copy reveal-item" style="--delay: 0.4s">
+          With love, Rifat
+          <svg viewBox="0 0 24 24" class="inline-heart" aria-hidden="true">
+            <path d="M12 20.6c-.35 0-.7-.12-.98-.36C6.4 16.38 3 13.3 3 9.2 3 6.32 5.28 4 8.08 4c1.64 0 3.1.82 3.92 2.08C12.82 4.82 14.28 4 15.92 4 18.72 4 21 6.32 21 9.2c0 4.1-3.4 7.18-8.02 11.04-.28.24-.63.36-.98.36z" fill="currentColor" />
+          </svg>
+        </p>
+        <div class="stage-preview-badge reveal-item" style="--delay: 0.52s">
+          <svg viewBox="0 0 24 24" class="badge-icon" aria-hidden="true">
+            <path d="M12 20.6c-.35 0-.7-.12-.98-.36C6.4 16.38 3 13.3 3 9.2 3 6.32 5.28 4 8.08 4c1.64 0 3.1.82 3.92 2.08C12.82 4.82 14.28 4 15.92 4 18.72 4 21 6.32 21 9.2c0 4.1-3.4 7.18-8.02 11.04-.28.24-.63.36-.98.36z" fill="none" stroke="currentColor" stroke-width="1.4" />
+          </svg>
+          <span>Glowing heartbeat finale arrives in Step 6</span>
+        </div>
+        <div class="scene-nav-row reveal-item" style="--delay: 0.65s">
+          <button type="button" class="btn-ghost" data-go-scene="5">
+            <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
+              <path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Back</span>
+          </button>
+          <button type="button" class="btn-primary btn-glow btn-compact" data-action="replay">
+            <span class="btn-shimmer" aria-hidden="true"></span>
+            <span class="btn-text">Let It Bloom Again</span>
+            <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Scene Progress Indicator -->
+  <nav class="progress-nav" id="progress-nav" aria-label="Scene navigation">
+    <button type="button" class="progress-dot is-active" data-go-scene="1" aria-label="Scene 1: Prologue" aria-current="step">
+      <span class="dot-core"></span>
+    </button>
+    <button type="button" class="progress-dot" data-go-scene="2" aria-label="Scene 2: Garden">
+      <span class="dot-core"></span>
+    </button>
+    <button type="button" class="progress-dot" data-go-scene="3" aria-label="Scene 3: Bouquet">
+      <span class="dot-core"></span>
+    </button>
+    <button type="button" class="progress-dot" data-go-scene="4" aria-label="Scene 4: Letter">
+      <span class="dot-core"></span>
+    </button>
+    <button type="button" class="progress-dot" data-go-scene="5" aria-label="Scene 5: Memories">
+      <span class="dot-core"></span>
+    </button>
+    <button type="button" class="progress-dot" data-go-scene="6" aria-label="Scene 6: Finale">
+      <span class="dot-core"></span>
+    </button>
+  </nav>
+
+  <script src="script.js"></script>
+</body>
+</html>
