@@ -1,14 +1,8 @@
 /* ==========================================================================
    A GARDEN MADE OF YOU — COMPLETE SCRIPT (STEPS 1, 2 & 3 MERGED)
    Recipient: Fatema | Created by: Rifat
-   Features:
-     - Step 1: Atmospheric Canvas (stars, dust, petals, tap hearts),
-               Web Audio Ambient Piano Pad & Scene Navigation Manager
-     - Step 2: Scene 02 Midnight Garden (7 blooming SVG tulips, grass blades,
-               fireflies, subtle parallax, interactive tap glow & chime)
-     - Step 3: Scene 03 Personal Bouquet (layered blush-paper SVG bouquet,
-               7 tulips + 3 roses, baby's breath, eucalyptus, rose-gold bow,
-               heart charm, pollen motes, tap pop & whisper messages)
+   Scene 02 Garden: 20 Tulips, 10 Lilies, 20 Roses, 8 Sunflowers, 6 Lotus,
+                    14 Lavender, 16 Daisies, 14 Cosmos, 10 Baby's Breath (118)
    ========================================================================== */
 
 (function () {
@@ -46,7 +40,6 @@
     let petals = [];
     let dust = [];
     let bursts = [];
-    let rafId = null;
     let lastTime = 0;
 
     const rand = (min, max) => min + Math.random() * (max - min);
@@ -169,7 +162,6 @@
 
       ctx.clearRect(0, 0, width, height);
 
-      // Stars
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
         const twinkle = 0.6 + 0.4 * Math.sin(t * s.twinkleSpeed + s.phase);
@@ -192,7 +184,6 @@
         }
       }
 
-      // Soft ambient dust
       for (let i = 0; i < dust.length; i++) {
         const d = dust[i];
         if (!prefersReducedMotion) {
@@ -211,7 +202,6 @@
         ctx.fill();
       }
 
-      // Falling petals
       if (!prefersReducedMotion) {
         for (let i = 0; i < petals.length; i++) {
           const p = petals[i];
@@ -234,7 +224,6 @@
         }
       }
 
-      // Interactive heart & sparkle bursts
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i];
         b.life += dt;
@@ -263,7 +252,7 @@
       }
 
       if (!prefersReducedMotion) {
-        rafId = window.requestAnimationFrame(render);
+        window.requestAnimationFrame(render);
       }
     }
 
@@ -303,7 +292,6 @@
     let chordIndex = 0;
     let volume = CONFIG.defaultVolume;
 
-    // Gentle romantic progression: Fmaj7 -> Dm7 -> Bbmaj7 -> C6
     const CHORDS = [
       [174.61, 220.0, 261.63, 329.63],
       [146.83, 220.0, 261.63, 349.23],
@@ -352,12 +340,10 @@
         osc.stop(now + 5.9);
       });
 
-      // Soft sparkle piano note
       const lead = audioCtx.createOscillator();
       const leadEnv = audioCtx.createGain();
-      const leadFreq = notes[notes.length - 1] * 2;
       lead.type = "sine";
-      lead.frequency.setValueAtTime(leadFreq, now + 1.6);
+      lead.frequency.setValueAtTime(notes[notes.length - 1] * 2, now + 1.6);
       leadEnv.gain.setValueAtTime(0.0001, now + 1.6);
       leadEnv.gain.exponentialRampToValueAtTime(0.04, now + 1.78);
       leadEnv.gain.exponentialRampToValueAtTime(0.0001, now + 4.3);
@@ -375,12 +361,12 @@
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, now);
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.exponentialRampToValueAtTime(0.11, now + 0.025);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+      env.gain.exponentialRampToValueAtTime(0.095, now + 0.025);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
       osc.connect(env);
       env.connect(masterGain);
       osc.start(now);
-      osc.stop(now + 1.4);
+      osc.stop(now + 1.3);
     }
 
     function syncUI() {
@@ -413,9 +399,7 @@
       if (audioCtx.state === "suspended") {
         try {
           await audioCtx.resume();
-        } catch (_) {
-          // Autoplay blocked until direct gesture
-        }
+        } catch (_) {}
       }
       if (isPlaying) return;
       isPlaying = true;
@@ -486,7 +470,9 @@
   })();
 
   /* ==========================================================================
-     3. SCENE 02 — THE MAGICAL FLOWER GARDEN (7 Blooming SVG Tulips)
+     3. SCENE 02 — LUSH RANDOMIZED MIDNIGHT FLOWER GARDEN (118 Blooms!)
+        20 Tulips · 10 Lilies · 20 Roses · 8 Sunflowers · 6 Lotus
+        14 Lavender · 16 Daisies · 14 Cosmos · 10 Baby's Breath
      ========================================================================== */
 
   const GardenScene = (() => {
@@ -496,221 +482,594 @@
     const bladesLayer = $("#garden-blades");
     const firefliesLayer = $("#garden-fireflies");
     const recipientEl = $("#scene-2-recipient");
+    const whisperEl = $(".garden-whisper");
 
     let built = false;
     let bloomTimer = null;
 
-    const TULIPS = [
-      // Back row
-      {
-        layer: "back",
-        variant: "lavender",
-        core: "g2-core-purple",
-        glow: "rgba(201, 167, 245, 0.85)",
-        spark: "#cfb0f6",
-        label: "Lavender tulip",
-        x: "13%",
-        bottom: "10%",
-        bottomDt: "11%",
-        h: "35dvh",
-        hDt: "40dvh",
-        tilt: "-12deg",
-        z: 1,
-        swayDur: "6.4s",
-        swayDelay: "-1.2s",
-        swayAmp: "2.3deg",
-        bloomDelay: "0.28s",
-        note: 523.25
-      },
-      {
-        layer: "back",
-        variant: "plum",
-        core: "g2-core-purple",
-        glow: "rgba(211, 155, 230, 0.85)",
-        spark: "#d39be6",
-        label: "Plum tulip",
-        x: "32%",
-        bottom: "12%",
-        bottomDt: "12%",
-        h: "39dvh",
-        hDt: "44dvh",
-        tilt: "-5deg",
-        z: 2,
-        swayDur: "5.7s",
-        swayDelay: "-0.4s",
-        swayAmp: "1.9deg",
-        bloomDelay: "0.42s",
-        note: 587.33
-      },
-      {
-        layer: "back",
-        variant: "orchid",
-        core: "g2-core-purple",
-        glow: "rgba(216, 168, 244, 0.85)",
-        spark: "#d8a8f4",
-        label: "Orchid tulip",
-        x: "68%",
-        bottom: "12%",
-        bottomDt: "12%",
-        h: "39dvh",
-        hDt: "44dvh",
-        tilt: "5deg",
-        z: 2,
-        swayDur: "6.1s",
-        swayDelay: "-2.1s",
-        swayAmp: "2.0deg",
-        bloomDelay: "0.38s",
-        note: 659.25
-      },
-      {
-        layer: "back",
-        variant: "pearl",
-        core: "g2-core-pink",
-        glow: "rgba(251, 196, 216, 0.88)",
-        spark: "#fbc4d8",
-        label: "Pearl blush tulip",
-        x: "87%",
-        bottom: "10%",
-        bottomDt: "11%",
-        h: "35dvh",
-        hDt: "40dvh",
-        tilt: "12deg",
-        z: 1,
-        swayDur: "6.6s",
-        swayDelay: "-1.7s",
-        swayAmp: "2.4deg",
-        bloomDelay: "0.52s",
-        note: 698.46
-      },
-      // Front row
-      {
-        layer: "front",
-        variant: "rose",
-        core: "g2-core-pink",
-        glow: "rgba(244, 154, 191, 0.9)",
-        spark: "#f49abf",
-        label: "Rose pink tulip",
-        x: "23%",
-        bottom: "6%",
-        bottomDt: "6%",
-        h: "41dvh",
-        hDt: "45dvh",
-        tilt: "-7deg",
-        z: 4,
-        swayDur: "5.3s",
-        swayDelay: "-0.8s",
-        swayAmp: "2.1deg",
-        bloomDelay: "0.56s",
-        note: 554.37
-      },
-      {
-        layer: "front",
-        variant: "blush",
-        core: "g2-core-pink",
-        glow: "rgba(255, 200, 222, 0.95)",
-        spark: "#ffd8e7",
-        label: "Blush centerpiece tulip",
-        x: "50%",
-        bottom: "6%",
-        bottomDt: "6%",
-        h: "45dvh",
-        hDt: "50dvh",
-        tilt: "0deg",
-        z: 6,
-        swayDur: "5.9s",
-        swayDelay: "0s",
-        swayAmp: "1.5deg",
-        bloomDelay: "0.14s",
-        note: 783.99
-      },
-      {
-        layer: "front",
-        variant: "berry",
-        core: "g2-core-pink",
-        glow: "rgba(236, 138, 181, 0.9)",
-        spark: "#ec8ab5",
-        label: "Berry rose tulip",
-        x: "77%",
-        bottom: "6%",
-        bottomDt: "6%",
-        h: "41dvh",
-        hDt: "45dvh",
-        tilt: "7deg",
-        z: 4,
-        swayDur: "5.5s",
-        swayDelay: "-1.5s",
-        swayAmp: "2.1deg",
-        bloomDelay: "0.62s",
-        note: 622.25
-      }
-    ];
+    const COUNTS = {
+      tulips: 20,
+      lilies: 10,
+      roses: 20,
+      sunflowers: 8,
+      lotus: 6,
+      lavender: 14,
+      daisies: 16,
+      cosmos: 14,
+      babysbreath: 10
+    };
 
-    function buildTulipMarkup(t) {
+    const NOTES = [523.25, 554.37, 587.33, 622.25, 659.25, 698.46, 783.99, 880.0];
+
+    const rand = (min, max) => min + Math.random() * (max - min);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Stratified horizontal spread so blooms feel lush & random with no bare gaps
+    function spreadX(count, minX = 1.5, maxX = 98.5) {
+      const step = (maxX - minX) / Math.max(1, count);
+      const pts = [];
+      for (let i = 0; i < count; i++) {
+        const base = minX + step * i;
+        pts.push(Math.max(0.8, Math.min(99.2, base + rand(step * 0.08, step * 0.92))));
+      }
+      return shuffle(pts);
+    }
+
+    // Injects all extra flower gradients inside #garden-stage (no index.html edit needed)
+    function injectExtraDefs() {
+      if (!stage || $("#gf-extra-defs")) return;
+      const defsSvg = document.createElement("div");
+      defsSvg.innerHTML = `
+        <svg id="gf-extra-defs" width="0" height="0" class="svg-defs-hidden" aria-hidden="true" focusable="false">
+          <defs>
+            <!-- Extra Cores -->
+            <radialGradient id="gf-core-gold" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff4c4" stop-opacity="0.95" />
+              <stop offset="52%" stop-color="#f6c15a" stop-opacity="0.4" />
+              <stop offset="100%" stop-color="#f6c15a" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="gf-core-white" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+              <stop offset="54%" stop-color="#ffe7f1" stop-opacity="0.42" />
+              <stop offset="100%" stop-color="#ffd8e7" stop-opacity="0" />
+            </radialGradient>
+
+            <!-- Extra Tulip Palettes (peach & champagne) -->
+            <linearGradient id="g2-peach-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#9b3d4a" /><stop offset="40%" stop-color="#e37c7e" /><stop offset="82%" stop-color="#fbc4b0" /><stop offset="100%" stop-color="#fff2eb" /></linearGradient>
+            <linearGradient id="g2-peach-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#7f2f3c" /><stop offset="50%" stop-color="#cc666a" /><stop offset="100%" stop-color="#f4ae9c" /></linearGradient>
+            <linearGradient id="g2-peach-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#62222d" /><stop offset="60%" stop-color="#a84c53" /><stop offset="100%" stop-color="#df9384" /></linearGradient>
+
+            <linearGradient id="g2-champagne-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#9c6b62" /><stop offset="42%" stop-color="#dfb5a4" /><stop offset="82%" stop-color="#fce8dc" /><stop offset="100%" stop-color="#fffaf5" /></linearGradient>
+            <linearGradient id="g2-champagne-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#80554f" /><stop offset="52%" stop-color="#cb9d8c" /><stop offset="100%" stop-color="#f3d4c5" /></linearGradient>
+            <linearGradient id="g2-champagne-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#643f3c" /><stop offset="60%" stop-color="#aa7d70" /><stop offset="100%" stop-color="#deb8a8" /></linearGradient>
+
+            <!-- Roses -->
+            <linearGradient id="gf-rose-crimson-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f47fa8" /><stop offset="100%" stop-color="#861542" /></linearGradient>
+            <linearGradient id="gf-rose-crimson-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#d84274" /><stop offset="100%" stop-color="#600d2e" /></linearGradient>
+            <linearGradient id="gf-rose-crimson-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#a8204f" /><stop offset="100%" stop-color="#3f061d" /></linearGradient>
+
+            <linearGradient id="gf-rose-blush-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffe7f0" /><stop offset="100%" stop-color="#d76d9c" /></linearGradient>
+            <linearGradient id="gf-rose-blush-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f9a9cb" /><stop offset="100%" stop-color="#b44276" /></linearGradient>
+            <linearGradient id="gf-rose-blush-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#e379a7" /><stop offset="100%" stop-color="#862152" /></linearGradient>
+
+            <linearGradient id="gf-rose-cream-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fff8f2" /><stop offset="100%" stop-color="#efc1c6" /></linearGradient>
+            <linearGradient id="gf-rose-cream-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffecf0" /><stop offset="100%" stop-color="#de93a8" /></linearGradient>
+            <linearGradient id="gf-rose-cream-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f4b7c9" /><stop offset="100%" stop-color="#b65d7b" /></linearGradient>
+
+            <linearGradient id="gf-rose-mauve-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f0d9fc" /><stop offset="100%" stop-color="#9e5bb4" /></linearGradient>
+            <linearGradient id="gf-rose-mauve-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#d49be9" /><stop offset="100%" stop-color="#75378c" /></linearGradient>
+            <linearGradient id="gf-rose-mauve-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#b06dc9" /><stop offset="100%" stop-color="#4e1e62" /></linearGradient>
+
+            <linearGradient id="gf-rose-peach-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fff0e6" /><stop offset="100%" stop-color="#e3887e" /></linearGradient>
+            <linearGradient id="gf-rose-peach-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffc3b0" /><stop offset="100%" stop-color="#c35b59" /></linearGradient>
+            <linearGradient id="gf-rose-peach-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ea9083" /><stop offset="100%" stop-color="#8b3438" /></linearGradient>
+
+            <!-- Lilies -->
+            <linearGradient id="gf-lily-ivory" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#dbe4c8" /><stop offset="18%" stop-color="#ffd9e6" /><stop offset="56%" stop-color="#fff6f9" /><stop offset="100%" stop-color="#ffffff" /></linearGradient>
+            <linearGradient id="gf-lily-pink" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#9e2458" /><stop offset="32%" stop-color="#e36d9f" /><stop offset="76%" stop-color="#fbd2e4" /><stop offset="100%" stop-color="#fff4f9" /></linearGradient>
+            <linearGradient id="gf-lily-lav" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#5d388f" /><stop offset="36%" stop-color="#ad83de" /><stop offset="76%" stop-color="#eadbff" /><stop offset="100%" stop-color="#faf5ff" /></linearGradient>
+
+            <!-- Sunflower -->
+            <linearGradient id="gf-sun-petal-o" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#a85513" /><stop offset="45%" stop-color="#e49b28" /><stop offset="100%" stop-color="#ffd966" /></linearGradient>
+            <linearGradient id="gf-sun-petal-i" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#be6617" /><stop offset="50%" stop-color="#f5ba3b" /><stop offset="100%" stop-color="#ffe999" /></linearGradient>
+            <radialGradient id="gf-sun-core" cx="42%" cy="38%" r="60%"><stop offset="0%" stop-color="#6e411f" /><stop offset="65%" stop-color="#3c200d" /><stop offset="100%" stop-color="#221106" /></radialGradient>
+
+            <!-- Lotus -->
+            <linearGradient id="gf-lotus-pink" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#a83b72" /><stop offset="45%" stop-color="#f2a2c7" /><stop offset="86%" stop-color="#ffe8f1" /><stop offset="100%" stop-color="#fffafd" /></linearGradient>
+            <linearGradient id="gf-lotus-white" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#b98ec4" /><stop offset="42%" stop-color="#f5dff5" /><stop offset="85%" stop-color="#fff8fc" /><stop offset="100%" stop-color="#ffffff" /></linearGradient>
+            <radialGradient id="gf-lilypad" cx="45%" cy="40%" r="60%"><stop offset="0%" stop-color="#3f8564" /><stop offset="68%" stop-color="#1e4f3a" /><stop offset="100%" stop-color="#0f2c20" /></radialGradient>
+
+            <!-- Lavender -->
+            <linearGradient id="gf-lav-bud" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#533387" /><stop offset="55%" stop-color="#9b72d6" /><stop offset="100%" stop-color="#dec7ff" /></linearGradient>
+
+            <!-- Cosmos -->
+            <linearGradient id="gf-cosmos-pink" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#b22e72" /><stop offset="55%" stop-color="#f484bc" /><stop offset="100%" stop-color="#ffdce9" /></linearGradient>
+            <linearGradient id="gf-cosmos-lilac" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#69359e" /><stop offset="55%" stop-color="#c392f2" /><stop offset="100%" stop-color="#f1e1ff" /></linearGradient>
+            <linearGradient id="gf-cosmos-coral" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#a83d46" /><stop offset="55%" stop-color="#f28c88" /><stop offset="100%" stop-color="#ffe0d6" /></linearGradient>
+          </defs>
+        </svg>
+      `;
+      stage.insertBefore(defsSvg.firstElementChild, stage.firstChild);
+    }
+
+    // Ensures a serene subtle moonlit water sheen along the foreground for the 6 lotus flowers
+    function injectPondSheen() {
+      if (!stage || $(".garden-pond-sheen", stage)) return;
+      const pond = document.createElement("div");
+      pond.className = "garden-pond-sheen";
+      pond.setAttribute("aria-hidden", "true");
+      if (frontLayer) {
+        stage.insertBefore(pond, frontLayer);
+      }
+    }
+
+    function wrapSlot(innerSvg, opts) {
       return `
-        <div class="tulip-slot"
-             data-note="${t.note}"
-             data-spark="${t.spark}"
-             style="--x:${t.x}; --bottom:${t.bottom}; --bottom-dt:${t.bottomDt}; --h:${t.h}; --h-dt:${t.hDt}; --z:${t.z}; --tilt:${t.tilt}; --sway-dur:${t.swayDur}; --sway-delay:${t.swayDelay}; --sway-amp:${t.swayAmp}; --bloom-delay:${t.bloomDelay}; --flower-glow:${t.glow};">
+        <div class="tulip-slot garden-flower-slot gf-depth-${opts.depth} gf-type-${opts.type}"
+             data-note="${opts.note}"
+             data-spark="${opts.spark}"
+             style="--x:${opts.x.toFixed(2)}%; --bottom:${opts.bottom.toFixed(1)}%; --bottom-dt:${opts.bottomDt.toFixed(1)}%; --h:${opts.h.toFixed(1)}dvh; --h-dt:${opts.hDt.toFixed(1)}dvh; --z:${opts.z}; --tilt:${opts.tilt.toFixed(1)}deg; --sway-dur:${opts.swayDur.toFixed(2)}s; --sway-delay:${opts.swayDelay.toFixed(2)}s; --sway-amp:${opts.swayAmp.toFixed(2)}deg; --bloom-delay:${opts.bloomDelay.toFixed(2)}s; --flower-glow:${opts.glow};">
           <div class="tulip-tilt">
             <div class="tulip-sway">
               <div class="tulip-nod">
-                <svg class="tulip-svg" viewBox="0 0 120 260" aria-hidden="false">
-                  <!-- Stem -->
-                  <path class="t-stem" pathLength="100"
-                    d="M60 260 C62 214, 57 166, 60 100"
-                    fill="none" stroke="url(#g2-stem-grad)" stroke-width="5.6" stroke-linecap="round" />
-                  <path class="t-stem-hi" pathLength="100"
-                    d="M58.5 256 C60.2 214, 55.6 168, 58.6 102"
-                    fill="none" stroke="url(#g2-stem-hi)" stroke-width="1.6" stroke-linecap="round" />
-
-                  <!-- Leaves -->
-                  <path class="t-leaf"
-                    d="M59 242 C34 226, 16 190, 22 146 C35 162, 50 186, 59 218 Z"
-                    fill="url(#g2-leaf-left)" opacity="0.96" />
-                  <path class="t-leaf"
-                    d="M61 232 C84 214, 102 182, 98 140 C83 158, 70 184, 61 212 Z"
-                    fill="url(#g2-leaf-right)" opacity="0.94" />
-
-                  <!-- Bloom Head -->
-                  <g class="t-head">
-                    <circle class="t-glow" cx="60" cy="68" r="42" fill="url(#${t.core})" />
-
-                    <!-- Back inner petal -->
-                    <path d="M60 104 C38 96, 36 52, 60 24 C84 52, 82 96, 60 104 Z"
-                      fill="url(#g2-${t.variant}-back)" />
-
-                    <!-- Outer left petal -->
-                    <path class="t-petal-ol"
-                      d="M60 106 C32 102, 18 72, 30 34 C46 42, 57 68, 60 106 Z"
-                      fill="url(#g2-${t.variant}-side)" />
-
-                    <!-- Outer right petal -->
-                    <path class="t-petal-or"
-                      d="M60 106 C88 102, 102 72, 90 34 C74 42, 63 68, 60 106 Z"
-                      fill="url(#g2-${t.variant}-side)" />
-
-                    <!-- Center front petal -->
-                    <path d="M60 107 C38 100, 34 62, 52 29 C56 22, 64 22, 68 29 C86 62, 82 100, 60 107 Z"
-                      fill="url(#g2-${t.variant}-front)" />
-
-                    <!-- Soft rim highlight -->
-                    <path d="M51 35 C55 27, 65 27, 69 35"
-                      fill="none" stroke="rgba(255, 248, 252, 0.52)" stroke-width="1.4" stroke-linecap="round" />
-
-                    <!-- Calyx cup -->
-                    <path d="M51 104 Q60 112 69 104 Q65 98 60 98 Q55 98 51 104 Z"
-                      fill="url(#g2-calyx)" />
-                  </g>
-
-                  <!-- Invisible tap hitbox -->
-                  <ellipse class="tulip-hit-box" cx="60" cy="68" rx="36" ry="48"
-                    role="button" tabindex="0" aria-label="Tap ${t.label} to wake its glow" />
-                </svg>
+                ${innerSvg}
               </div>
             </div>
           </div>
         </div>
       `;
+    }
+
+    /* ---------- Individual Botanical SVG Generators ---------- */
+
+    function svgTulip(p) {
+      const coreId = p.isPurple ? "g2-core-purple" : "g2-core-pink";
+      return `
+        <svg class="tulip-svg" viewBox="0 0 120 260" aria-hidden="false">
+          <path class="t-stem" pathLength="100" d="M60 260 C62 214, 57 166, 60 100" fill="none" stroke="url(#g2-stem-grad)" stroke-width="5.2" stroke-linecap="round" />
+          <path class="t-stem-hi" pathLength="100" d="M58.5 256 C60.2 214, 55.6 168, 58.6 102" fill="none" stroke="url(#g2-stem-hi)" stroke-width="1.5" stroke-linecap="round" />
+          <path class="t-leaf" d="M59 242 C34 226, 16 190, 22 146 C35 162, 50 186, 59 218 Z" fill="url(#g2-leaf-left)" opacity="0.95" />
+          <path class="t-leaf" d="M61 232 C84 214, 102 182, 98 140 C83 158, 70 184, 61 212 Z" fill="url(#g2-leaf-right)" opacity="0.92" />
+          <g class="t-head">
+            <circle class="t-glow" cx="60" cy="68" r="42" fill="url(#${coreId})" />
+            <path d="M60 104 C38 96, 36 52, 60 24 C84 52, 82 96, 60 104 Z" fill="url(#g2-${p.variant}-back)" />
+            <path class="t-petal-ol" d="M60 106 C32 102, 18 72, 30 34 C46 42, 57 68, 60 106 Z" fill="url(#g2-${p.variant}-side)" />
+            <path class="t-petal-or" d="M60 106 C88 102, 102 72, 90 34 C74 42, 63 68, 60 106 Z" fill="url(#g2-${p.variant}-side)" />
+            <path d="M60 107 C38 100, 34 62, 52 29 C56 22, 64 22, 68 29 C86 62, 82 100, 60 107 Z" fill="url(#g2-${p.variant}-front)" />
+            <path d="M51 35 C55 27, 65 27, 69 35" fill="none" stroke="rgba(255,248,252,0.52)" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M51 104 Q60 112 69 104 Q65 98 60 98 Q55 98 51 104 Z" fill="url(#g2-calyx)" />
+          </g>
+          <ellipse class="tulip-hit-box" cx="60" cy="68" rx="36" ry="48" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+        </svg>
+      `;
+    }
+
+    function svgRose(p) {
+      return `
+        <svg class="tulip-svg" viewBox="0 0 120 245" aria-hidden="false">
+          <path class="t-stem" pathLength="100" d="M60 245 C58 196, 63 142, 60 88" fill="none" stroke="url(#g2-stem-grad)" stroke-width="4.6" stroke-linecap="round" />
+          <path class="t-leaf" d="M59 194 C34 190, 22 170, 26 150 C42 156, 54 170, 59 194 Z" fill="url(#g2-leaf-left)" />
+          <path class="t-leaf" d="M61 174 C86 168, 98 148, 94 128 C78 136, 66 150, 61 174 Z" fill="url(#g2-leaf-right)" />
+          <path class="t-leaf" d="M59 138 C42 132, 34 118, 38 104 C50 110, 57 122, 59 138 Z" fill="url(#g2-leaf-left)" opacity="0.9" />
+          <g class="t-head" transform="translate(60 72)">
+            <circle class="t-glow" cx="0" cy="0" r="46" fill="url(#${p.coreId})" />
+            <!-- Calyx tips -->
+            <path d="M-12 22 L0 35 L12 22 Z" fill="url(#g2-calyx)" />
+            <path d="M-26 14 C-18 28 -10 30 -6 22 Z" fill="#21513b" />
+            <path d="M26 14 C18 28 10 30 6 22 Z" fill="#21513b" />
+            <!-- Outer petals -->
+            <path d="M0 -34 C-22 -38 -38 -18 -29 4 C-20 18 0 12 0 12 C0 12 20 18 29 4 C38 -18 22 -38 0 -34 Z" fill="url(#gf-rose-${p.variant}-o)" />
+            <path d="M-32 -8 C-38 14 -24 32 -4 30 C10 28 14 10 14 10 C14 10 -6 -6 -32 -8 Z" fill="url(#gf-rose-${p.variant}-o)" />
+            <path d="M32 -8 C38 14 24 32 4 30 C-10 28 -14 10 -14 10 C-14 10 6 -6 32 -8 Z" fill="url(#gf-rose-${p.variant}-o)" />
+            <path d="M-20 18 C-8 36 12 38 22 20 C26 8 12 -2 0 -2 C-12 -2 -26 6 -20 18 Z" fill="url(#gf-rose-${p.variant}-m)" />
+            <!-- Mid & inner spiral -->
+            <path d="M0 -24 C-16 -26 -24 -10 -16 4 C-8 16 8 16 16 4 C24 -10 16 -26 0 -24 Z" fill="url(#gf-rose-${p.variant}-m)" />
+            <path d="M-16 -2 C-18 14 -4 20 9 16 C18 12 18 -2 6 -10 C-2 -14 -14 -10 -16 -2 Z" fill="url(#gf-rose-${p.variant}-i)" />
+            <path d="M-7 -6 C-11 2 -6 11 2 10 C11 9 13 -1 6 -7 C1 -12 -5 -10 -7 -6 Z" fill="${p.core}" />
+            <path d="M-4 -2 C-6 2 -2 6 2 5 C6 4 6 -1 2 -4" fill="none" stroke="rgba(255,248,252,0.58)" stroke-width="1.3" stroke-linecap="round" />
+            <path d="M-15 -14 C-6 -22 8 -22 15 -13" fill="none" stroke="rgba(255,246,248,0.4)" stroke-width="1.2" stroke-linecap="round" />
+          </g>
+          <ellipse class="tulip-hit-box" cx="60" cy="72" rx="38" ry="38" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+        </svg>
+      `;
+    }
+
+    function svgLily(p) {
+      return `
+        <svg class="tulip-svg" viewBox="0 0 140 260" aria-hidden="false">
+          <path class="t-stem" pathLength="100" d="M70 260 C68 206, 73 152, 70 86" fill="none" stroke="url(#g2-stem-grad)" stroke-width="4.4" stroke-linecap="round" />
+          <path class="t-leaf" d="M69 216 C38 200, 18 176, 12 152 C34 158, 54 176, 69 202 Z" fill="url(#g2-leaf-left)" />
+          <path class="t-leaf" d="M71 196 C102 180, 122 156, 128 132 C106 138, 86 156, 71 182 Z" fill="url(#g2-leaf-right)" />
+          <path class="t-leaf" d="M69 162 C44 148, 28 130, 24 114 C44 120, 58 134, 69 152 Z" fill="url(#g2-leaf-left)" opacity="0.88" />
+          <g class="t-head" transform="translate(70 72)">
+            <circle class="t-glow" cx="0" cy="0" r="52" fill="url(#${p.coreId})" />
+            <!-- Back 3 star petals -->
+            <path d="M0 0 C-14 -18 -20 -44 0 -58 C20 -44 14 -18 0 0 Z" transform="rotate(60)" fill="url(#gf-lily-${p.variant})" opacity="0.92" />
+            <path d="M0 0 C-14 -18 -20 -44 0 -58 C20 -44 14 -18 0 0 Z" transform="rotate(180)" fill="url(#gf-lily-${p.variant})" opacity="0.9" />
+            <path d="M0 0 C-14 -18 -20 -44 0 -58 C20 -44 14 -18 0 0 Z" transform="rotate(300)" fill="url(#gf-lily-${p.variant})" opacity="0.92" />
+            <!-- Front 3 star petals -->
+            <path d="M0 0 C-16 -18 -18 -46 0 -62 C18 -46 16 -18 0 0 Z" transform="rotate(0)" fill="url(#gf-lily-${p.variant})" />
+            <path d="M0 0 C-16 -18 -18 -46 0 -62 C18 -46 16 -18 0 0 Z" transform="rotate(120)" fill="url(#gf-lily-${p.variant})" />
+            <path d="M0 0 C-16 -18 -18 -46 0 -62 C18 -46 16 -18 0 0 Z" transform="rotate(240)" fill="url(#gf-lily-${p.variant})" />
+            <!-- Delicate midrib veins & throat speckles -->
+            <path d="M0 0 L0 -46 M0 0 L38 22 M0 0 L-38 22" stroke="${p.vein}" stroke-width="1.3" stroke-linecap="round" opacity="0.45" />
+            <circle cx="-5" cy="-12" r="1.4" fill="${p.spot}" opacity="0.7" />
+            <circle cx="6" cy="-14" r="1.3" fill="${p.spot}" opacity="0.65" />
+            <circle cx="11" cy="5" r="1.4" fill="${p.spot}" opacity="0.7" />
+            <circle cx="-12" cy="7" r="1.3" fill="${p.spot}" opacity="0.65" />
+            <circle cx="2" cy="14" r="1.2" fill="${p.spot}" opacity="0.6" />
+            <!-- Delicate stamens + golden anthers -->
+            <path d="M0 0 Q-6 -14 -12 -22 M0 0 Q6 -16 14 -20 M0 0 Q-14 -4 -22 -2 M0 0 Q14 -2 20 8 M0 0 Q-4 14 -8 24"
+              fill="none" stroke="rgba(255,248,240,0.88)" stroke-width="1.3" stroke-linecap="round" />
+            <ellipse cx="-12" cy="-22" rx="3.4" ry="1.8" transform="rotate(-35 -12 -22)" fill="#e89a38" />
+            <ellipse cx="14" cy="-20" rx="3.4" ry="1.8" transform="rotate(35 14 -20)" fill="#e89a38" />
+            <ellipse cx="-22" cy="-2" rx="3.2" ry="1.7" transform="rotate(15 -22 -2)" fill="#e89a38" />
+            <ellipse cx="20" cy="8" rx="3.2" ry="1.7" transform="rotate(-25 20 8)" fill="#e89a38" />
+            <ellipse cx="-8" cy="24" rx="3.2" ry="1.7" transform="rotate(60 -8 24)" fill="#e89a38" />
+            <circle cx="0" cy="0" r="4.2" fill="#e8f3c6" />
+          </g>
+          <ellipse class="tulip-hit-box" cx="70" cy="72" rx="50" ry="50" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+        </svg>
+      `;
+    }
+
+    function svgSunflower(p) {
+      let backPetals = "";
+      let frontPetals = "";
+      for (let i = 0; i < 16; i++) {
+        backPetals += `<path d="M0 -18 C-7 -30 -8 -48 0 -56 C8 -48 7 -30 0 -18 Z" transform="rotate(${i * 22.5})" fill="url(#gf-sun-petal-o)" />`;
+      }
+      for (let i = 0; i < 12; i++) {
+        frontPetals += `<path d="M0 -16 C-6 -28 -6 -44 0 -50 C6 -44 6 -28 0 -16 Z" transform="rotate(${i * 30 + 11})" fill="url(#gf-sun-petal-i)" />`;
+      }
+      return `
+        <svg class="tulip-svg" viewBox="0 0 140 290" aria-hidden="false">
+          <path class="t-stem" pathLength="100" d="M70 290 C67 224, 73 158, 70 86" fill="none" stroke="url(#g2-stem-grad)" stroke-width="6.4" stroke-linecap="round" />
+          <path class="t-leaf" d="M68 230 C34 226, 16 196, 22 172 C46 178, 60 198, 68 230 Z" fill="url(#g2-leaf-left)" />
+          <path class="t-leaf" d="M72 198 C106 194, 124 166, 118 142 C94 148, 80 168, 72 198 Z" fill="url(#g2-leaf-right)" />
+          <g class="t-head" transform="translate(70 74)">
+            <circle class="t-glow" cx="0" cy="0" r="56" fill="url(#gf-core-gold)" />
+            ${backPetals}
+            ${frontPetals}
+            <circle cx="0" cy="0" r="22" fill="url(#gf-sun-core)" />
+            <circle cx="0" cy="0" r="18" fill="none" stroke="rgba(218,158,64,0.38)" stroke-width="2" stroke-dasharray="2.5 3.5" />
+            <circle cx="0" cy="0" r="11" fill="none" stroke="rgba(168,108,38,0.45)" stroke-width="1.8" stroke-dasharray="2 3" />
+            <circle cx="-4" cy="-5" r="2.2" fill="rgba(255,212,120,0.22)" />
+          </g>
+          <ellipse class="tulip-hit-box" cx="70" cy="74" rx="52" ry="52" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+        </svg>
+      `;
+    }
+
+    function svgLotus(p) {
+      return `
+        <svg class="tulip-svg" viewBox="0 0 150 110" aria-hidden="false">
+          <!-- Soft water ripple + lily pad -->
+          <ellipse cx="75" cy="84" rx="68" ry="16" fill="none" stroke="rgba(255,220,238,0.26)" stroke-width="1.2" />
+          <ellipse cx="75" cy="84" rx="56" ry="13" fill="url(#gf-lilypad)" />
+          <path d="M75 84 L126 78 L112 91 Z" fill="#0d221c" opacity="0.72" />
+          <g class="t-head" transform="translate(75 68)">
+            <circle class="t-glow" cx="0" cy="-12" r="46" fill="url(#${p.coreId})" />
+            <!-- Back wide lotus petals -->
+            <path d="M0 10 C-26 10 -46 -6 -40 -26 C-20 -18 -6 -4 0 10 Z" fill="url(#gf-lotus-${p.variant})" opacity="0.9" />
+            <path d="M0 10 C26 10 46 -6 40 -26 C20 -18 6 -4 0 10 Z" fill="url(#gf-lotus-${p.variant})" opacity="0.9" />
+            <path d="M0 8 C-20 -2 -26 -28 0 -46 C26 -28 20 -2 0 8 Z" fill="url(#gf-lotus-${p.variant})" opacity="0.94" />
+            <!-- Mid cupped petals -->
+            <path d="M0 12 C-22 8 -34 -12 -24 -34 C-10 -22 -2 -6 0 12 Z" fill="url(#gf-lotus-${p.variant})" />
+            <path d="M0 12 C22 8 34 -12 24 -34 C10 -22 2 -6 0 12 Z" fill="url(#gf-lotus-${p.variant})" />
+            <!-- Front center petal -->
+            <path d="M0 14 C-16 6 -16 -18 0 -36 C16 -18 16 6 0 14 Z" fill="url(#gf-lotus-${p.variant})" />
+            <ellipse cx="0" cy="-4" rx="9" ry="4" fill="#f7c86b" opacity="0.9" />
+            <circle cx="0" cy="-5" r="2.2" fill="#fff6cf" />
+          </g>
+          <ellipse class="tulip-hit-box" cx="75" cy="58" rx="50" ry="38" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+        </svg>
+      `;
+    }
+
+    function svgLavender(p) {
+      let florets = "";
+      for (let i = 0; i < 8; i++) {
+        const y = 96 - i * 9.5;
+        const w = 10 - i * 0.65;
+        const h = 5.4 - i * 0.22;
+        florets += `
+          <ellipse cx="${(35 - w * 0.65).toFixed(1)}" cy="${y.toFixed(1)}" rx="${(w * 0.68).toFixed(1)}" ry="${h.toFixed(1)}" transform="rotate(-28 ${(35 - w * 0.65).toFixed(1)} ${y.toFixed(1)})" fill="url(#gf-lav-bud)" />
+          <ellipse cx="${(35 + w * 0.65).toFixed(1)}" cy="${(y - 2).toFixed(1)}" rx="${(w * 0.68).toFixed(1)}" ry="${h.toFixed(1)}" transform="rotate(28 ${(35 + w * 0.65).toFixed(1)} ${(y - 2).toFixed(1)})" fill="url(#gf-lav-bud)" />
+        `;
+      }
+      return `
+        <svg class="tulip-svg" viewBox="0 0 70 250" aria-hidden="false">
+          <path class="t-stem" pathLength="100" d="M35 250 C34 190, 36 120, 35 28" fill="none" stroke="url(#g2-stem-grad)" stroke-width="3.2" stroke-linecap="round" />
+          <path class="t-leaf" d="M34 218 C22 198, 16 174, 18 152 C26 168, 32 188, 34 218 Z" fill="#4f7e6c" opacity="0.88" />
+          <path class="t-leaf" d="M36 208 C48 188, 54 166, 52 146 C44 162, 38 182, 36 208 Z" fill="#3f6b5a" opacity="0.88" />
+          <g class="t-head">
+            <circle class="t-glow" cx="35" cy="58" r="28" fill="url(#g2-core-purple)" />
+            ${florets}
+            <ellipse cx="35" cy="18" rx="4.2" ry="7.2" fill="#e5d1ff" />
+          </g>
+          <ellipse class="tulip-hit-box" cx="35" cy="60" rx="22" ry="48" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+        </svg>
+      `;
+    }
+
+    function svgDaisy(p) {
+      let petals = "";
+      for (let i = 0; i < 12; i++) {
+        petals += `<ellipse cx="0" cy="-22" rx="4.8" ry="13.5" transform="rotate(${i * 30})" fill="${p.petal}" />`;
+      }
+      return `
+        <svg class="tulip-svg" viewBox="0 0 100 220" aria-hidden="false">
+          <path class="t-stem" pathLength="100" d="M50 220 C49 170, 52 124, 50 74" fill="none" stroke="url(#g2-stem-grad)" stroke-width="3.6" stroke-linecap="round" />
+          <path class="t-leaf" d="M49 178 C32 172, 24 158, 28 144 C38 150, 46 162, 49 178 Z" fill="url(#g2-leaf-left)" />
+          <path class="t-leaf" d="M51 164 C68 158, 76 144, 72 130 C62 136, 54 148, 51 164 Z" fill="url(#g2-leaf-right)" />
+          <g class="t-head" transform="translate(50 64)">
+            <circle class="t-glow" cx="0" cy="0" r="36" fill="url(#gf-core-white)" />
+            ${petals}
+            <circle cx="0" cy="0" r="10.5" fill="#f3be49" />
+            <circle cx="-2.5" cy="-2.5" r="5" fill="#ffe48c" opacity="0.58" />
+          </g>
+          <ellipse class="tulip-hit-box" cx="50" cy="64" rx="34" ry="34" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+        </svg>
+      `;
+    }
+
+    function svgCosmos(p) {
+      let petals = "";
+      for (let i = 0; i < 8; i++) {
+        petals += `<path d="M0 -8 C-11 -22 -14 -38 -4 -41 L0 -37 L4 -41 C14 -38 11 -22 0 -8 Z" transform="rotate(${i * 45})" fill="url(#gf-cosmos-${p.variant})" />`;
+      }
+      return `
+        <svg class="tulip-svg" viewBox="0 0 110 235" aria-hidden="false">
+          <path class="t-stem" pathLength="100" d="M55 235 C52 178, 59 124, 55 72" fill="none" stroke="url(#g2-stem-grad)" stroke-width="3.2" stroke-linecap="round" />
+          <path class="t-leaf" d="M54 176 L34 156 M54 176 L30 168 M56 160 L78 140 M56 160 L82 154" stroke="#3c7a5c" stroke-width="2" stroke-linecap="round" />
+          <g class="t-head" transform="translate(55 68)">
+            <circle class="t-glow" cx="0" cy="0" r="42" fill="url(#${p.coreId})" />
+            ${petals}
+            <circle cx="0" cy="0" r="8.2" fill="#e8aa32" />
+            <circle cx="-2" cy="-2" r="3.4" fill="#ffe794" opacity="0.7" />
+          </g>
+          <ellipse class="tulip-hit-box" cx="55" cy="68" rx="38" ry="38" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+        </svg>
+      `;
+    }
+
+    function svgBabysBreath(p) {
+      const dots = [
+        [60, 48, 4.6], [42, 60, 3.8], [78, 56, 4.1], [28, 78, 3.3],
+        [92, 74, 3.5], [52, 74, 3.2], [70, 72, 3.4], [48, 36, 3.6],
+        [74, 34, 3.7], [36, 44, 2.9], [86, 42, 3.0], [60, 26, 3.8],
+        [44, 92, 2.9], [78, 92, 3.1]
+      ];
+      return `
+        <svg class="tulip-svg" viewBox="0 0 120 205" aria-hidden="false">
+          <path class="t-stem" pathLength="100" d="M60 205 C59 162, 61 118, 60 50" fill="none" stroke="rgba(96,148,122,0.82)" stroke-width="2.4" stroke-linecap="round" />
+          <g class="t-head">
+            <path d="M60 122 L28 78 M60 116 L92 74 M60 98 L42 60 M60 96 L78 56 M60 72 L48 36 M60 70 L74 34 M42 60 L36 44 M78 56 L86 42 M60 50 L60 26"
+              fill="none" stroke="rgba(126,174,148,0.72)" stroke-width="1.4" stroke-linecap="round" />
+            <circle class="t-glow" cx="60" cy="60" r="38" fill="url(#gf-core-white)" />
+            ${dots
+              .map(
+                ([cx, cy, r]) =>
+                  `<circle cx="${cx}" cy="${cy}" r="${r + 2.8}" fill="rgba(255,244,249,0.2)" />
+                   <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff8fc" />`
+              )
+              .join("")}
+          </g>
+          <ellipse class="tulip-hit-box" cx="60" cy="60" rx="38" ry="38" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+        </svg>
+      `;
+    }
+
+    /* ---------- Assemble All 118 Layered Random Garden Blooms ---------- */
+
+    function createGardenItems() {
+      const items = [];
+
+      const tulipPalettes = [
+        { variant: "blush", label: "Blush tulip", spark: "#ffd8e7", glow: "rgba(255, 200, 222, 0.92)", isPurple: false },
+        { variant: "rose", label: "Rose tulip", spark: "#f49abf", glow: "rgba(244, 154, 191, 0.9)", isPurple: false },
+        { variant: "lavender", label: "Lavender tulip", spark: "#cfb0f6", glow: "rgba(201, 167, 245, 0.88)", isPurple: true },
+        { variant: "plum", label: "Plum tulip", spark: "#d39be6", glow: "rgba(211, 155, 230, 0.88)", isPurple: true },
+        { variant: "berry", label: "Berry tulip", spark: "#ec8ab5", glow: "rgba(236, 138, 181, 0.9)", isPurple: false },
+        { variant: "orchid", label: "Orchid tulip", spark: "#d8a8f4", glow: "rgba(216, 168, 244, 0.88)", isPurple: true },
+        { variant: "pearl", label: "Pearl tulip", spark: "#fbc4d8", glow: "rgba(251, 196, 216, 0.9)", isPurple: false },
+        { variant: "peach", label: "Peach tulip", spark: "#fbc4b0", glow: "rgba(251, 196, 176, 0.9)", isPurple: false },
+        { variant: "champagne", label: "Champagne tulip", spark: "#fce8dc", glow: "rgba(252, 232, 220, 0.9)", isPurple: false }
+      ];
+
+      const rosePalettes = [
+        { variant: "crimson", core: "#340417", label: "Crimson rose", spark: "#f47fa8", glow: "rgba(244, 127, 168, 0.92)", coreId: "g2-core-pink" },
+        { variant: "blush", core: "#781b48", label: "Blush pink rose", spark: "#f9a9cb", glow: "rgba(249, 169, 203, 0.92)", coreId: "g2-core-pink" },
+        { variant: "cream", core: "#ad4b6d", label: "Cream blush rose", spark: "#fff0f4", glow: "rgba(255, 228, 238, 0.92)", coreId: "gf-core-white" },
+        { variant: "mauve", core: "#431756", label: "Lavender rose", spark: "#d49be9", glow: "rgba(212, 155, 233, 0.9)", coreId: "g2-core-purple" },
+        { variant: "peach", core: "#7e2b2f", label: "Peach rose", spark: "#ffc3b0", glow: "rgba(255, 195, 176, 0.9)", coreId: "gf-core-gold" }
+      ];
+
+      const lilyPalettes = [
+        { variant: "ivory", vein: "#d49ab6", spot: "#b85080", label: "White lily", spark: "#fff4f9", glow: "rgba(255, 240, 248, 0.95)", coreId: "gf-core-white" },
+        { variant: "pink", vein: "#b02660", spot: "#7e123e", label: "Pink stargazer lily", spark: "#fbd2e4", glow: "rgba(248, 172, 208, 0.94)", coreId: "g2-core-pink" },
+        { variant: "lav", vein: "#683c9c", spot: "#4d2878", label: "Lavender lily", spark: "#eadbff", glow: "rgba(216, 186, 255, 0.94)", coreId: "g2-core-purple" }
+      ];
+
+      const cosmosPalettes = [
+        { variant: "pink", label: "Pink cosmos", spark: "#f484bc", glow: "rgba(244, 132, 188, 0.9)", coreId: "g2-core-pink" },
+        { variant: "lilac", label: "Lilac cosmos", spark: "#c392f2", glow: "rgba(195, 146, 242, 0.9)", coreId: "g2-core-purple" },
+        { variant: "coral", label: "Coral cosmos", spark: "#f28c88", glow: "rgba(242, 140, 136, 0.9)", coreId: "gf-core-gold" }
+      ];
+
+      function assignDepth(layerRoll, type) {
+        if (type === "lotus") {
+          return { bucket: "front", depth: "lotus", bottom: rand(1.0, 5.2), bottomDt: rand(1.4, 5.8), h: rand(9.5, 12.8), hDt: rand(11, 14.5), z: Math.round(rand(52, 60)) };
+        }
+        if (layerRoll === 0) {
+          return { bucket: "back", depth: "back", bottom: rand(13.5, 19.5), bottomDt: rand(14.5, 20.5), h: rand(15, 22), hDt: rand(19, 27), z: Math.round(rand(1, 14)) };
+        }
+        if (layerRoll === 1) {
+          return { bucket: "back", depth: "mid", bottom: rand(8.0, 14.0), bottomDt: rand(9.0, 15.0), h: rand(19, 27), hDt: rand(24, 33), z: Math.round(rand(15, 32)) };
+        }
+        return { bucket: "front", depth: "front", bottom: rand(1.0, 9.0), bottomDt: rand(2.0, 10.0), h: rand(21, 30), hDt: rand(26, 36), z: Math.round(rand(33, 50)) };
+      }
+
+      // 1. 20 Tulips
+      const tx = spreadX(COUNTS.tulips);
+      tx.forEach((x, i) => {
+        const pal = tulipPalettes[i % tulipPalettes.length];
+        const d = assignDepth(i % 3, "tulip");
+        items.push({
+          bucket: d.bucket,
+          html: wrapSlot(svgTulip(pal), {
+            ...d, type: "tulip", x, tilt: rand(-14, 14),
+            swayDur: rand(4.8, 7.2), swayDelay: -rand(0, 6), swayAmp: rand(1.6, 3.0),
+            bloomDelay: rand(0.08, 1.55), glow: pal.glow, spark: pal.spark, note: pick(NOTES)
+          })
+        });
+      });
+
+      // 2. 10 Lilies
+      const lx = spreadX(COUNTS.lilies, 3, 97);
+      lx.forEach((x, i) => {
+        const pal = lilyPalettes[i % lilyPalettes.length];
+        const d = assignDepth(i % 2 === 0 ? 1 : 2, "lily");
+        d.h += 2.5;
+        d.hDt += 3.2;
+        items.push({
+          bucket: d.bucket,
+          html: wrapSlot(svgLily(pal), {
+            ...d, type: "lily", x, tilt: rand(-11, 11),
+            swayDur: rand(5.2, 7.4), swayDelay: -rand(0, 6), swayAmp: rand(1.5, 2.7),
+            bloomDelay: rand(0.15, 1.65), glow: pal.glow, spark: pal.spark, note: pick(NOTES)
+          })
+        });
+      });
+
+      // 3. 20 Roses
+      const rx = spreadX(COUNTS.roses);
+      rx.forEach((x, i) => {
+        const pal = rosePalettes[i % rosePalettes.length];
+        const d = assignDepth(i % 3, "rose");
+        items.push({
+          bucket: d.bucket,
+          html: wrapSlot(svgRose(pal), {
+            ...d, type: "rose", x, tilt: rand(-13, 13),
+            swayDur: rand(4.9, 7.0), swayDelay: -rand(0, 6), swayAmp: rand(1.5, 2.8),
+            bloomDelay: rand(0.12, 1.7), glow: pal.glow, spark: pal.spark, note: pick(NOTES)
+          })
+        });
+      });
+
+      // 4. 8 Sunflowers (framed slightly taller in back/mid with golden warmth)
+      const sx = spreadX(COUNTS.sunflowers, 4, 96);
+      sx.forEach((x, i) => {
+        const d = assignDepth(i % 2 === 0 ? 0 : 1, "sunflower");
+        d.h += 4.5;
+        d.hDt += 5.5;
+        items.push({
+          bucket: d.bucket,
+          html: wrapSlot(svgSunflower({ label: "Sunflower" }), {
+            ...d, type: "sunflower", x, tilt: rand(-9, 9),
+            swayDur: rand(5.8, 7.8), swayDelay: -rand(0, 6), swayAmp: rand(1.2, 2.3),
+            bloomDelay: rand(0.2, 1.45), glow: "rgba(255, 214, 102, 0.9)", spark: "#ffd966", note: pick(NOTES)
+          })
+        });
+      });
+
+      // 5. 6 Lotus (floating peacefully along the lower misty pond edge)
+      const ltx = spreadX(COUNTS.lotus, 6, 94);
+      ltx.forEach((x, i) => {
+        const variant = i % 2 === 0 ? "pink" : "white";
+        const d = assignDepth(2, "lotus");
+        items.push({
+          bucket: "front",
+          html: wrapSlot(svgLotus({
+            variant,
+            label: variant === "pink" ? "Pink lotus" : "White lotus",
+            coreId: variant === "pink" ? "g2-core-pink" : "gf-core-white"
+          }), {
+            ...d, type: "lotus", x, tilt: rand(-3, 3),
+            swayDur: rand(6.2, 8.6), swayDelay: -rand(0, 6), swayAmp: rand(0.7, 1.4),
+            bloomDelay: rand(0.35, 1.65),
+            glow: variant === "pink" ? "rgba(255, 186, 218, 0.92)" : "rgba(255, 240, 250, 0.92)",
+            spark: variant === "pink" ? "#ffd8e7" : "#f5dff5",
+            note: pick(NOTES)
+          })
+        });
+      });
+
+      // 6. 14 Lavender spikes
+      const lvx = spreadX(COUNTS.lavender);
+      lvx.forEach((x, i) => {
+        const d = assignDepth(i % 2 === 0 ? 0 : 1, "lavender");
+        d.h += 2.5;
+        d.hDt += 3.0;
+        items.push({
+          bucket: d.bucket,
+          html: wrapSlot(svgLavender({ label: "Lavender" }), {
+            ...d, type: "lavender", x, tilt: rand(-15, 15),
+            swayDur: rand(4.4, 6.4), swayDelay: -rand(0, 6), swayAmp: rand(2.0, 3.6),
+            bloomDelay: rand(0.1, 1.5), glow: "rgba(201, 167, 245, 0.88)", spark: "#dec7ff", note: pick(NOTES)
+          })
+        });
+      });
+
+      // 7. 16 Daisies
+      const dx = spreadX(COUNTS.daisies);
+      dx.forEach((x, i) => {
+        const petal = i % 3 === 0 ? "#fff2f6" : "#fffdf8";
+        const d = assignDepth(i % 3 === 0 ? 1 : 2, "daisy");
+        d.h -= 2.5;
+        d.hDt -= 3.0;
+        items.push({
+          bucket: d.bucket,
+          html: wrapSlot(svgDaisy({ petal, label: "Daisy" }), {
+            ...d, type: "daisy", x, tilt: rand(-14, 14),
+            swayDur: rand(4.5, 6.6), swayDelay: -rand(0, 6), swayAmp: rand(1.8, 3.2),
+            bloomDelay: rand(0.18, 1.75), glow: "rgba(255, 244, 214, 0.9)", spark: "#fff4d6", note: pick(NOTES)
+          })
+        });
+      });
+
+      // 8. 14 Cosmos wildflowers
+      const cx = spreadX(COUNTS.cosmos);
+      cx.forEach((x, i) => {
+        const pal = cosmosPalettes[i % cosmosPalettes.length];
+        const d = assignDepth(i % 3, "cosmos");
+        items.push({
+          bucket: d.bucket,
+          html: wrapSlot(svgCosmos(pal), {
+            ...d, type: "cosmos", x, tilt: rand(-15, 15),
+            swayDur: rand(4.6, 6.8), swayDelay: -rand(0, 6), swayAmp: rand(1.9, 3.4),
+            bloomDelay: rand(0.14, 1.75), glow: pal.glow, spark: pal.spark, note: pick(NOTES)
+          })
+        });
+      });
+
+      // 9. 10 Baby's Breath airy clouds
+      const bx = spreadX(COUNTS.babysbreath, 3, 97);
+      bx.forEach((x, i) => {
+        const d = assignDepth(i % 2 === 0 ? 0 : 1, "babysbreath");
+        d.h -= 1.5;
+        d.hDt -= 2.0;
+        items.push({
+          bucket: d.bucket,
+          html: wrapSlot(svgBabysBreath({ label: "Baby's breath" }), {
+            ...d, type: "babysbreath", x, tilt: rand(-10, 10),
+            swayDur: rand(5.2, 7.2), swayDelay: -rand(0, 6), swayAmp: rand(1.4, 2.5),
+            bloomDelay: rand(0.22, 1.8), glow: "rgba(255, 246, 250, 0.92)", spark: "#fff8fc", note: pick(NOTES)
+          })
+        });
+      });
+
+      return shuffle(items);
     }
 
     function buildGrass() {
@@ -728,8 +1087,8 @@
         return paths;
       };
 
-      const groupA = makeBlades(42, 48, 128, ["#0d261d", "#14382b", "#102d22"]);
-      const groupB = makeBlades(34, 34, 96, ["#164232", "#1e513e", "#0c221a"]);
+      const groupA = makeBlades(54, 42, 118, ["#0d261d", "#14382b", "#102d22"]);
+      const groupB = makeBlades(42, 26, 86, ["#164232", "#1e513e", "#0c221a"]);
 
       bladesLayer.innerHTML = `
         <svg class="blades-svg" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
@@ -747,10 +1106,10 @@
         "rgba(216, 186, 255, 0.85)"
       ];
       let html = "";
-      for (let i = 0; i < 18; i++) {
-        const fx = (6 + Math.random() * 88).toFixed(1) + "%";
-        const fy = (34 + Math.random() * 54).toFixed(1) + "%";
-        const fs = (3 + Math.random() * 3.4).toFixed(1) + "px";
+      for (let i = 0; i < 28; i++) {
+        const fx = (4 + Math.random() * 92).toFixed(1) + "%";
+        const fy = (36 + Math.random() * 54).toFixed(1) + "%";
+        const fs = (2.8 + Math.random() * 3.4).toFixed(1) + "px";
         const fc = colors[i % colors.length];
         const fdur = (6.5 + Math.random() * 5.5).toFixed(1) + "s";
         const fpulse = (2.6 + Math.random() * 2.4).toFixed(1) + "s";
@@ -762,7 +1121,17 @@
       firefliesLayer.innerHTML = html;
     }
 
-    function wakeTulip(slot, evt) {
+    function populateGarden() {
+      const items = createGardenItems();
+      if (backLayer) {
+        backLayer.innerHTML = items.filter((i) => i.bucket === "back").map((i) => i.html).join("");
+      }
+      if (frontLayer) {
+        frontLayer.innerHTML = items.filter((i) => i.bucket === "front").map((i) => i.html).join("");
+      }
+    }
+
+    function wakeFlower(slot, evt) {
       if (!slot) return;
       slot.classList.add("is-glowing");
       slot.classList.remove("is-nodding");
@@ -771,8 +1140,8 @@
 
       const rect = slot.getBoundingClientRect();
       const cx = evt && typeof evt.clientX === "number" && evt.clientX > 0 ? evt.clientX : rect.left + rect.width * 0.5;
-      const cy = evt && typeof evt.clientY === "number" && evt.clientY > 0 ? evt.clientY : rect.top + rect.height * 0.25;
-      Atmosphere.burstAt(cx, cy, slot.dataset.spark || "#ffd8e7", 12);
+      const cy = evt && typeof evt.clientY === "number" && evt.clientY > 0 ? evt.clientY : rect.top + rect.height * 0.28;
+      Atmosphere.burstAt(cx, cy, slot.dataset.spark || "#ffd8e7", 11);
       AudioEngine.playChime(Number(slot.dataset.note) || 659.25);
 
       window.clearTimeout(slot._nodTimer);
@@ -809,8 +1178,8 @@
         (e) => {
           const scene2 = $("#scene-2");
           if (!scene2 || !scene2.classList.contains("is-active")) return;
-          tx = (e.clientX / window.innerWidth - 0.5) * -22;
-          ty = (e.clientY / window.innerHeight - 0.5) * -14;
+          tx = (e.clientX / window.innerWidth - 0.5) * -20;
+          ty = (e.clientY / window.innerHeight - 0.5) * -12;
           if (!ticking) {
             ticking = true;
             window.requestAnimationFrame(apply);
@@ -825,18 +1194,11 @@
       built = true;
 
       if (recipientEl) recipientEl.textContent = CONFIG.recipient;
+      if (whisperEl) whisperEl.textContent = "Tap any flower to wake its glow";
 
-      if (backLayer) {
-        backLayer.innerHTML = TULIPS.filter((t) => t.layer === "back")
-          .map(buildTulipMarkup)
-          .join("");
-      }
-      if (frontLayer) {
-        frontLayer.innerHTML = TULIPS.filter((t) => t.layer === "front")
-          .map(buildTulipMarkup)
-          .join("");
-      }
-
+      injectExtraDefs();
+      injectPondSheen();
+      populateGarden();
       buildGrass();
       buildFireflies();
 
@@ -844,7 +1206,7 @@
         const hit = e.target.closest(".tulip-hit-box");
         if (!hit) return;
         e.stopPropagation();
-        wakeTulip(hit.closest(".tulip-slot"), e);
+        wakeFlower(hit.closest(".tulip-slot"), e);
       });
 
       stage.addEventListener("keydown", (e) => {
@@ -852,7 +1214,7 @@
         const hit = e.target.closest(".tulip-hit-box");
         if (!hit) return;
         e.preventDefault();
-        wakeTulip(hit.closest(".tulip-slot"), null);
+        wakeFlower(hit.closest(".tulip-slot"), null);
       });
 
       bindParallax();
@@ -873,7 +1235,7 @@
     function reset() {
       if (!stage) return;
       stage.classList.remove("is-blooming");
-      $$(".tulip-slot.is-glowing", stage).forEach((el) => el.classList.remove("is-glowing"));
+      populateGarden();
     }
 
     return { build, enter, reset };
@@ -904,15 +1266,12 @@
             <circle class="bq-bloom-aura" cx="0" cy="0" r="46" fill="url(#${auraId})" />
             <circle class="bq-tap-ring" cx="0" cy="0" r="28" />
             <g class="bq-bloom-bounce">
-              <!-- Outer petals -->
               <path d="M0 -30 C-18 -34 -32 -16 -24 2 C-16 14 0 10 0 10 C0 10 16 14 24 2 C32 -16 18 -34 0 -30 Z" fill="url(#${palette.outer})" />
               <path d="M-28 -8 C-34 10 -22 28 -4 26 C8 24 12 8 12 8 C12 8 -6 -6 -28 -8 Z" fill="url(#${palette.outer})" />
               <path d="M28 -8 C34 10 22 28 4 26 C-8 24 -12 8 -12 8 C-12 8 6 -6 28 -8 Z" fill="url(#${palette.outer})" />
               <path d="M-18 16 C-8 32 10 34 20 18 C24 8 10 -2 0 -2 C-10 -2 -24 6 -18 16 Z" fill="url(#${palette.mid})" />
-              <!-- Mid swirl petals -->
               <path d="M0 -22 C-14 -24 -22 -10 -15 4 C-8 14 8 14 15 4 C22 -10 14 -24 0 -22 Z" fill="url(#${palette.mid})" />
               <path d="M-15 -2 C-17 12 -4 19 8 15 C16 12 16 -2 6 -8 C-2 -12 -14 -9 -15 -2 Z" fill="url(#${palette.inner})" />
-              <!-- Inner bud spiral -->
               <path d="M-7 -6 C-11 2 -6 10 2 9 C10 8 12 -1 6 -7 C1 -12 -5 -10 -7 -6 Z" fill="${palette.core}" />
               <path d="M-4 -2 C-6 2 -2 6 2 5 C6 4 6 -1 2 -4 C-1 -5 -3 -4 -4 -2 Z" fill="none" stroke="rgba(255,248,250,0.62)" stroke-width="1.3" stroke-linecap="round" />
               <path d="M-14 -13 C-6 -20 7 -20 14 -12" fill="none" stroke="rgba(255,246,248,0.42)" stroke-width="1.3" stroke-linecap="round" />
@@ -931,16 +1290,11 @@
             <circle class="bq-bloom-aura" cx="0" cy="-6" r="44" fill="url(#${auraId})" />
             <circle class="bq-tap-ring" cx="0" cy="-6" r="24" />
             <g class="bq-bloom-bounce">
-              <!-- Back petal -->
               <path d="M0 30 C-22 22 -24 -22 0 -46 C24 -22 22 22 0 30 Z" fill="url(#g2-${variant}-back)" />
-              <!-- Side petals -->
               <path d="M0 32 C-28 28 -40 -2 -26 -38 C-12 -30 -3 -4 0 32 Z" fill="url(#g2-${variant}-side)" />
               <path d="M0 32 C28 28 40 -2 26 -38 C12 -30 3 -4 0 32 Z" fill="url(#g2-${variant}-side)" />
-              <!-- Front cupped petal -->
               <path d="M0 33 C-22 26 -24 -12 -8 -41 C-4 -47 4 -47 8 -41 C24 -12 22 26 0 33 Z" fill="url(#g2-${variant}-front)" />
-              <!-- Specular edge highlight -->
               <path d="M-8 -36 C-3 -43 3 -43 8 -36" fill="none" stroke="rgba(255,250,253,0.56)" stroke-width="1.4" stroke-linecap="round" />
-              <!-- Calyx -->
               <path d="M-8 31 Q0 38 8 31 Q4 26 0 26 Q-4 26 -8 31 Z" fill="url(#bq-calyx)" />
             </g>
           </g>
@@ -950,13 +1304,8 @@
 
     function buildBabysBreath(cx, cy, s = 1) {
       const dots = [
-        [0, 0, 3.6],
-        [-11, -9, 3.0],
-        [10, -12, 3.3],
-        [-18, -2, 2.5],
-        [18, -3, 2.7],
-        [-4, -20, 2.8],
-        [6, 10, 2.4]
+        [0, 0, 3.6], [-11, -9, 3.0], [10, -12, 3.3],
+        [-18, -2, 2.5], [18, -3, 2.7], [-4, -20, 2.8], [6, 10, 2.4]
       ];
       return `
         <g transform="translate(${cx} ${cy}) scale(${s})">
@@ -998,150 +1347,46 @@
 
     function buildBouquetSVG() {
       if (!wrap) return;
-
       wrap.innerHTML = `
         <svg class="bouquet-svg" viewBox="0 0 420 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A bouquet of blush, rose, and lavender tulips with garden roses wrapped in blush paper">
           <defs>
-            <!-- Wrapping paper gradients -->
-            <linearGradient id="bq-paper-back" x1="0.2" y1="0" x2="0.8" y2="1">
-              <stop offset="0%" stop-color="#f7dde7" />
-              <stop offset="52%" stop-color="#dfa9be" />
-              <stop offset="100%" stop-color="#9e6480" />
-            </linearGradient>
-            <linearGradient id="bq-paper-wing-l" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#fdebf2" />
-              <stop offset="55%" stop-color="#e3b1c5" />
-              <stop offset="100%" stop-color="#aa708c" />
-            </linearGradient>
-            <linearGradient id="bq-paper-wing-r" x1="1" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#f9e2eb" />
-              <stop offset="58%" stop-color="#dba4ba" />
-              <stop offset="100%" stop-color="#9d6380" />
-            </linearGradient>
-            <linearGradient id="bq-tissue" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#fff8fa" stop-opacity="0.92" />
-              <stop offset="100%" stop-color="#f8d8e6" stop-opacity="0.56" />
-            </linearGradient>
-            <linearGradient id="bq-paper-front-l" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#fae5ed" />
-              <stop offset="55%" stop-color="#e2afc3" />
-              <stop offset="100%" stop-color="#a56a87" />
-            </linearGradient>
-            <linearGradient id="bq-paper-front-r" x1="1" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#f6dce6" />
-              <stop offset="60%" stop-color="#d79eb5" />
-              <stop offset="100%" stop-color="#965b78" />
-            </linearGradient>
-            <linearGradient id="bq-paper-cuff" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#c387a2" />
-              <stop offset="100%" stop-color="#7c4b66" />
-            </linearGradient>
-
-            <!-- Ribbon & rose-gold charm -->
-            <linearGradient id="bq-ribbon-band" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#a96b6f" />
-              <stop offset="32%" stop-color="#efc6b3" />
-              <stop offset="50%" stop-color="#fff1e8" />
-              <stop offset="68%" stop-color="#e6b8a2" />
-              <stop offset="100%" stop-color="#9d5f66" />
-            </linearGradient>
-            <linearGradient id="bq-ribbon-loop" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f8dfd1" />
-              <stop offset="48%" stop-color="#e6b59f" />
-              <stop offset="100%" stop-color="#b47577" />
-            </linearGradient>
-            <linearGradient id="bq-gold-heart" x1="0.2" y1="0" x2="0.8" y2="1">
-              <stop offset="0%" stop-color="#fff5eb" />
-              <stop offset="48%" stop-color="#ecc0a9" />
-              <stop offset="100%" stop-color="#ba7c7e" />
-            </linearGradient>
-
-            <!-- Foliage & stems -->
-            <linearGradient id="bq-euca" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#6fa58e" />
-              <stop offset="65%" stop-color="#3c6f5c" />
-              <stop offset="100%" stop-color="#1e4034" />
-            </linearGradient>
-            <linearGradient id="bq-euca-soft" x1="1" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#87b9a2" />
-              <stop offset="100%" stop-color="#2e5949" />
-            </linearGradient>
-            <linearGradient id="bq-calyx" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#63a581" />
-              <stop offset="100%" stop-color="#1f4c38" />
-            </linearGradient>
-            <linearGradient id="bq-stem" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#194230" />
-              <stop offset="50%" stop-color="#3b8262" />
-              <stop offset="100%" stop-color="#173b2b" />
-            </linearGradient>
-            <radialGradient id="bq-gypso" cx="40%" cy="35%" r="60%">
-              <stop offset="0%" stop-color="#ffffff" />
-              <stop offset="70%" stop-color="#ffeef4" />
-              <stop offset="100%" stop-color="#efc6d8" />
-            </radialGradient>
-
-            <!-- Rose palettes -->
-            <linearGradient id="bq-rose-p1-o" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#ffe0ec" /><stop offset="100%" stop-color="#cf5d91" />
-            </linearGradient>
-            <linearGradient id="bq-rose-p1-m" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#f79dc2" /><stop offset="100%" stop-color="#aa376c" />
-            </linearGradient>
-            <linearGradient id="bq-rose-p1-i" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#dc6a9d" /><stop offset="100%" stop-color="#7c1d4c" />
-            </linearGradient>
-
-            <linearGradient id="bq-rose-c-o" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#fff9f5" /><stop offset="100%" stop-color="#f3c1d2" />
-            </linearGradient>
-            <linearGradient id="bq-rose-c-m" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#ffebf2" /><stop offset="100%" stop-color="#e595b4" />
-            </linearGradient>
-            <linearGradient id="bq-rose-c-i" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#f5b8cf" /><stop offset="100%" stop-color="#c35b87" />
-            </linearGradient>
-
-            <linearGradient id="bq-rose-d-o" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#f9bfd6" /><stop offset="100%" stop-color="#a83265" />
-            </linearGradient>
-            <linearGradient id="bq-rose-d-m" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#e67aa7" /><stop offset="100%" stop-color="#841c4a" />
-            </linearGradient>
-            <linearGradient id="bq-rose-d-i" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#c5497e" /><stop offset="100%" stop-color="#5d1033" />
-            </linearGradient>
-
-            <!-- Tap aura glows -->
-            <radialGradient id="bq-aura-pink" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#ffeef5" stop-opacity="0.95" />
-              <stop offset="52%" stop-color="#f49abf" stop-opacity="0.46" />
-              <stop offset="100%" stop-color="#f49abf" stop-opacity="0" />
-            </radialGradient>
-            <radialGradient id="bq-aura-lav" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#f6ebff" stop-opacity="0.92" />
-              <stop offset="52%" stop-color="#c9a7f5" stop-opacity="0.46" />
-              <stop offset="100%" stop-color="#c9a7f5" stop-opacity="0" />
-            </radialGradient>
+            <linearGradient id="bq-paper-back" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#f7dde7" /><stop offset="52%" stop-color="#dfa9be" /><stop offset="100%" stop-color="#9e6480" /></linearGradient>
+            <linearGradient id="bq-paper-wing-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fdebf2" /><stop offset="55%" stop-color="#e3b1c5" /><stop offset="100%" stop-color="#aa708c" /></linearGradient>
+            <linearGradient id="bq-paper-wing-r" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f9e2eb" /><stop offset="58%" stop-color="#dba4ba" /><stop offset="100%" stop-color="#9d6380" /></linearGradient>
+            <linearGradient id="bq-tissue" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fff8fa" stop-opacity="0.92" /><stop offset="100%" stop-color="#f8d8e6" stop-opacity="0.56" /></linearGradient>
+            <linearGradient id="bq-paper-front-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fae5ed" /><stop offset="55%" stop-color="#e2afc3" /><stop offset="100%" stop-color="#a56a87" /></linearGradient>
+            <linearGradient id="bq-paper-front-r" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f6dce6" /><stop offset="60%" stop-color="#d79eb5" /><stop offset="100%" stop-color="#965b78" /></linearGradient>
+            <linearGradient id="bq-paper-cuff" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#c387a2" /><stop offset="100%" stop-color="#7c4b66" /></linearGradient>
+            <linearGradient id="bq-ribbon-band" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a96b6f" /><stop offset="32%" stop-color="#efc6b3" /><stop offset="50%" stop-color="#fff1e8" /><stop offset="68%" stop-color="#e6b8a2" /><stop offset="100%" stop-color="#9d5f66" /></linearGradient>
+            <linearGradient id="bq-ribbon-loop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8dfd1" /><stop offset="48%" stop-color="#e6b59f" /><stop offset="100%" stop-color="#b47577" /></linearGradient>
+            <linearGradient id="bq-gold-heart" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#fff5eb" /><stop offset="48%" stop-color="#ecc0a9" /><stop offset="100%" stop-color="#ba7c7e" /></linearGradient>
+            <linearGradient id="bq-euca" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6fa58e" /><stop offset="65%" stop-color="#3c6f5c" /><stop offset="100%" stop-color="#1e4034" /></linearGradient>
+            <linearGradient id="bq-euca-soft" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#87b9a2" /><stop offset="100%" stop-color="#2e5949" /></linearGradient>
+            <linearGradient id="bq-calyx" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#63a581" /><stop offset="100%" stop-color="#1f4c38" /></linearGradient>
+            <linearGradient id="bq-stem" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#194230" /><stop offset="50%" stop-color="#3b8262" /><stop offset="100%" stop-color="#173b2b" /></linearGradient>
+            <radialGradient id="bq-gypso" cx="40%" cy="35%" r="60%"><stop offset="0%" stop-color="#ffffff" /><stop offset="70%" stop-color="#ffeef4" /><stop offset="100%" stop-color="#efc6d8" /></radialGradient>
+            <linearGradient id="bq-rose-p1-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffe0ec" /><stop offset="100%" stop-color="#cf5d91" /></linearGradient>
+            <linearGradient id="bq-rose-p1-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f79dc2" /><stop offset="100%" stop-color="#aa376c" /></linearGradient>
+            <linearGradient id="bq-rose-p1-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#dc6a9d" /><stop offset="100%" stop-color="#7c1d4c" /></linearGradient>
+            <linearGradient id="bq-rose-c-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fff9f5" /><stop offset="100%" stop-color="#f3c1d2" /></linearGradient>
+            <linearGradient id="bq-rose-c-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffebf2" /><stop offset="100%" stop-color="#e595b4" /></linearGradient>
+            <linearGradient id="bq-rose-c-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f5b8cf" /><stop offset="100%" stop-color="#c35b87" /></linearGradient>
+            <linearGradient id="bq-rose-d-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f9bfd6" /><stop offset="100%" stop-color="#a83265" /></linearGradient>
+            <linearGradient id="bq-rose-d-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#e67aa7" /><stop offset="100%" stop-color="#841c4a" /></linearGradient>
+            <linearGradient id="bq-rose-d-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#c5497e" /><stop offset="100%" stop-color="#5d1033" /></linearGradient>
+            <radialGradient id="bq-aura-pink" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffeef5" stop-opacity="0.95" /><stop offset="52%" stop-color="#f49abf" stop-opacity="0.46" /><stop offset="100%" stop-color="#f49abf" stop-opacity="0" /></radialGradient>
+            <radialGradient id="bq-aura-lav" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f6ebff" stop-opacity="0.92" /><stop offset="52%" stop-color="#c9a7f5" stop-opacity="0.46" /><stop offset="100%" stop-color="#c9a7f5" stop-opacity="0" /></radialGradient>
           </defs>
 
-          <!-- LAYER 1: BACK WRAPPING PAPER & TISSUE -->
           <g class="bq-layer-wrap-back">
-            <!-- Center back sheet -->
             <path d="M126 112 Q210 56 294 112 L254 360 L166 360 Z" fill="url(#bq-paper-back)" />
-            <!-- Left outer wing -->
             <path d="M174 356 L66 154 Q112 104 166 106 L210 342 Z" fill="url(#bq-paper-wing-l)" />
-            <!-- Right outer wing -->
             <path d="M246 356 L354 154 Q308 104 254 106 L210 342 Z" fill="url(#bq-paper-wing-r)" />
-            <!-- Delicate cream tissue ruffled peaks -->
-            <path d="M98 168 Q128 118 164 134 Q188 88 214 116 Q240 86 264 134 Q296 118 322 168 L264 316 L156 316 Z"
-              fill="url(#bq-tissue)" />
-            <!-- Subtle crisp paper rim lines -->
+            <path d="M98 168 Q128 118 164 134 Q188 88 214 116 Q240 86 264 134 Q296 118 322 168 L264 316 L156 316 Z" fill="url(#bq-tissue)" />
             <path d="M68 156 Q112 106 164 108" fill="none" stroke="rgba(255,248,252,0.52)" stroke-width="1.3" />
             <path d="M352 156 Q308 106 256 108" fill="none" stroke="rgba(255,248,252,0.48)" stroke-width="1.3" />
           </g>
 
-          <!-- LAYER 2: STEMS BUNDLE -->
           <g class="bq-layer-stems">
             <path d="M192 220 C196 310, 198 395, 186 474" fill="none" stroke="url(#bq-stem)" stroke-width="7.2" stroke-linecap="round" />
             <path d="M204 210 C205 310, 206 398, 201 478" fill="none" stroke="url(#bq-stem)" stroke-width="7.6" stroke-linecap="round" />
@@ -1151,18 +1396,15 @@
             <path d="M222 354 L238 468" fill="none" stroke="#1c4936" stroke-width="4.0" stroke-linecap="round" />
           </g>
 
-          <!-- LAYER 3: EUCALYPTUS & FOLIAGE -->
           <g class="bq-layer-foliage">
             ${buildEucalyptus(188, 290, 92, 178, 1)}
             ${buildEucalyptus(232, 290, 328, 178, -1)}
             ${buildEucalyptus(198, 250, 134, 128, 1)}
             ${buildEucalyptus(222, 250, 286, 128, -1)}
-            <!-- Rich inner tulip leaves -->
             <path d="M180 302 C142 260, 108 214, 100 176 C132 192, 162 228, 192 288 Z" fill="url(#bq-euca)" opacity="0.88" />
             <path d="M240 302 C278 260, 312 214, 320 176 C288 192, 258 228, 228 288 Z" fill="url(#bq-euca)" opacity="0.88" />
           </g>
 
-          <!-- LAYER 4: BABY'S BREATH FILLERS -->
           <g class="bq-layer-fillers">
             ${buildBabysBreath(136, 152, 0.96)}
             ${buildBabysBreath(284, 150, 0.98)}
@@ -1173,60 +1415,37 @@
             ${buildBabysBreath(210, 200, 0.9)}
           </g>
 
-          <!-- LAYER 5: 7 TULIPS + 3 LAYERED GARDEN ROSES -->
           <g class="bq-layer-blooms">
-            <!-- Back arc tulips -->
             ${buildBouquetTulipSVG(134, 196, -24, 0.9, "lavender", "0.52s", "For the quiet calm you bring to my days.", "#cfb0f6", 523.25, "bq-aura-lav")}
             ${buildBouquetTulipSVG(286, 196, 24, 0.9, "pearl", "0.56s", "For your gentle grace that never tries too hard.", "#fbc4d8", 698.46, "bq-aura-pink")}
             ${buildBouquetTulipSVG(172, 162, -12, 0.96, "plum", "0.62s", "Every little thought of you turns into something soft.", "#d39be6", 587.33, "bq-aura-lav")}
             ${buildBouquetTulipSVG(248, 162, 12, 0.96, "orchid", "0.66s", "Because you deserve flowers for no reason at all.", "#d8a8f4", 659.25, "bq-aura-lav")}
-            <!-- Center hero tulip -->
             ${buildBouquetTulipSVG(210, 146, 0, 1.06, "blush", "0.72s", "If I could pick one bloom for forever, it would still be you.", "#ffd8e7", 783.99, "bq-aura-pink")}
-            <!-- Side tulips -->
             ${buildBouquetTulipSVG(146, 246, -28, 0.86, "rose", "0.78s", "A small pink promise to always cheer for your smile.", "#f49abf", 554.37, "bq-aura-pink")}
             ${buildBouquetTulipSVG(274, 246, 28, 0.86, "berry", "0.82s", "Some days feel brighter simply because you exist.", "#ec8ab5", 622.25, "bq-aura-pink")}
-
-            <!-- 3 Foreground Layered Garden Roses -->
             ${buildRoseSVG(168, 256, 0.88, { outer: "bq-rose-p1-o", mid: "bq-rose-p1-m", inner: "bq-rose-p1-i", core: "#6d1741", spark: "#f79dc2" }, "0.88s", "Every word in here was placed with you in mind, Fatema.", 659.25, "bq-aura-pink")}
             ${buildRoseSVG(252, 256, 0.88, { outer: "bq-rose-d-o", mid: "bq-rose-d-m", inner: "bq-rose-d-i", core: "#560e2e", spark: "#f9bfd6" }, "0.94s", "For the warmth you leave behind long after a moment passes.", 698.46, "bq-aura-pink")}
             ${buildRoseSVG(210, 244, 0.98, { outer: "bq-rose-c-o", mid: "bq-rose-c-m", inner: "bq-rose-c-i", core: "#ba4f7b", spark: "#fff0f4" }, "1.02s", "This whole little bouquet is simply me saying: you matter deeply.", 783.99, "bq-aura-pink")}
           </g>
 
-          <!-- LAYER 6: FRONT FOLDED BLUSH WRAPPING PAPER -->
           <g class="bq-layer-wrap-front">
-            <!-- Lower handle skirt below ribbon -->
             <path d="M174 348 L156 436 Q210 450 264 436 L246 348 Z" fill="url(#bq-paper-cuff)" />
             <path d="M174 348 L156 436 Q182 443 206 444 L210 348 Z" fill="rgba(255, 224, 236, 0.22)" />
-            <!-- Left diagonal front wrap -->
             <path d="M90 250 L174 352 L226 350 L214 294 Q146 276 90 250 Z" fill="url(#bq-paper-front-l)" />
-            <!-- Right overlapping front wrap -->
             <path d="M330 250 L246 352 L192 352 L212 290 Q274 276 330 250 Z" fill="url(#bq-paper-front-r)" />
-            <!-- Soft rim highlights on folds -->
             <path d="M92 252 Q146 278 212 294" fill="none" stroke="rgba(255, 248, 252, 0.56)" stroke-width="1.4" stroke-linecap="round" />
             <path d="M328 252 Q272 278 212 292" fill="none" stroke="rgba(255, 248, 252, 0.44)" stroke-width="1.2" stroke-linecap="round" />
           </g>
 
-          <!-- LAYER 7: ROSE-GOLD SATIN RIBBON BOW & HEART CHARM -->
           <g class="bq-layer-ribbon">
-            <!-- Waist band -->
             <rect x="169" y="341" width="82" height="15" rx="7.5" fill="url(#bq-ribbon-band)" />
-            <!-- Flowing ribbon tails -->
-            <path d="M204 355 C190 382, 166 404, 148 430 L165 426 L170 436 C188 408, 202 384, 210 356 Z"
-              fill="url(#bq-ribbon-loop)" />
-            <path d="M216 355 C230 382, 254 404, 272 430 L255 426 L250 436 C232 408, 218 384, 210 356 Z"
-              fill="url(#bq-ribbon-loop)" />
-            <!-- Bow left loop -->
-            <path d="M206 348 C184 326, 142 320, 142 346 C142 368, 178 366, 206 352 Z"
-              fill="url(#bq-ribbon-loop)" stroke="rgba(255,244,236,0.4)" stroke-width="0.9" />
+            <path d="M204 355 C190 382, 166 404, 148 430 L165 426 L170 436 C188 408, 202 384, 210 356 Z" fill="url(#bq-ribbon-loop)" />
+            <path d="M216 355 C230 382, 254 404, 272 430 L255 426 L250 436 C232 408, 218 384, 210 356 Z" fill="url(#bq-ribbon-loop)" />
+            <path d="M206 348 C184 326, 142 320, 142 346 C142 368, 178 366, 206 352 Z" fill="url(#bq-ribbon-loop)" stroke="rgba(255,244,236,0.4)" stroke-width="0.9" />
             <path d="M198 349 C180 338, 156 338, 154 348" fill="none" stroke="rgba(122,60,72,0.34)" stroke-width="1.3" stroke-linecap="round" />
-            <!-- Bow right loop -->
-            <path d="M214 348 C236 326, 278 320, 278 346 C278 368, 242 366, 214 352 Z"
-              fill="url(#bq-ribbon-loop)" stroke="rgba(255,244,236,0.4)" stroke-width="0.9" />
+            <path d="M214 348 C236 326, 278 320, 278 346 C278 368, 242 366, 214 352 Z" fill="url(#bq-ribbon-loop)" stroke="rgba(255,244,236,0.4)" stroke-width="0.9" />
             <path d="M222 349 C240 338, 264 338, 266 348" fill="none" stroke="rgba(122,60,72,0.34)" stroke-width="1.3" stroke-linecap="round" />
-            <!-- Center satin knot -->
             <rect x="199" y="338" width="22" height="21" rx="7" fill="url(#bq-ribbon-band)" />
-
-            <!-- Hanging rose-gold heart charm -->
             <g class="bq-charm-sway">
               <line x1="210" y1="359" x2="210" y2="381" stroke="#f2ceb8" stroke-width="1.4" />
               <circle cx="210" cy="381" r="2.2" fill="#fff2e8" />
@@ -1421,7 +1640,6 @@
       if (recEl) recEl.textContent = CONFIG.recipient;
       if (sigEl) sigEl.textContent = `by ${CONFIG.sender}`;
 
-      // Pre-build Scenes 2 & 3 so switching feels instant
       GardenScene.build();
       BouquetScene.build();
 
