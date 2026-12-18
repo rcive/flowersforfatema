@@ -17,7 +17,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <!-- Fixed Atmospheric Backdrop (Stars, Petals, Dust, Tap Hearts) -->
@@ -150,7 +150,7 @@
     </section>
 
     <!-- ============================================================
-         SCENE 02 — THE MAGICAL FLOWER GARDEN (Shell ready for Step 2)
+         SCENE 02 — THE MAGICAL FLOWER GARDEN (Complete)
          ============================================================ -->
     <section
       class="scene scene-02"
@@ -160,32 +160,126 @@
       aria-labelledby="scene-2-heading"
       aria-hidden="true"
     >
-      <div class="scene-stage-slot" id="garden-stage" data-slot="garden"></div>
+      <!-- Shared SVG Gradients for all 7 Animated Tulips -->
+      <svg width="0" height="0" class="svg-defs-hidden" aria-hidden="true" focusable="false">
+        <defs>
+          <!-- Stems & Foliage -->
+          <linearGradient id="g2-stem-grad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#173e2d" />
+            <stop offset="50%" stop-color="#2e6f51" />
+            <stop offset="100%" stop-color="#153728" />
+          </linearGradient>
+          <linearGradient id="g2-stem-hi" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#9be0b8" stop-opacity="0.72" />
+            <stop offset="100%" stop-color="#3c8a64" stop-opacity="0.08" />
+          </linearGradient>
+          <linearGradient id="g2-leaf-left" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#5ca27b" />
+            <stop offset="52%" stop-color="#255941" />
+            <stop offset="100%" stop-color="#0f291e" />
+          </linearGradient>
+          <linearGradient id="g2-leaf-right" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#539873" />
+            <stop offset="55%" stop-color="#20503b" />
+            <stop offset="100%" stop-color="#0d241b" />
+          </linearGradient>
+          <linearGradient id="g2-calyx" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#559974" />
+            <stop offset="100%" stop-color="#1c4734" />
+          </linearGradient>
 
-      <div class="scene-content placeholder-shell">
-        <p class="scene-kicker reveal-item" style="--delay: 0.1s">Chapter 02 · In Progress</p>
-        <h2 class="scene-heading reveal-item" id="scene-2-heading" style="--delay: 0.25s">
-          The Magical Flower Garden
-        </h2>
-        <p class="scene-copy reveal-item" style="--delay: 0.4s">
-          Some flowers bloom in gardens. Some bloom in moments.<br />
-          And tonight, this little garden blooms just for you, Fatema.
+          <!-- Core Inner Glows -->
+          <radialGradient id="g2-core-pink" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffe8f1" stop-opacity="0.92" />
+            <stop offset="55%" stop-color="#f49abf" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#f49abf" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="g2-core-purple" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f4e6ff" stop-opacity="0.9" />
+            <stop offset="55%" stop-color="#c9a7f5" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#c9a7f5" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- Tulip Variants: Lavender -->
+          <linearGradient id="g2-lavender-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#4e2b7a" /><stop offset="38%" stop-color="#9668cc" /><stop offset="82%" stop-color="#cfb0f6" /><stop offset="100%" stop-color="#f4ebff" /></linearGradient>
+          <linearGradient id="g2-lavender-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#3f2165" /><stop offset="48%" stop-color="#7f51b8" /><stop offset="100%" stop-color="#be99ec" /></linearGradient>
+          <linearGradient id="g2-lavender-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#2e174b" /><stop offset="60%" stop-color="#643b98" /><stop offset="100%" stop-color="#a67fda" /></linearGradient>
+
+          <!-- Rose -->
+          <linearGradient id="g2-rose-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#802350" /><stop offset="38%" stop-color="#cf548b" /><stop offset="82%" stop-color="#f49abf" /><stop offset="100%" stop-color="#ffe2ee" /></linearGradient>
+          <linearGradient id="g2-rose-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#691a41" /><stop offset="48%" stop-color="#b43f74" /><stop offset="100%" stop-color="#ec90b7" /></linearGradient>
+          <linearGradient id="g2-rose-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#4e1231" /><stop offset="60%" stop-color="#942d5f" /><stop offset="100%" stop-color="#d5739e" /></linearGradient>
+
+          <!-- Plum -->
+          <linearGradient id="g2-plum-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#4a1e5c" /><stop offset="38%" stop-color="#944ead" /><stop offset="82%" stop-color="#d39be6" /><stop offset="100%" stop-color="#f6e6fc" /></linearGradient>
+          <linearGradient id="g2-plum-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#3a164a" /><stop offset="48%" stop-color="#7c3d94" /><stop offset="100%" stop-color="#c080d6" /></linearGradient>
+          <linearGradient id="g2-plum-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#2a0f36" /><stop offset="60%" stop-color="#632b7a" /><stop offset="100%" stop-color="#a264ba" /></linearGradient>
+
+          <!-- Blush (Hero Center) -->
+          <linearGradient id="g2-blush-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#8e2c5c" /><stop offset="36%" stop-color="#d86898" /><stop offset="80%" stop-color="#f9b5cf" /><stop offset="100%" stop-color="#fff0f4" /></linearGradient>
+          <linearGradient id="g2-blush-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#76224b" /><stop offset="48%" stop-color="#c25284" /><stop offset="100%" stop-color="#f6bad1" /></linearGradient>
+          <linearGradient id="g2-blush-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#5a1839" /><stop offset="58%" stop-color="#a53d6d" /><stop offset="100%" stop-color="#e597b7" /></linearGradient>
+
+          <!-- Berry -->
+          <linearGradient id="g2-berry-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#6e1e47" /><stop offset="38%" stop-color="#b8427b" /><stop offset="82%" stop-color="#ec8ab5" /><stop offset="100%" stop-color="#ffdce9" /></linearGradient>
+          <linearGradient id="g2-berry-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#581639" /><stop offset="48%" stop-color="#9d3065" /><stop offset="100%" stop-color="#df79a7" /></linearGradient>
+          <linearGradient id="g2-berry-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#41102a" /><stop offset="60%" stop-color="#802251" /><stop offset="100%" stop-color="#c3608f" /></linearGradient>
+
+          <!-- Orchid -->
+          <linearGradient id="g2-orchid-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#552572" /><stop offset="38%" stop-color="#a35bc9" /><stop offset="82%" stop-color="#d8a8f4" /><stop offset="100%" stop-color="#f7e9ff" /></linearGradient>
+          <linearGradient id="g2-orchid-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#431c5b" /><stop offset="48%" stop-color="#8944b0" /><stop offset="100%" stop-color="#c58ee8" /></linearGradient>
+          <linearGradient id="g2-orchid-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#301242" /><stop offset="60%" stop-color="#6b308e" /><stop offset="100%" stop-color="#ab72d1" /></linearGradient>
+
+          <!-- Pearl -->
+          <linearGradient id="g2-pearl-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#8d3661" /><stop offset="36%" stop-color="#d97aa4" /><stop offset="80%" stop-color="#fbc4d8" /><stop offset="100%" stop-color="#fff4f7" /></linearGradient>
+          <linearGradient id="g2-pearl-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#762b50" /><stop offset="48%" stop-color="#c2638e" /><stop offset="100%" stop-color="#f3b2ca" /></linearGradient>
+          <linearGradient id="g2-pearl-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#591e3c" /><stop offset="60%" stop-color="#a24871" /><stop offset="100%" stop-color="#df93b1" /></linearGradient>
+        </defs>
+      </svg>
+
+      <!-- Parallax Night Garden Stage (populated by GardenScene in script.js) -->
+      <div class="scene-stage-slot garden-stage" id="garden-stage" data-slot="garden">
+        <div class="garden-sky-glow" data-parallax="0.16" aria-hidden="true"></div>
+        <div class="garden-moon" data-parallax="0.22" aria-hidden="true"></div>
+        <div class="garden-hills-far" data-parallax="0.32" aria-hidden="true"></div>
+        <div class="garden-hills-mid" data-parallax="0.48" aria-hidden="true"></div>
+        <div class="garden-tulips-back" id="tulips-back" data-parallax="0.68"></div>
+        <div class="garden-ground-back" data-parallax="0.78" aria-hidden="true"></div>
+        <div class="garden-tulips-front" id="tulips-front" data-parallax="0.96"></div>
+        <div class="garden-mist" data-parallax="0.86" aria-hidden="true"></div>
+        <div class="garden-blades" id="garden-blades" data-parallax="1.12" aria-hidden="true"></div>
+        <div class="garden-fireflies" id="garden-fireflies" data-parallax="0.56" aria-hidden="true"></div>
+      </div>
+
+      <!-- Upper Poetic Copy -->
+      <div class="scene-content garden-header-copy">
+        <p class="scene-kicker garden-kicker reveal-item" style="--delay: 0.14s">
+          Chapter 02 · Midnight Garden
         </p>
-        <div class="stage-preview-badge reveal-item" style="--delay: 0.52s">
-          <svg viewBox="0 0 24 24" class="badge-icon" aria-hidden="true">
-            <path d="M12 21V11M12 11c-2.5 0-4.5-2-4.5-4.5 0-1.5.7-2.8 1.8-3.6L12 6l2.7-3.1c1.1.8 1.8 2.1 1.8 3.6C16.5 9 14.5 11 12 11zM12 16c-2.2 0-4 1.2-5 3 2.2 0 4-.9 5-3zm0 0c2.2 0 4 1.2 5 3-2.2 0-4-.9-5-3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span>Animated night tulips arrive in Step 2</span>
-        </div>
-        <div class="scene-nav-row reveal-item" style="--delay: 0.65s">
-          <button type="button" class="btn-ghost" data-go-scene="1">
+        <h2 class="garden-heading reveal-item" id="scene-2-heading" style="--delay: 0.3s">
+          Some flowers bloom in gardens.<br class="desktop-br" />
+          Some bloom in moments.
+        </h2>
+        <p class="garden-subcopy reveal-item" style="--delay: 0.48s">
+          And tonight, this little garden blooms just for you, <span id="scene-2-recipient">Fatema</span>.
+        </p>
+      </div>
+
+      <!-- Lower Whisper + Navigation -->
+      <div class="scene-content garden-footer-nav">
+        <p class="garden-whisper reveal-item" style="--delay: 1.3s">
+          Tap any tulip to wake its glow
+        </p>
+        <div class="scene-nav-row reveal-item" style="--delay: 0.8s">
+          <button type="button" class="btn-ghost garden-btn-back" data-go-scene="1" aria-label="Go back to welcome">
             <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
               <path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             <span>Back</span>
           </button>
-          <button type="button" class="btn-secondary" data-go-scene="3">
-            <span>See What I Made</span>
+          <button type="button" class="btn-primary btn-glow garden-btn-next" data-go-scene="3">
+            <span class="btn-shimmer" aria-hidden="true"></span>
+            <span class="btn-text">See What I Made For You</span>
             <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
               <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -195,7 +289,7 @@
     </section>
 
     <!-- ============================================================
-         SCENE 03 — THE PERSONAL BOUQUET (Shell ready for Step 3)
+         SCENE 03 — THE PERSONAL FLOWER BOUQUET (Complete)
          ============================================================ -->
     <section
       class="scene scene-03"
@@ -205,32 +299,49 @@
       aria-labelledby="scene-3-heading"
       aria-hidden="true"
     >
-      <div class="scene-stage-slot" id="bouquet-stage" data-slot="bouquet"></div>
+      <!-- Cinematic Spotlight & Ambient Backlight -->
+      <div class="scene-stage-slot bouquet-stage" id="bouquet-stage" data-slot="bouquet" aria-hidden="true">
+        <div class="bouquet-spotlight"></div>
+        <div class="bouquet-halo"></div>
+        <div class="bouquet-motes" id="bouquet-motes"></div>
+      </div>
 
-      <div class="scene-content placeholder-shell">
-        <p class="scene-kicker reveal-item" style="--delay: 0.1s">Chapter 03 · In Progress</p>
-        <h2 class="scene-heading reveal-item" id="scene-3-heading" style="--delay: 0.25s">
+      <!-- Upper Poetic Heading -->
+      <div class="scene-content bouquet-header-copy">
+        <p class="scene-kicker bouquet-kicker reveal-item" style="--delay: 0.12s">
           A Bouquet Just For You
-        </h2>
-        <p class="scene-copy reveal-item" style="--delay: 0.4s">
-          If I could, I would bring you these flowers myself.<br />
-          Until then, here is a little bouquet made especially for you.
         </p>
-        <div class="stage-preview-badge reveal-item" style="--delay: 0.52s">
-          <svg viewBox="0 0 24 24" class="badge-icon" aria-hidden="true">
-            <path d="M12 2.5C12.7 8.4 15.6 11.3 21.5 12C15.6 12.7 12.7 15.6 12 21.5C11.3 15.6 8.4 12.7 2.5 12C8.4 11.3 11.3 8.4 12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-          </svg>
-          <span>Interactive SVG bouquet arrives in Step 3</span>
+        <h2 class="bouquet-heading reveal-item" id="scene-3-heading" style="--delay: 0.28s">
+          If I could, I would bring you<br class="desktop-br" />
+          these flowers myself.
+        </h2>
+        <p class="bouquet-subcopy reveal-item" style="--delay: 0.46s">
+          But until then, here's a little bouquet made especially for you.
+        </p>
+      </div>
+
+      <!-- Interactive SVG Bouquet Centerpiece (injected cleanly by BouquetScene in script.js) -->
+      <div class="bouquet-showcase" id="bouquet-showcase">
+        <div class="bouquet-float">
+          <div class="bouquet-svg-wrap" id="bouquet-svg-wrap"></div>
         </div>
-        <div class="scene-nav-row reveal-item" style="--delay: 0.65s">
-          <button type="button" class="btn-ghost" data-go-scene="2">
+      </div>
+
+      <!-- Whisper Caption + Scene Navigation -->
+      <div class="scene-content bouquet-footer-nav">
+        <p class="bouquet-whisper reveal-item" id="bouquet-whisper" style="--delay: 1.5s" aria-live="polite">
+          Tap any flower to wake its glow
+        </p>
+        <div class="scene-nav-row reveal-item" style="--delay: 0.8s">
+          <button type="button" class="btn-ghost bouquet-btn-back" data-go-scene="2" aria-label="Go back to garden">
             <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
               <path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             <span>Back</span>
           </button>
-          <button type="button" class="btn-secondary" data-go-scene="4">
-            <span>Something More</span>
+          <button type="button" class="btn-primary btn-glow bouquet-btn-next" data-go-scene="4">
+            <span class="btn-shimmer" aria-hidden="true"></span>
+            <span class="btn-text">There's Something More...</span>
             <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
               <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -401,6 +512,6 @@
     </button>
   </nav>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=3"></script>
 </body>
 </html>
