@@ -1,0 +1,425 @@
+/* ==========================================================================
+   A GARDEN MADE OF YOU — V4 VISUAL "NEXT-LEVEL" UPGRADE (v4.css)
+   Film Grain · Volumetric God-Rays · Golden Lens Flare · Top Progress Rail
+   Scene Transition Sweep · Cursor Aura · Glassmorphism 2.0 Polish
+   Zero conflicts with style.css / v2.css / v3.css
+   ========================================================================== */
+
+:root {
+  --v4-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --v4-beam-1: rgba(244, 154, 191, 0.14);
+  --v4-beam-2: rgba(201, 167, 245, 0.11);
+  --v4-rail-a: #ffe6f0;
+  --v4-rail-b: #f49abf;
+  --v4-rail-c: #c9a7f5;
+  --v4-aura-color: rgba(248, 178, 210, 0.14);
+}
+
+body[data-v2-mood="rain"] {
+  --v4-beam-1: rgba(152, 206, 250, 0.13);
+  --v4-beam-2: rgba(178, 184, 255, 0.1);
+  --v4-rail-a: #e2f2ff;
+  --v4-rail-b: #9fd0f7;
+  --v4-rail-c: #b9b8ff;
+  --v4-aura-color: rgba(152, 206, 250, 0.13);
+}
+
+body[data-v2-mood="golden"] {
+  --v4-beam-1: rgba(255, 214, 146, 0.2);
+  --v4-beam-2: rgba(248, 154, 134, 0.13);
+  --v4-rail-a: #fff4d8;
+  --v4-rail-b: #ffd08d;
+  --v4-rail-c: #f7a29b;
+  --v4-aura-color: rgba(255, 210, 148, 0.17);
+}
+
+/* --------------------------------------------------------------------------
+   1. Volumetric Light Rays (God-Rays)
+   -------------------------------------------------------------------------- */
+
+.v4-godrays {
+  position: fixed;
+  inset: -12%;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+  mix-blend-mode: screen;
+  opacity: 0.72;
+  transition: opacity 0.8s var(--v4-ease);
+}
+
+.v4-ray {
+  position: absolute;
+  top: -28%;
+  height: 155%;
+  transform-origin: top center;
+  border-radius: 50%;
+  filter: blur(36px);
+  will-change: transform, opacity;
+}
+
+.v4-ray--1 {
+  left: 8%;
+  width: 28vw;
+  min-width: 190px;
+  background: linear-gradient(180deg, var(--v4-beam-1) 0%, transparent 72%);
+  transform: rotate(-18deg);
+  animation: v4RayDrift1 16s ease-in-out infinite alternate;
+}
+
+.v4-ray--2 {
+  left: 44%;
+  width: 34vw;
+  min-width: 230px;
+  background: linear-gradient(180deg, var(--v4-beam-2) 0%, transparent 68%);
+  transform: rotate(12deg);
+  animation: v4RayDrift2 21s ease-in-out infinite alternate;
+}
+
+.v4-ray--3 {
+  right: 4%;
+  width: 24vw;
+  min-width: 170px;
+  background: linear-gradient(180deg, var(--v4-beam-1) 0%, transparent 62%);
+  transform: rotate(24deg);
+  animation: v4RayDrift3 19s ease-in-out infinite alternate;
+}
+
+@keyframes v4RayDrift1 {
+  0% { transform: rotate(-20deg) translate3d(-2%, 0, 0); opacity: 0.55; }
+  100% { transform: rotate(-12deg) translate3d(5%, 2%, 0); opacity: 0.95; }
+}
+
+@keyframes v4RayDrift2 {
+  0% { transform: rotate(8deg) translate3d(3%, 0, 0); opacity: 0.45; }
+  100% { transform: rotate(17deg) translate3d(-4%, 3%, 0); opacity: 0.85; }
+}
+
+@keyframes v4RayDrift3 {
+  0% { transform: rotate(26deg) translate3d(0, 0, 0); opacity: 0.4; }
+  100% { transform: rotate(18deg) translate3d(-6%, 2%, 0); opacity: 0.82; }
+}
+
+/* --------------------------------------------------------------------------
+   2. Golden-Hour Warm Lens Flare (Visible only in Golden mood)
+   -------------------------------------------------------------------------- */
+
+.v4-lens-flare {
+  position: fixed;
+  top: -120px;
+  right: -90px;
+  width: min(56vw, 520px);
+  height: min(56vw, 520px);
+  z-index: 4;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 60% 42%, rgba(255, 244, 212, 0.34) 0%, rgba(255, 206, 134, 0.16) 28%, rgba(244, 146, 128, 0.06) 54%, transparent 74%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 1.1s var(--v4-ease), transform 1.4s var(--v4-ease);
+}
+
+body[data-v2-mood="golden"] .v4-lens-flare {
+  opacity: 1;
+  transform: scale(1);
+  animation: v4FlareBreath 9s ease-in-out infinite alternate;
+}
+
+@keyframes v4FlareBreath {
+  0% { transform: scale(0.96) translate3d(0, 0, 0); opacity: 0.82; }
+  100% { transform: scale(1.06) translate3d(-14px, 10px, 0); opacity: 1; }
+}
+
+/* --------------------------------------------------------------------------
+   3. Subtle Cinema Film Grain (Removes dark gradient banding on AMOLED)
+   -------------------------------------------------------------------------- */
+
+.v4-grain {
+  position: fixed;
+  inset: -40px;
+  z-index: 42;
+  pointer-events: none;
+  opacity: 0.036;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  will-change: transform;
+  animation: v4GrainShift 0.9s steps(4) infinite;
+}
+
+@keyframes v4GrainShift {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-12px, 8px, 0); }
+  50% { transform: translate3d(10px, -10px, 0); }
+  75% { transform: translate3d(-6px, -12px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+/* --------------------------------------------------------------------------
+   4. Desktop Soft Cursor Aura Light
+   -------------------------------------------------------------------------- */
+
+.v4-aura {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 340px;
+  height: 340px;
+  margin-left: -170px;
+  margin-top: -170px;
+  border-radius: 50%;
+  z-index: 41;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(circle, var(--v4-aura-color) 0%, transparent 66%);
+  opacity: 0;
+  transform: translate3d(-999px, -999px, 0);
+  transition: opacity 0.45s ease;
+  will-change: transform, opacity;
+}
+
+.v4-aura.is-active {
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .v4-aura {
+    display: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. Dedicated FX Canvas (Ripples, Tap Petals, Shooting Stars, Shower Petals)
+   -------------------------------------------------------------------------- */
+
+.v4-fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 43;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+/* --------------------------------------------------------------------------
+   6. Luminous Light Sweep on Scene Transition
+   -------------------------------------------------------------------------- */
+
+.v4-sweep {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.v4-sweep-beam {
+  position: absolute;
+  top: -20%;
+  left: -45%;
+  width: 42%;
+  height: 140%;
+  transform: skewX(-18deg) translate3d(0, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 232, 242, 0.08) 38%,
+    rgba(255, 244, 236, 0.2) 50%,
+    rgba(201, 167, 245, 0.08) 64%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+}
+
+.v4-sweep.is-playing {
+  opacity: 1;
+}
+
+.v4-sweep.is-playing .v4-sweep-beam {
+  animation: v4SweepAcross 0.92s var(--v4-ease) forwards;
+}
+
+@keyframes v4SweepAcross {
+  0% { transform: skewX(-18deg) translate3d(0, 0, 0); opacity: 0; }
+  22% { opacity: 1; }
+  100% { transform: skewX(-18deg) translate3d(385%, 0, 0); opacity: 0; }
+}
+
+/* --------------------------------------------------------------------------
+   7. Ultra-Thin Chapter Progress Rail (Top Edge of Screen)
+   -------------------------------------------------------------------------- */
+
+.v4-progress-rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 70;
+  pointer-events: none;
+  background: rgba(255, 232, 240, 0.08);
+}
+
+.v4-progress-fill {
+  position: relative;
+  height: 100%;
+  width: 16.666%;
+  background: linear-gradient(90deg, var(--v4-rail-c) 0%, var(--v4-rail-b) 58%, var(--v4-rail-a) 100%);
+  box-shadow: 0 0 12px var(--v4-rail-b), 0 0 4px var(--v4-rail-a);
+  transition: width 0.78s var(--v4-ease), background 0.6s ease, box-shadow 0.6s ease;
+  border-radius: 0 99px 99px 0;
+}
+
+.v4-progress-fill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: #fff9f5;
+  box-shadow: 0 0 10px 2px var(--v4-rail-b);
+}
+
+/* --------------------------------------------------------------------------
+   8. Glassmorphism 2.0 & Subtle Living Glow Polish (Zero layout shifts)
+   -------------------------------------------------------------------------- */
+
+/* Luminous highlight on Fatema's name */
+#recipient-name.name-accent,
+#finale-recipient.finale-recipient {
+  animation: v4NameGlow 5.4s ease-in-out infinite alternate;
+}
+
+@keyframes v4NameGlow {
+  0% {
+    text-shadow:
+      0 0 18px rgba(244, 154, 191, 0.36),
+      0 0 42px rgba(201, 167, 245, 0.18);
+  }
+  100% {
+    text-shadow:
+      0 0 26px rgba(255, 210, 228, 0.62),
+      0 0 58px rgba(244, 154, 191, 0.34),
+      0 0 84px rgba(201, 167, 245, 0.22);
+  }
+}
+
+/* Elevated Glass Edge on HUD & Interactive Controls */
+.audio-control,
+.progress-nav,
+.v2-mood-pill,
+.v2-player-card,
+.orbs-counter {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 252, 0.22),
+    inset 0 -1px 0 rgba(255, 220, 236, 0.05),
+    0 14px 36px rgba(6, 2, 16, 0.44) !important;
+}
+
+/* Wish Card Ambient Glass Depth */
+.finale-wish-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 252, 0.22),
+    0 22px 54px rgba(8, 2, 18, 0.52),
+    0 0 42px -12px rgba(244, 154, 191, 0.26) !important;
+  transition: border-color 0.4s ease, box-shadow 0.45s ease;
+}
+
+.finale-wish-card:focus-within {
+  border-color: rgba(255, 218, 234, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 252, 0.28),
+    0 24px 60px rgba(8, 2, 18, 0.56),
+    0 0 54px -6px rgba(244, 154, 191, 0.42) !important;
+}
+
+/* Warm Candlelight Halo behind unfolded Parchment Letter */
+.letter-card {
+  box-shadow:
+    0 28px 72px rgba(6, 2, 14, 0.62),
+    0 0 64px -10px rgba(255, 196, 156, 0.26),
+    0 0 110px -20px rgba(244, 154, 191, 0.2) !important;
+}
+
+/* Primary Buttons Extra Soft Halo */
+.btn-primary.btn-glow {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 12px 32px rgba(244, 154, 191, 0.34),
+    0 0 26px rgba(201, 167, 245, 0.18);
+}
+
+.btn-primary.btn-glow:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 16px 38px rgba(244, 154, 191, 0.48),
+    0 0 38px rgba(201, 167, 245, 0.3);
+}
+
+/* Moon Atmospheric Corona (Scene 02) */
+.garden-moon {
+  box-shadow:
+    0 0 32px rgba(255, 244, 224, 0.55),
+    0 0 84px rgba(244, 188, 214, 0.28),
+    0 0 140px rgba(201, 167, 245, 0.18);
+}
+
+/* Soft Breathing Halo on Hero Orb Core & Finale Crest */
+.hero-orb-core,
+.finale-crest-glow {
+  animation: v4CorePulse 6.2s ease-in-out infinite alternate;
+}
+
+@keyframes v4CorePulse {
+  0% { opacity: 0.78; filter: brightness(0.98); }
+  100% { opacity: 1; filter: brightness(1.16); }
+}
+
+/* Subtle Glow around Wax Seal Invitation */
+#wax-seal-btn:not(.is-broken):hover {
+  filter: drop-shadow(0 0 18px rgba(255, 198, 156, 0.62));
+}
+
+/* Keep Scene 05 Memory Modal crisp & distraction-free */
+body:has(.memory-modal.is-open) .v4-fx-canvas {
+  opacity: 0.24;
+}
+
+body:has(.memory-modal.is-open) .v4-aura {
+  opacity: 0 !important;
+}
+
+@media (max-width: 640px) {
+  .v4-grain {
+    opacity: 0.026;
+  }
+
+  .v4-godrays {
+    opacity: 0.58;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v4-grain,
+  .v4-ray,
+  .v4-lens-flare,
+  .v4-sweep,
+  .v4-aura,
+  .v4-fx-canvas {
+    display: none !important;
+  }
+
+  #recipient-name.name-accent,
+  #finale-recipient.finale-recipient,
+  .hero-orb-core,
+  .finale-crest-glow {
+    animation: none !important;
+  }
+}
