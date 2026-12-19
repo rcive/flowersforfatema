@@ -1,8 +1,12 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — COMPLETE SCRIPT (STEPS 1, 2 & 3 MERGED)
+   A GARDEN MADE OF YOU — COMPLETE SCRIPT (STEPS 1, 2, 3 & 4 MERGED)
    Recipient: Fatema | Created by: Rifat
-   Scene 02 Garden: 20 Tulips, 10 Lilies, 20 Roses, 8 Sunflowers, 6 Lotus,
-                    14 Lavender, 16 Daisies, 14 Cosmos, 10 Baby's Breath (118)
+   - Step 1: Atmospheric Canvas, Ambient Audio Engine & Scene Manager
+   - Step 2: Lush 118-Flower Garden (20 Tulips, 10 Lilies, 20 Roses,
+             8 Sunflowers, 6 Lotus, 14 Lavender, 16 Daisies, 14 Cosmos,
+             10 Baby's Breath)
+   - Step 3: Interactive Layered Bouquet
+   - Step 4: 3D Envelope, Breaking Wax Seal & Typewriter Love Letter
    ========================================================================== */
 
 (function () {
@@ -14,6 +18,22 @@
     totalScenes: 6,
     transitionMs: 420,
     defaultVolume: 0.38
+  };
+
+  /* --------------------------------------------------------------------------
+     EDIT YOUR LETTER HERE (Bangla / Banglish / English — ja iccha likhte paro)
+     -------------------------------------------------------------------------- */
+  const LETTER_CONFIG = {
+    dateLabel: "Written just for you",
+    salutation: `Dear ${CONFIG.recipient},`,
+    paragraphs: [
+      "I know I can't hand you a real bouquet tonight, so I tried to build a small garden that stays alive whenever you want to look at it.",
+      "Every color here — every tulip, rose, and lily — reminds me a little of how softly you make ordinary moments feel lighter.",
+      "You have this quiet way of bringing warmth without even trying. Sometimes I pause and realize how lucky I am just to know you, to hear your laugh, and to keep you in my thoughts.",
+      "Whenever a day feels heavy or quiet, I hope you remember this little corner of the internet — and remember that someone out here is always rooting for your smile."
+    ],
+    closing: "Always cheering for you,",
+    signature: CONFIG.sender
   };
 
   const prefersReducedMotion =
@@ -262,7 +282,11 @@
       render(performance.now());
 
       document.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button, input, .volume-popover, .tulip-hit-box, .bq-flower")) {
+        if (
+          e.target.closest(
+            "button, input, .volume-popover, .tulip-hit-box, .bq-flower, .wax-seal-btn, .env-flap, .letter-card"
+          )
+        ) {
           return;
         }
         burstAt(e.clientX, e.clientY, "#f49abf", 6);
@@ -513,7 +537,6 @@
       return copy;
     }
 
-    // Stratified horizontal spread so blooms feel lush & random with no bare gaps
     function spreadX(count, minX = 1.5, maxX = 98.5) {
       const step = (maxX - minX) / Math.max(1, count);
       const pts = [];
@@ -524,14 +547,12 @@
       return shuffle(pts);
     }
 
-    // Injects all extra flower gradients inside #garden-stage (no index.html edit needed)
     function injectExtraDefs() {
       if (!stage || $("#gf-extra-defs")) return;
       const defsSvg = document.createElement("div");
       defsSvg.innerHTML = `
         <svg id="gf-extra-defs" width="0" height="0" class="svg-defs-hidden" aria-hidden="true" focusable="false">
           <defs>
-            <!-- Extra Cores -->
             <radialGradient id="gf-core-gold" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stop-color="#fff4c4" stop-opacity="0.95" />
               <stop offset="52%" stop-color="#f6c15a" stop-opacity="0.4" />
@@ -542,56 +563,37 @@
               <stop offset="54%" stop-color="#ffe7f1" stop-opacity="0.42" />
               <stop offset="100%" stop-color="#ffd8e7" stop-opacity="0" />
             </radialGradient>
-
-            <!-- Extra Tulip Palettes (peach & champagne) -->
             <linearGradient id="g2-peach-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#9b3d4a" /><stop offset="40%" stop-color="#e37c7e" /><stop offset="82%" stop-color="#fbc4b0" /><stop offset="100%" stop-color="#fff2eb" /></linearGradient>
             <linearGradient id="g2-peach-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#7f2f3c" /><stop offset="50%" stop-color="#cc666a" /><stop offset="100%" stop-color="#f4ae9c" /></linearGradient>
             <linearGradient id="g2-peach-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#62222d" /><stop offset="60%" stop-color="#a84c53" /><stop offset="100%" stop-color="#df9384" /></linearGradient>
-
             <linearGradient id="g2-champagne-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#9c6b62" /><stop offset="42%" stop-color="#dfb5a4" /><stop offset="82%" stop-color="#fce8dc" /><stop offset="100%" stop-color="#fffaf5" /></linearGradient>
             <linearGradient id="g2-champagne-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#80554f" /><stop offset="52%" stop-color="#cb9d8c" /><stop offset="100%" stop-color="#f3d4c5" /></linearGradient>
             <linearGradient id="g2-champagne-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#643f3c" /><stop offset="60%" stop-color="#aa7d70" /><stop offset="100%" stop-color="#deb8a8" /></linearGradient>
-
-            <!-- Roses -->
             <linearGradient id="gf-rose-crimson-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f47fa8" /><stop offset="100%" stop-color="#861542" /></linearGradient>
             <linearGradient id="gf-rose-crimson-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#d84274" /><stop offset="100%" stop-color="#600d2e" /></linearGradient>
             <linearGradient id="gf-rose-crimson-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#a8204f" /><stop offset="100%" stop-color="#3f061d" /></linearGradient>
-
             <linearGradient id="gf-rose-blush-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffe7f0" /><stop offset="100%" stop-color="#d76d9c" /></linearGradient>
             <linearGradient id="gf-rose-blush-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f9a9cb" /><stop offset="100%" stop-color="#b44276" /></linearGradient>
             <linearGradient id="gf-rose-blush-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#e379a7" /><stop offset="100%" stop-color="#862152" /></linearGradient>
-
             <linearGradient id="gf-rose-cream-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fff8f2" /><stop offset="100%" stop-color="#efc1c6" /></linearGradient>
             <linearGradient id="gf-rose-cream-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffecf0" /><stop offset="100%" stop-color="#de93a8" /></linearGradient>
             <linearGradient id="gf-rose-cream-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f4b7c9" /><stop offset="100%" stop-color="#b65d7b" /></linearGradient>
-
             <linearGradient id="gf-rose-mauve-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f0d9fc" /><stop offset="100%" stop-color="#9e5bb4" /></linearGradient>
             <linearGradient id="gf-rose-mauve-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#d49be9" /><stop offset="100%" stop-color="#75378c" /></linearGradient>
             <linearGradient id="gf-rose-mauve-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#b06dc9" /><stop offset="100%" stop-color="#4e1e62" /></linearGradient>
-
             <linearGradient id="gf-rose-peach-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fff0e6" /><stop offset="100%" stop-color="#e3887e" /></linearGradient>
             <linearGradient id="gf-rose-peach-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffc3b0" /><stop offset="100%" stop-color="#c35b59" /></linearGradient>
             <linearGradient id="gf-rose-peach-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ea9083" /><stop offset="100%" stop-color="#8b3438" /></linearGradient>
-
-            <!-- Lilies -->
             <linearGradient id="gf-lily-ivory" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#dbe4c8" /><stop offset="18%" stop-color="#ffd9e6" /><stop offset="56%" stop-color="#fff6f9" /><stop offset="100%" stop-color="#ffffff" /></linearGradient>
             <linearGradient id="gf-lily-pink" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#9e2458" /><stop offset="32%" stop-color="#e36d9f" /><stop offset="76%" stop-color="#fbd2e4" /><stop offset="100%" stop-color="#fff4f9" /></linearGradient>
             <linearGradient id="gf-lily-lav" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#5d388f" /><stop offset="36%" stop-color="#ad83de" /><stop offset="76%" stop-color="#eadbff" /><stop offset="100%" stop-color="#faf5ff" /></linearGradient>
-
-            <!-- Sunflower -->
             <linearGradient id="gf-sun-petal-o" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#a85513" /><stop offset="45%" stop-color="#e49b28" /><stop offset="100%" stop-color="#ffd966" /></linearGradient>
             <linearGradient id="gf-sun-petal-i" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#be6617" /><stop offset="50%" stop-color="#f5ba3b" /><stop offset="100%" stop-color="#ffe999" /></linearGradient>
             <radialGradient id="gf-sun-core" cx="42%" cy="38%" r="60%"><stop offset="0%" stop-color="#6e411f" /><stop offset="65%" stop-color="#3c200d" /><stop offset="100%" stop-color="#221106" /></radialGradient>
-
-            <!-- Lotus -->
             <linearGradient id="gf-lotus-pink" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#a83b72" /><stop offset="45%" stop-color="#f2a2c7" /><stop offset="86%" stop-color="#ffe8f1" /><stop offset="100%" stop-color="#fffafd" /></linearGradient>
             <linearGradient id="gf-lotus-white" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#b98ec4" /><stop offset="42%" stop-color="#f5dff5" /><stop offset="85%" stop-color="#fff8fc" /><stop offset="100%" stop-color="#ffffff" /></linearGradient>
             <radialGradient id="gf-lilypad" cx="45%" cy="40%" r="60%"><stop offset="0%" stop-color="#3f8564" /><stop offset="68%" stop-color="#1e4f3a" /><stop offset="100%" stop-color="#0f2c20" /></radialGradient>
-
-            <!-- Lavender -->
             <linearGradient id="gf-lav-bud" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#533387" /><stop offset="55%" stop-color="#9b72d6" /><stop offset="100%" stop-color="#dec7ff" /></linearGradient>
-
-            <!-- Cosmos -->
             <linearGradient id="gf-cosmos-pink" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#b22e72" /><stop offset="55%" stop-color="#f484bc" /><stop offset="100%" stop-color="#ffdce9" /></linearGradient>
             <linearGradient id="gf-cosmos-lilac" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#69359e" /><stop offset="55%" stop-color="#c392f2" /><stop offset="100%" stop-color="#f1e1ff" /></linearGradient>
             <linearGradient id="gf-cosmos-coral" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#a83d46" /><stop offset="55%" stop-color="#f28c88" /><stop offset="100%" stop-color="#ffe0d6" /></linearGradient>
@@ -601,15 +603,12 @@
       stage.insertBefore(defsSvg.firstElementChild, stage.firstChild);
     }
 
-    // Ensures a serene subtle moonlit water sheen along the foreground for the 6 lotus flowers
     function injectPondSheen() {
       if (!stage || $(".garden-pond-sheen", stage)) return;
       const pond = document.createElement("div");
       pond.className = "garden-pond-sheen";
       pond.setAttribute("aria-hidden", "true");
-      if (frontLayer) {
-        stage.insertBefore(pond, frontLayer);
-      }
+      if (frontLayer) stage.insertBefore(pond, frontLayer);
     }
 
     function wrapSlot(innerSvg, opts) {
@@ -628,8 +627,6 @@
         </div>
       `;
     }
-
-    /* ---------- Individual Botanical SVG Generators ---------- */
 
     function svgTulip(p) {
       const coreId = p.isPurple ? "g2-core-purple" : "g2-core-pink";
@@ -662,16 +659,13 @@
           <path class="t-leaf" d="M59 138 C42 132, 34 118, 38 104 C50 110, 57 122, 59 138 Z" fill="url(#g2-leaf-left)" opacity="0.9" />
           <g class="t-head" transform="translate(60 72)">
             <circle class="t-glow" cx="0" cy="0" r="46" fill="url(#${p.coreId})" />
-            <!-- Calyx tips -->
             <path d="M-12 22 L0 35 L12 22 Z" fill="url(#g2-calyx)" />
             <path d="M-26 14 C-18 28 -10 30 -6 22 Z" fill="#21513b" />
             <path d="M26 14 C18 28 10 30 6 22 Z" fill="#21513b" />
-            <!-- Outer petals -->
             <path d="M0 -34 C-22 -38 -38 -18 -29 4 C-20 18 0 12 0 12 C0 12 20 18 29 4 C38 -18 22 -38 0 -34 Z" fill="url(#gf-rose-${p.variant}-o)" />
             <path d="M-32 -8 C-38 14 -24 32 -4 30 C10 28 14 10 14 10 C14 10 -6 -6 -32 -8 Z" fill="url(#gf-rose-${p.variant}-o)" />
             <path d="M32 -8 C38 14 24 32 4 30 C-10 28 -14 10 -14 10 C-14 10 6 -6 32 -8 Z" fill="url(#gf-rose-${p.variant}-o)" />
             <path d="M-20 18 C-8 36 12 38 22 20 C26 8 12 -2 0 -2 C-12 -2 -26 6 -20 18 Z" fill="url(#gf-rose-${p.variant}-m)" />
-            <!-- Mid & inner spiral -->
             <path d="M0 -24 C-16 -26 -24 -10 -16 4 C-8 16 8 16 16 4 C24 -10 16 -26 0 -24 Z" fill="url(#gf-rose-${p.variant}-m)" />
             <path d="M-16 -2 C-18 14 -4 20 9 16 C18 12 18 -2 6 -10 C-2 -14 -14 -10 -16 -2 Z" fill="url(#gf-rose-${p.variant}-i)" />
             <path d="M-7 -6 C-11 2 -6 11 2 10 C11 9 13 -1 6 -7 C1 -12 -5 -10 -7 -6 Z" fill="${p.core}" />
@@ -692,24 +686,19 @@
           <path class="t-leaf" d="M69 162 C44 148, 28 130, 24 114 C44 120, 58 134, 69 152 Z" fill="url(#g2-leaf-left)" opacity="0.88" />
           <g class="t-head" transform="translate(70 72)">
             <circle class="t-glow" cx="0" cy="0" r="52" fill="url(#${p.coreId})" />
-            <!-- Back 3 star petals -->
             <path d="M0 0 C-14 -18 -20 -44 0 -58 C20 -44 14 -18 0 0 Z" transform="rotate(60)" fill="url(#gf-lily-${p.variant})" opacity="0.92" />
             <path d="M0 0 C-14 -18 -20 -44 0 -58 C20 -44 14 -18 0 0 Z" transform="rotate(180)" fill="url(#gf-lily-${p.variant})" opacity="0.9" />
             <path d="M0 0 C-14 -18 -20 -44 0 -58 C20 -44 14 -18 0 0 Z" transform="rotate(300)" fill="url(#gf-lily-${p.variant})" opacity="0.92" />
-            <!-- Front 3 star petals -->
             <path d="M0 0 C-16 -18 -18 -46 0 -62 C18 -46 16 -18 0 0 Z" transform="rotate(0)" fill="url(#gf-lily-${p.variant})" />
             <path d="M0 0 C-16 -18 -18 -46 0 -62 C18 -46 16 -18 0 0 Z" transform="rotate(120)" fill="url(#gf-lily-${p.variant})" />
             <path d="M0 0 C-16 -18 -18 -46 0 -62 C18 -46 16 -18 0 0 Z" transform="rotate(240)" fill="url(#gf-lily-${p.variant})" />
-            <!-- Delicate midrib veins & throat speckles -->
             <path d="M0 0 L0 -46 M0 0 L38 22 M0 0 L-38 22" stroke="${p.vein}" stroke-width="1.3" stroke-linecap="round" opacity="0.45" />
             <circle cx="-5" cy="-12" r="1.4" fill="${p.spot}" opacity="0.7" />
             <circle cx="6" cy="-14" r="1.3" fill="${p.spot}" opacity="0.65" />
             <circle cx="11" cy="5" r="1.4" fill="${p.spot}" opacity="0.7" />
             <circle cx="-12" cy="7" r="1.3" fill="${p.spot}" opacity="0.65" />
             <circle cx="2" cy="14" r="1.2" fill="${p.spot}" opacity="0.6" />
-            <!-- Delicate stamens + golden anthers -->
-            <path d="M0 0 Q-6 -14 -12 -22 M0 0 Q6 -16 14 -20 M0 0 Q-14 -4 -22 -2 M0 0 Q14 -2 20 8 M0 0 Q-4 14 -8 24"
-              fill="none" stroke="rgba(255,248,240,0.88)" stroke-width="1.3" stroke-linecap="round" />
+            <path d="M0 0 Q-6 -14 -12 -22 M0 0 Q6 -16 14 -20 M0 0 Q-14 -4 -22 -2 M0 0 Q14 -2 20 8 M0 0 Q-4 14 -8 24" fill="none" stroke="rgba(255,248,240,0.88)" stroke-width="1.3" stroke-linecap="round" />
             <ellipse cx="-12" cy="-22" rx="3.4" ry="1.8" transform="rotate(-35 -12 -22)" fill="#e89a38" />
             <ellipse cx="14" cy="-20" rx="3.4" ry="1.8" transform="rotate(35 14 -20)" fill="#e89a38" />
             <ellipse cx="-22" cy="-2" rx="3.2" ry="1.7" transform="rotate(15 -22 -2)" fill="#e89a38" />
@@ -753,20 +742,16 @@
     function svgLotus(p) {
       return `
         <svg class="tulip-svg" viewBox="0 0 150 110" aria-hidden="false">
-          <!-- Soft water ripple + lily pad -->
           <ellipse cx="75" cy="84" rx="68" ry="16" fill="none" stroke="rgba(255,220,238,0.26)" stroke-width="1.2" />
           <ellipse cx="75" cy="84" rx="56" ry="13" fill="url(#gf-lilypad)" />
           <path d="M75 84 L126 78 L112 91 Z" fill="#0d221c" opacity="0.72" />
           <g class="t-head" transform="translate(75 68)">
             <circle class="t-glow" cx="0" cy="-12" r="46" fill="url(#${p.coreId})" />
-            <!-- Back wide lotus petals -->
             <path d="M0 10 C-26 10 -46 -6 -40 -26 C-20 -18 -6 -4 0 10 Z" fill="url(#gf-lotus-${p.variant})" opacity="0.9" />
             <path d="M0 10 C26 10 46 -6 40 -26 C20 -18 6 -4 0 10 Z" fill="url(#gf-lotus-${p.variant})" opacity="0.9" />
             <path d="M0 8 C-20 -2 -26 -28 0 -46 C26 -28 20 -2 0 8 Z" fill="url(#gf-lotus-${p.variant})" opacity="0.94" />
-            <!-- Mid cupped petals -->
             <path d="M0 12 C-22 8 -34 -12 -24 -34 C-10 -22 -2 -6 0 12 Z" fill="url(#gf-lotus-${p.variant})" />
             <path d="M0 12 C22 8 34 -12 24 -34 C10 -22 2 -6 0 12 Z" fill="url(#gf-lotus-${p.variant})" />
-            <!-- Front center petal -->
             <path d="M0 14 C-16 6 -16 -18 0 -36 C16 -18 16 6 0 14 Z" fill="url(#gf-lotus-${p.variant})" />
             <ellipse cx="0" cy="-4" rx="9" ry="4" fill="#f7c86b" opacity="0.9" />
             <circle cx="0" cy="-5" r="2.2" fill="#fff6cf" />
@@ -854,8 +839,7 @@
         <svg class="tulip-svg" viewBox="0 0 120 205" aria-hidden="false">
           <path class="t-stem" pathLength="100" d="M60 205 C59 162, 61 118, 60 50" fill="none" stroke="rgba(96,148,122,0.82)" stroke-width="2.4" stroke-linecap="round" />
           <g class="t-head">
-            <path d="M60 122 L28 78 M60 116 L92 74 M60 98 L42 60 M60 96 L78 56 M60 72 L48 36 M60 70 L74 34 M42 60 L36 44 M78 56 L86 42 M60 50 L60 26"
-              fill="none" stroke="rgba(126,174,148,0.72)" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M60 122 L28 78 M60 116 L92 74 M60 98 L42 60 M60 96 L78 56 M60 72 L48 36 M60 70 L74 34 M42 60 L36 44 M78 56 L86 42 M60 50 L60 26" fill="none" stroke="rgba(126,174,148,0.72)" stroke-width="1.4" stroke-linecap="round" />
             <circle class="t-glow" cx="60" cy="60" r="38" fill="url(#gf-core-white)" />
             ${dots
               .map(
@@ -869,8 +853,6 @@
         </svg>
       `;
     }
-
-    /* ---------- Assemble All 118 Layered Random Garden Blooms ---------- */
 
     function createGardenItems() {
       const items = [];
@@ -920,152 +902,95 @@
         return { bucket: "front", depth: "front", bottom: rand(1.0, 9.0), bottomDt: rand(2.0, 10.0), h: rand(21, 30), hDt: rand(26, 36), z: Math.round(rand(33, 50)) };
       }
 
-      // 1. 20 Tulips
-      const tx = spreadX(COUNTS.tulips);
-      tx.forEach((x, i) => {
+      spreadX(COUNTS.tulips).forEach((x, i) => {
         const pal = tulipPalettes[i % tulipPalettes.length];
         const d = assignDepth(i % 3, "tulip");
         items.push({
           bucket: d.bucket,
-          html: wrapSlot(svgTulip(pal), {
-            ...d, type: "tulip", x, tilt: rand(-14, 14),
-            swayDur: rand(4.8, 7.2), swayDelay: -rand(0, 6), swayAmp: rand(1.6, 3.0),
-            bloomDelay: rand(0.08, 1.55), glow: pal.glow, spark: pal.spark, note: pick(NOTES)
-          })
+          html: wrapSlot(svgTulip(pal), { ...d, type: "tulip", x, tilt: rand(-14, 14), swayDur: rand(4.8, 7.2), swayDelay: -rand(0, 6), swayAmp: rand(1.6, 3.0), bloomDelay: rand(0.08, 1.55), glow: pal.glow, spark: pal.spark, note: pick(NOTES) })
         });
       });
 
-      // 2. 10 Lilies
-      const lx = spreadX(COUNTS.lilies, 3, 97);
-      lx.forEach((x, i) => {
+      spreadX(COUNTS.lilies, 3, 97).forEach((x, i) => {
         const pal = lilyPalettes[i % lilyPalettes.length];
         const d = assignDepth(i % 2 === 0 ? 1 : 2, "lily");
         d.h += 2.5;
         d.hDt += 3.2;
         items.push({
           bucket: d.bucket,
-          html: wrapSlot(svgLily(pal), {
-            ...d, type: "lily", x, tilt: rand(-11, 11),
-            swayDur: rand(5.2, 7.4), swayDelay: -rand(0, 6), swayAmp: rand(1.5, 2.7),
-            bloomDelay: rand(0.15, 1.65), glow: pal.glow, spark: pal.spark, note: pick(NOTES)
-          })
+          html: wrapSlot(svgLily(pal), { ...d, type: "lily", x, tilt: rand(-11, 11), swayDur: rand(5.2, 7.4), swayDelay: -rand(0, 6), swayAmp: rand(1.5, 2.7), bloomDelay: rand(0.15, 1.65), glow: pal.glow, spark: pal.spark, note: pick(NOTES) })
         });
       });
 
-      // 3. 20 Roses
-      const rx = spreadX(COUNTS.roses);
-      rx.forEach((x, i) => {
+      spreadX(COUNTS.roses).forEach((x, i) => {
         const pal = rosePalettes[i % rosePalettes.length];
         const d = assignDepth(i % 3, "rose");
         items.push({
           bucket: d.bucket,
-          html: wrapSlot(svgRose(pal), {
-            ...d, type: "rose", x, tilt: rand(-13, 13),
-            swayDur: rand(4.9, 7.0), swayDelay: -rand(0, 6), swayAmp: rand(1.5, 2.8),
-            bloomDelay: rand(0.12, 1.7), glow: pal.glow, spark: pal.spark, note: pick(NOTES)
-          })
+          html: wrapSlot(svgRose(pal), { ...d, type: "rose", x, tilt: rand(-13, 13), swayDur: rand(4.9, 7.0), swayDelay: -rand(0, 6), swayAmp: rand(1.5, 2.8), bloomDelay: rand(0.12, 1.7), glow: pal.glow, spark: pal.spark, note: pick(NOTES) })
         });
       });
 
-      // 4. 8 Sunflowers (framed slightly taller in back/mid with golden warmth)
-      const sx = spreadX(COUNTS.sunflowers, 4, 96);
-      sx.forEach((x, i) => {
+      spreadX(COUNTS.sunflowers, 4, 96).forEach((x, i) => {
         const d = assignDepth(i % 2 === 0 ? 0 : 1, "sunflower");
         d.h += 4.5;
         d.hDt += 5.5;
         items.push({
           bucket: d.bucket,
-          html: wrapSlot(svgSunflower({ label: "Sunflower" }), {
-            ...d, type: "sunflower", x, tilt: rand(-9, 9),
-            swayDur: rand(5.8, 7.8), swayDelay: -rand(0, 6), swayAmp: rand(1.2, 2.3),
-            bloomDelay: rand(0.2, 1.45), glow: "rgba(255, 214, 102, 0.9)", spark: "#ffd966", note: pick(NOTES)
-          })
+          html: wrapSlot(svgSunflower({ label: "Sunflower" }), { ...d, type: "sunflower", x, tilt: rand(-9, 9), swayDur: rand(5.8, 7.8), swayDelay: -rand(0, 6), swayAmp: rand(1.2, 2.3), bloomDelay: rand(0.2, 1.45), glow: "rgba(255, 214, 102, 0.9)", spark: "#ffd966", note: pick(NOTES) })
         });
       });
 
-      // 5. 6 Lotus (floating peacefully along the lower misty pond edge)
-      const ltx = spreadX(COUNTS.lotus, 6, 94);
-      ltx.forEach((x, i) => {
+      spreadX(COUNTS.lotus, 6, 94).forEach((x, i) => {
         const variant = i % 2 === 0 ? "pink" : "white";
         const d = assignDepth(2, "lotus");
         items.push({
           bucket: "front",
-          html: wrapSlot(svgLotus({
-            variant,
-            label: variant === "pink" ? "Pink lotus" : "White lotus",
-            coreId: variant === "pink" ? "g2-core-pink" : "gf-core-white"
-          }), {
-            ...d, type: "lotus", x, tilt: rand(-3, 3),
-            swayDur: rand(6.2, 8.6), swayDelay: -rand(0, 6), swayAmp: rand(0.7, 1.4),
-            bloomDelay: rand(0.35, 1.65),
+          html: wrapSlot(svgLotus({ variant, label: variant === "pink" ? "Pink lotus" : "White lotus", coreId: variant === "pink" ? "g2-core-pink" : "gf-core-white" }), {
+            ...d, type: "lotus", x, tilt: rand(-3, 3), swayDur: rand(6.2, 8.6), swayDelay: -rand(0, 6), swayAmp: rand(0.7, 1.4), bloomDelay: rand(0.35, 1.65),
             glow: variant === "pink" ? "rgba(255, 186, 218, 0.92)" : "rgba(255, 240, 250, 0.92)",
-            spark: variant === "pink" ? "#ffd8e7" : "#f5dff5",
-            note: pick(NOTES)
+            spark: variant === "pink" ? "#ffd8e7" : "#f5dff5", note: pick(NOTES)
           })
         });
       });
 
-      // 6. 14 Lavender spikes
-      const lvx = spreadX(COUNTS.lavender);
-      lvx.forEach((x, i) => {
+      spreadX(COUNTS.lavender).forEach((x, i) => {
         const d = assignDepth(i % 2 === 0 ? 0 : 1, "lavender");
         d.h += 2.5;
         d.hDt += 3.0;
         items.push({
           bucket: d.bucket,
-          html: wrapSlot(svgLavender({ label: "Lavender" }), {
-            ...d, type: "lavender", x, tilt: rand(-15, 15),
-            swayDur: rand(4.4, 6.4), swayDelay: -rand(0, 6), swayAmp: rand(2.0, 3.6),
-            bloomDelay: rand(0.1, 1.5), glow: "rgba(201, 167, 245, 0.88)", spark: "#dec7ff", note: pick(NOTES)
-          })
+          html: wrapSlot(svgLavender({ label: "Lavender" }), { ...d, type: "lavender", x, tilt: rand(-15, 15), swayDur: rand(4.4, 6.4), swayDelay: -rand(0, 6), swayAmp: rand(2.0, 3.6), bloomDelay: rand(0.1, 1.5), glow: "rgba(201, 167, 245, 0.88)", spark: "#dec7ff", note: pick(NOTES) })
         });
       });
 
-      // 7. 16 Daisies
-      const dx = spreadX(COUNTS.daisies);
-      dx.forEach((x, i) => {
+      spreadX(COUNTS.daisies).forEach((x, i) => {
         const petal = i % 3 === 0 ? "#fff2f6" : "#fffdf8";
         const d = assignDepth(i % 3 === 0 ? 1 : 2, "daisy");
         d.h -= 2.5;
         d.hDt -= 3.0;
         items.push({
           bucket: d.bucket,
-          html: wrapSlot(svgDaisy({ petal, label: "Daisy" }), {
-            ...d, type: "daisy", x, tilt: rand(-14, 14),
-            swayDur: rand(4.5, 6.6), swayDelay: -rand(0, 6), swayAmp: rand(1.8, 3.2),
-            bloomDelay: rand(0.18, 1.75), glow: "rgba(255, 244, 214, 0.9)", spark: "#fff4d6", note: pick(NOTES)
-          })
+          html: wrapSlot(svgDaisy({ petal, label: "Daisy" }), { ...d, type: "daisy", x, tilt: rand(-14, 14), swayDur: rand(4.5, 6.6), swayDelay: -rand(0, 6), swayAmp: rand(1.8, 3.2), bloomDelay: rand(0.18, 1.75), glow: "rgba(255, 244, 214, 0.9)", spark: "#fff4d6", note: pick(NOTES) })
         });
       });
 
-      // 8. 14 Cosmos wildflowers
-      const cx = spreadX(COUNTS.cosmos);
-      cx.forEach((x, i) => {
+      spreadX(COUNTS.cosmos).forEach((x, i) => {
         const pal = cosmosPalettes[i % cosmosPalettes.length];
         const d = assignDepth(i % 3, "cosmos");
         items.push({
           bucket: d.bucket,
-          html: wrapSlot(svgCosmos(pal), {
-            ...d, type: "cosmos", x, tilt: rand(-15, 15),
-            swayDur: rand(4.6, 6.8), swayDelay: -rand(0, 6), swayAmp: rand(1.9, 3.4),
-            bloomDelay: rand(0.14, 1.75), glow: pal.glow, spark: pal.spark, note: pick(NOTES)
-          })
+          html: wrapSlot(svgCosmos(pal), { ...d, type: "cosmos", x, tilt: rand(-15, 15), swayDur: rand(4.6, 6.8), swayDelay: -rand(0, 6), swayAmp: rand(1.9, 3.4), bloomDelay: rand(0.14, 1.75), glow: pal.glow, spark: pal.spark, note: pick(NOTES) })
         });
       });
 
-      // 9. 10 Baby's Breath airy clouds
-      const bx = spreadX(COUNTS.babysbreath, 3, 97);
-      bx.forEach((x, i) => {
+      spreadX(COUNTS.babysbreath, 3, 97).forEach((x, i) => {
         const d = assignDepth(i % 2 === 0 ? 0 : 1, "babysbreath");
         d.h -= 1.5;
         d.hDt -= 2.0;
         items.push({
           bucket: d.bucket,
-          html: wrapSlot(svgBabysBreath({ label: "Baby's breath" }), {
-            ...d, type: "babysbreath", x, tilt: rand(-10, 10),
-            swayDur: rand(5.2, 7.2), swayDelay: -rand(0, 6), swayAmp: rand(1.4, 2.5),
-            bloomDelay: rand(0.22, 1.8), glow: "rgba(255, 246, 250, 0.92)", spark: "#fff8fc", note: pick(NOTES)
-          })
+          html: wrapSlot(svgBabysBreath({ label: "Baby's breath" }), { ...d, type: "babysbreath", x, tilt: rand(-10, 10), swayDur: rand(5.2, 7.2), swayDelay: -rand(0, 6), swayAmp: rand(1.4, 2.5), bloomDelay: rand(0.22, 1.8), glow: "rgba(255, 246, 250, 0.92)", spark: "#fff8fc", note: pick(NOTES) })
         });
       });
 
@@ -1086,25 +1011,14 @@
         }
         return paths;
       };
-
       const groupA = makeBlades(54, 42, 118, ["#0d261d", "#14382b", "#102d22"]);
       const groupB = makeBlades(42, 26, 86, ["#164232", "#1e513e", "#0c221a"]);
-
-      bladesLayer.innerHTML = `
-        <svg class="blades-svg" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
-          <g class="blade-group blade-group--a">${groupA}</g>
-          <g class="blade-group blade-group--b">${groupB}</g>
-        </svg>
-      `;
+      bladesLayer.innerHTML = `<svg class="blades-svg" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true"><g class="blade-group blade-group--a">${groupA}</g><g class="blade-group blade-group--b">${groupB}</g></svg>`;
     }
 
     function buildFireflies() {
       if (!firefliesLayer) return;
-      const colors = [
-        "rgba(255, 224, 158, 0.92)",
-        "rgba(255, 212, 232, 0.88)",
-        "rgba(216, 186, 255, 0.85)"
-      ];
+      const colors = ["rgba(255, 224, 158, 0.92)", "rgba(255, 212, 232, 0.88)", "rgba(216, 186, 255, 0.85)"];
       let html = "";
       for (let i = 0; i < 28; i++) {
         const fx = (4 + Math.random() * 92).toFixed(1) + "%";
@@ -1123,12 +1037,8 @@
 
     function populateGarden() {
       const items = createGardenItems();
-      if (backLayer) {
-        backLayer.innerHTML = items.filter((i) => i.bucket === "back").map((i) => i.html).join("");
-      }
-      if (frontLayer) {
-        frontLayer.innerHTML = items.filter((i) => i.bucket === "front").map((i) => i.html).join("");
-      }
+      if (backLayer) backLayer.innerHTML = items.filter((i) => i.bucket === "back").map((i) => i.html).join("");
+      if (frontLayer) frontLayer.innerHTML = items.filter((i) => i.bucket === "front").map((i) => i.html).join("");
     }
 
     function wakeFlower(slot, evt) {
@@ -1145,20 +1055,13 @@
       AudioEngine.playChime(Number(slot.dataset.note) || 659.25);
 
       window.clearTimeout(slot._nodTimer);
-      slot._nodTimer = window.setTimeout(() => {
-        slot.classList.remove("is-nodding");
-      }, 950);
+      slot._nodTimer = window.setTimeout(() => slot.classList.remove("is-nodding"), 950);
     }
 
     function bindParallax() {
       if (!stage || prefersReducedMotion) return;
       const layers = $$("[data-parallax]", stage);
-      let tx = 0;
-      let ty = 0;
-      let cx = 0;
-      let cy = 0;
-      let ticking = false;
-
+      let tx = 0, ty = 0, cx = 0, cy = 0, ticking = false;
       function apply() {
         cx += (tx - cx) * 0.08;
         cy += (ty - cy) * 0.08;
@@ -1166,36 +1069,23 @@
           const depth = Number(el.dataset.parallax) || 0;
           el.style.transform = `translate3d(${(cx * depth).toFixed(2)}px, ${(cy * depth * 0.45).toFixed(2)}px, 0)`;
         });
-        if (Math.abs(tx - cx) > 0.08 || Math.abs(ty - cy) > 0.08) {
-          window.requestAnimationFrame(apply);
-        } else {
-          ticking = false;
-        }
+        if (Math.abs(tx - cx) > 0.08 || Math.abs(ty - cy) > 0.08) window.requestAnimationFrame(apply);
+        else ticking = false;
       }
-
-      window.addEventListener(
-        "pointermove",
-        (e) => {
-          const scene2 = $("#scene-2");
-          if (!scene2 || !scene2.classList.contains("is-active")) return;
-          tx = (e.clientX / window.innerWidth - 0.5) * -20;
-          ty = (e.clientY / window.innerHeight - 0.5) * -12;
-          if (!ticking) {
-            ticking = true;
-            window.requestAnimationFrame(apply);
-          }
-        },
-        { passive: true }
-      );
+      window.addEventListener("pointermove", (e) => {
+        const scene2 = $("#scene-2");
+        if (!scene2 || !scene2.classList.contains("is-active")) return;
+        tx = (e.clientX / window.innerWidth - 0.5) * -20;
+        ty = (e.clientY / window.innerHeight - 0.5) * -12;
+        if (!ticking) { ticking = true; window.requestAnimationFrame(apply); }
+      }, { passive: true });
     }
 
     function build() {
       if (built || !stage) return;
       built = true;
-
       if (recipientEl) recipientEl.textContent = CONFIG.recipient;
       if (whisperEl) whisperEl.textContent = "Tap any flower to wake its glow";
-
       injectExtraDefs();
       injectPondSheen();
       populateGarden();
@@ -1226,9 +1116,7 @@
       window.clearTimeout(bloomTimer);
       stage.classList.remove("is-blooming");
       window.requestAnimationFrame(() => {
-        bloomTimer = window.setTimeout(() => {
-          stage.classList.add("is-blooming");
-        }, 60);
+        bloomTimer = window.setTimeout(() => stage.classList.add("is-blooming"), 60);
       });
     }
 
@@ -1242,7 +1130,7 @@
   })();
 
   /* ==========================================================================
-     4. SCENE 03 — THE PERSONAL FLOWER BOUQUET (Layered SVG + Interactive Pop)
+     4. SCENE 03 — THE PERSONAL FLOWER BOUQUET
      ========================================================================== */
 
   const BouquetScene = (() => {
@@ -1260,9 +1148,7 @@
     function buildRoseSVG(cx, cy, scale, palette, delay, message, note, auraId) {
       return `
         <g class="bq-bloom-reveal" style="--bq-delay:${delay};" transform="translate(${cx} ${cy}) scale(${scale})">
-          <g class="bq-flower" role="button" tabindex="0"
-             data-message="${message}" data-spark="${palette.spark}" data-note="${note}"
-             aria-label="${message}">
+          <g class="bq-flower" role="button" tabindex="0" data-message="${message}" data-spark="${palette.spark}" data-note="${note}" aria-label="${message}">
             <circle class="bq-bloom-aura" cx="0" cy="0" r="46" fill="url(#${auraId})" />
             <circle class="bq-tap-ring" cx="0" cy="0" r="28" />
             <g class="bq-bloom-bounce">
@@ -1284,9 +1170,7 @@
     function buildBouquetTulipSVG(cx, cy, rot, scale, variant, delay, message, spark, note, auraId) {
       return `
         <g class="bq-bloom-reveal" style="--bq-delay:${delay};" transform="translate(${cx} ${cy}) rotate(${rot}) scale(${scale})">
-          <g class="bq-flower" role="button" tabindex="0"
-             data-message="${message}" data-spark="${spark}" data-note="${note}"
-             aria-label="${message}">
+          <g class="bq-flower" role="button" tabindex="0" data-message="${message}" data-spark="${spark}" data-note="${note}" aria-label="${message}">
             <circle class="bq-bloom-aura" cx="0" cy="-6" r="44" fill="url(#${auraId})" />
             <circle class="bq-tap-ring" cx="0" cy="-6" r="24" />
             <g class="bq-bloom-bounce">
@@ -1303,46 +1187,13 @@
     }
 
     function buildBabysBreath(cx, cy, s = 1) {
-      const dots = [
-        [0, 0, 3.6], [-11, -9, 3.0], [10, -12, 3.3],
-        [-18, -2, 2.5], [18, -3, 2.7], [-4, -20, 2.8], [6, 10, 2.4]
-      ];
-      return `
-        <g transform="translate(${cx} ${cy}) scale(${s})">
-          <path d="M0 24 L0 -20 M0 8 L-12 -9 M0 6 L11 -12 M-7 -1 L-18 -2 M6 -1 L18 -3"
-            fill="none" stroke="rgba(130, 178, 152, 0.72)" stroke-width="1.2" stroke-linecap="round" />
-          ${dots
-            .map(
-              ([dx, dy, r]) =>
-                `<circle cx="${dx}" cy="${dy}" r="${r + 2.2}" fill="rgba(255,244,248,0.22)" />
-                 <circle cx="${dx}" cy="${dy}" r="${r}" fill="url(#bq-gypso)" />`
-            )
-            .join("")}
-        </g>
-      `;
+      const dots = [[0, 0, 3.6], [-11, -9, 3.0], [10, -12, 3.3], [-18, -2, 2.5], [18, -3, 2.7], [-4, -20, 2.8], [6, 10, 2.4]];
+      return `<g transform="translate(${cx} ${cy}) scale(${s})"><path d="M0 24 L0 -20 M0 8 L-12 -9 M0 6 L11 -12 M-7 -1 L-18 -2 M6 -1 L18 -3" fill="none" stroke="rgba(130, 178, 152, 0.72)" stroke-width="1.2" stroke-linecap="round" />${dots.map(([dx, dy, r]) => `<circle cx="${dx}" cy="${dy}" r="${r + 2.2}" fill="rgba(255,244,248,0.22)" /><circle cx="${dx}" cy="${dy}" r="${r}" fill="url(#bq-gypso)" />`).join("")}</g>`;
     }
 
     function buildEucalyptus(x1, y1, x2, y2, flips = 1) {
-      const mx = (x1 + x2) / 2;
-      const my = (y1 + y2) / 2;
-      return `
-        <g>
-          <path d="M${x1} ${y1} Q${mx - 8 * flips} ${my} ${x2} ${y2}"
-            fill="none" stroke="#366754" stroke-width="2.1" stroke-linecap="round" />
-          <ellipse cx="${x1 + (x2 - x1) * 0.34}" cy="${y1 + (y2 - y1) * 0.34}" rx="12" ry="7.5"
-            transform="rotate(${-34 * flips} ${x1 + (x2 - x1) * 0.34} ${y1 + (y2 - y1) * 0.34})"
-            fill="url(#bq-euca)" opacity="0.92" />
-          <ellipse cx="${x1 + (x2 - x1) * 0.56}" cy="${y1 + (y2 - y1) * 0.56}" rx="11.5" ry="7"
-            transform="rotate(${28 * flips} ${x1 + (x2 - x1) * 0.56} ${y1 + (y2 - y1) * 0.56})"
-            fill="url(#bq-euca-soft)" opacity="0.9" />
-          <ellipse cx="${x1 + (x2 - x1) * 0.78}" cy="${y1 + (y2 - y1) * 0.78}" rx="10" ry="6.2"
-            transform="rotate(${-26 * flips} ${x1 + (x2 - x1) * 0.78} ${y1 + (y2 - y1) * 0.78})"
-            fill="url(#bq-euca)" opacity="0.94" />
-          <ellipse cx="${x2}" cy="${y2}" rx="8.5" ry="5.6"
-            transform="rotate(${-14 * flips} ${x2} ${y2})"
-            fill="url(#bq-euca-soft)" />
-        </g>
-      `;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      return `<g><path d="M${x1} ${y1} Q${mx - 8 * flips} ${my} ${x2} ${y2}" fill="none" stroke="#366754" stroke-width="2.1" stroke-linecap="round" /><ellipse cx="${x1 + (x2 - x1) * 0.34}" cy="${y1 + (y2 - y1) * 0.34}" rx="12" ry="7.5" transform="rotate(${-34 * flips} ${x1 + (x2 - x1) * 0.34} ${y1 + (y2 - y1) * 0.34})" fill="url(#bq-euca)" opacity="0.92" /><ellipse cx="${x1 + (x2 - x1) * 0.56}" cy="${y1 + (y2 - y1) * 0.56}" rx="11.5" ry="7" transform="rotate(${28 * flips} ${x1 + (x2 - x1) * 0.56} ${y1 + (y2 - y1) * 0.56})" fill="url(#bq-euca-soft)" opacity="0.9" /><ellipse cx="${x1 + (x2 - x1) * 0.78}" cy="${y1 + (y2 - y1) * 0.78}" rx="10" ry="6.2" transform="rotate(${-26 * flips} ${x1 + (x2 - x1) * 0.78} ${y1 + (y2 - y1) * 0.78})" fill="url(#bq-euca)" opacity="0.94" /><ellipse cx="${x2}" cy="${y2}" rx="8.5" ry="5.6" transform="rotate(${-14 * flips} ${x2} ${y2})" fill="url(#bq-euca-soft)" /></g>`;
     }
 
     function buildBouquetSVG() {
@@ -1377,7 +1228,6 @@
             <radialGradient id="bq-aura-pink" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffeef5" stop-opacity="0.95" /><stop offset="52%" stop-color="#f49abf" stop-opacity="0.46" /><stop offset="100%" stop-color="#f49abf" stop-opacity="0" /></radialGradient>
             <radialGradient id="bq-aura-lav" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f6ebff" stop-opacity="0.92" /><stop offset="52%" stop-color="#c9a7f5" stop-opacity="0.46" /><stop offset="100%" stop-color="#c9a7f5" stop-opacity="0" /></radialGradient>
           </defs>
-
           <g class="bq-layer-wrap-back">
             <path d="M126 112 Q210 56 294 112 L254 360 L166 360 Z" fill="url(#bq-paper-back)" />
             <path d="M174 356 L66 154 Q112 104 166 106 L210 342 Z" fill="url(#bq-paper-wing-l)" />
@@ -1386,7 +1236,6 @@
             <path d="M68 156 Q112 106 164 108" fill="none" stroke="rgba(255,248,252,0.52)" stroke-width="1.3" />
             <path d="M352 156 Q308 106 256 108" fill="none" stroke="rgba(255,248,252,0.48)" stroke-width="1.3" />
           </g>
-
           <g class="bq-layer-stems">
             <path d="M192 220 C196 310, 198 395, 186 474" fill="none" stroke="url(#bq-stem)" stroke-width="7.2" stroke-linecap="round" />
             <path d="M204 210 C205 310, 206 398, 201 478" fill="none" stroke="url(#bq-stem)" stroke-width="7.6" stroke-linecap="round" />
@@ -1395,7 +1244,6 @@
             <path d="M199 354 L182 470" fill="none" stroke="#183f2e" stroke-width="4.2" stroke-linecap="round" />
             <path d="M222 354 L238 468" fill="none" stroke="#1c4936" stroke-width="4.0" stroke-linecap="round" />
           </g>
-
           <g class="bq-layer-foliage">
             ${buildEucalyptus(188, 290, 92, 178, 1)}
             ${buildEucalyptus(232, 290, 328, 178, -1)}
@@ -1404,7 +1252,6 @@
             <path d="M180 302 C142 260, 108 214, 100 176 C132 192, 162 228, 192 288 Z" fill="url(#bq-euca)" opacity="0.88" />
             <path d="M240 302 C278 260, 312 214, 320 176 C288 192, 258 228, 228 288 Z" fill="url(#bq-euca)" opacity="0.88" />
           </g>
-
           <g class="bq-layer-fillers">
             ${buildBabysBreath(136, 152, 0.96)}
             ${buildBabysBreath(284, 150, 0.98)}
@@ -1414,7 +1261,6 @@
             ${buildBabysBreath(246, 132, 0.86)}
             ${buildBabysBreath(210, 200, 0.9)}
           </g>
-
           <g class="bq-layer-blooms">
             ${buildBouquetTulipSVG(134, 196, -24, 0.9, "lavender", "0.52s", "For the quiet calm you bring to my days.", "#cfb0f6", 523.25, "bq-aura-lav")}
             ${buildBouquetTulipSVG(286, 196, 24, 0.9, "pearl", "0.56s", "For your gentle grace that never tries too hard.", "#fbc4d8", 698.46, "bq-aura-pink")}
@@ -1427,7 +1273,6 @@
             ${buildRoseSVG(252, 256, 0.88, { outer: "bq-rose-d-o", mid: "bq-rose-d-m", inner: "bq-rose-d-i", core: "#560e2e", spark: "#f9bfd6" }, "0.94s", "For the warmth you leave behind long after a moment passes.", 698.46, "bq-aura-pink")}
             ${buildRoseSVG(210, 244, 0.98, { outer: "bq-rose-c-o", mid: "bq-rose-c-m", inner: "bq-rose-c-i", core: "#ba4f7b", spark: "#fff0f4" }, "1.02s", "This whole little bouquet is simply me saying: you matter deeply.", 783.99, "bq-aura-pink")}
           </g>
-
           <g class="bq-layer-wrap-front">
             <path d="M174 348 L156 436 Q210 450 264 436 L246 348 Z" fill="url(#bq-paper-cuff)" />
             <path d="M174 348 L156 436 Q182 443 206 444 L210 348 Z" fill="rgba(255, 224, 236, 0.22)" />
@@ -1436,7 +1281,6 @@
             <path d="M92 252 Q146 278 212 294" fill="none" stroke="rgba(255, 248, 252, 0.56)" stroke-width="1.4" stroke-linecap="round" />
             <path d="M328 252 Q272 278 212 292" fill="none" stroke="rgba(255, 248, 252, 0.44)" stroke-width="1.2" stroke-linecap="round" />
           </g>
-
           <g class="bq-layer-ribbon">
             <rect x="169" y="341" width="82" height="15" rx="7.5" fill="url(#bq-ribbon-band)" />
             <path d="M204 355 C190 382, 166 404, 148 430 L165 426 L170 436 C188 408, 202 384, 210 356 Z" fill="url(#bq-ribbon-loop)" />
@@ -1449,8 +1293,7 @@
             <g class="bq-charm-sway">
               <line x1="210" y1="359" x2="210" y2="381" stroke="#f2ceb8" stroke-width="1.4" />
               <circle cx="210" cy="381" r="2.2" fill="#fff2e8" />
-              <path d="M210 399 C202 392, 198 386, 203 382 C206 380, 209 382, 210 385 C211 382, 214 380, 217 382 C222 386, 218 392, 210 399 Z"
-                fill="url(#bq-gold-heart)" stroke="rgba(255,248,242,0.68)" stroke-width="0.8" />
+              <path d="M210 399 C202 392, 198 386, 203 382 C206 380, 209 382, 210 385 C211 382, 214 380, 217 382 C222 386, 218 392, 210 399 Z" fill="url(#bq-gold-heart)" stroke="rgba(255,248,242,0.68)" stroke-width="0.8" />
             </g>
           </g>
         </svg>
@@ -1459,11 +1302,7 @@
 
     function buildMotes() {
       if (!motesLayer) return;
-      const colors = [
-        "rgba(255, 224, 236, 0.88)",
-        "rgba(244, 154, 191, 0.82)",
-        "rgba(201, 167, 245, 0.8)"
-      ];
+      const colors = ["rgba(255, 224, 236, 0.88)", "rgba(244, 154, 191, 0.82)", "rgba(201, 167, 245, 0.8)"];
       let html = "";
       for (let i = 0; i < 18; i++) {
         const mx = (12 + Math.random() * 76).toFixed(1) + "%";
@@ -1494,18 +1333,14 @@
       el.classList.remove("is-popping");
       void el.offsetWidth;
       el.classList.add("is-popping");
-
       const rect = el.getBoundingClientRect();
       const cx = evt && typeof evt.clientX === "number" && evt.clientX > 0 ? evt.clientX : rect.left + rect.width * 0.5;
       const cy = evt && typeof evt.clientY === "number" && evt.clientY > 0 ? evt.clientY : rect.top + rect.height * 0.45;
       Atmosphere.burstAt(cx, cy, el.dataset.spark || "#ffd8e7", 14);
       AudioEngine.playChime(Number(el.dataset.note) || 783.99);
       showWhisper(el.dataset.message);
-
       window.clearTimeout(el._popTimer);
-      el._popTimer = window.setTimeout(() => {
-        el.classList.remove("is-popping");
-      }, 880);
+      el._popTimer = window.setTimeout(() => el.classList.remove("is-popping"), 880);
     }
 
     function build() {
@@ -1513,14 +1348,12 @@
       built = true;
       buildBouquetSVG();
       buildMotes();
-
       wrap.addEventListener("click", (e) => {
         const flower = e.target.closest(".bq-flower");
         if (!flower) return;
         e.stopPropagation();
         popFlower(flower, e);
       });
-
       wrap.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         const flower = e.target.closest(".bq-flower");
@@ -1557,7 +1390,337 @@
   })();
 
   /* ==========================================================================
-     5. SCENE NAVIGATION MANAGER (Scenes 01–06)
+     5. SCENE 04 — 3D ENVELOPE, BREAKING WAX SEAL & TYPEWRITER LOVE LETTER
+     ========================================================================== */
+
+  const LetterScene = (() => {
+    const sceneEl = $("#scene-4");
+    const motesLayer = $("#envelope-motes");
+    const showcase = $("#letter-showcase");
+    const envelopeWrap = $("#envelope-wrap");
+    const envelope3d = $("#envelope-3d");
+    const flapEl = $("#env-flap");
+    const sealBtn = $("#wax-seal-btn");
+    const peekToEl = $("#env-peek-to");
+    const letterCard = $("#letter-card");
+    const dateEl = $("#letter-date");
+    const salutationEl = $("#letter-salutation");
+    const bodyEl = $("#letter-body");
+    const scrollEl = $("#letter-body-scroll");
+    const signoffEl = $("#letter-signoff");
+    const closingEl = $("#letter-closing");
+    const signatureEl = $("#letter-signature");
+    const skipBtn = $("#btn-skip-typing");
+    const foldBtn = $("#btn-fold-letter");
+    const whisperEl = $("#letter-whisper");
+
+    let built = false;
+    let isOpened = false;
+    let isTyping = false;
+    let isFinished = false;
+    let timers = [];
+    let typeTimer = null;
+    let pIndex = 0;
+    let cIndex = 0;
+    let cursorEl = null;
+    let currentTextNode = null;
+
+    function clearAllTimers() {
+      timers.forEach((id) => window.clearTimeout(id));
+      timers = [];
+      window.clearTimeout(typeTimer);
+      typeTimer = null;
+    }
+
+    function schedule(fn, delay) {
+      const id = window.setTimeout(fn, delay);
+      timers.push(id);
+      return id;
+    }
+
+    function setWhisper(text) {
+      if (whisperEl) whisperEl.textContent = text;
+    }
+
+    function buildMotes() {
+      if (!motesLayer) return;
+      const colors = [
+        "rgba(242, 200, 178, 0.85)",
+        "rgba(255, 224, 236, 0.78)",
+        "rgba(230, 184, 162, 0.76)"
+      ];
+      let html = "";
+      for (let i = 0; i < 16; i++) {
+        const emx = (8 + Math.random() * 84).toFixed(1) + "%";
+        const emy = (22 + Math.random() * 68).toFixed(1) + "%";
+        const ems = (2.4 + Math.random() * 3.0).toFixed(1) + "px";
+        const emc = colors[i % colors.length];
+        const emdur = (6.8 + Math.random() * 5.2).toFixed(1) + "s";
+        const emdelay = (-Math.random() * 6).toFixed(1) + "s";
+        const mdx = ((Math.random() - 0.5) * 28).toFixed(0) + "px";
+        html += `<span class="env-mote" style="--emx:${emx};--emy:${emy};--ems:${ems};--emc:${emc};--emdur:${emdur};--emdelay:${emdelay};--mdx:${mdx};"></span>`;
+      }
+      motesLayer.innerHTML = html;
+    }
+
+    function bindTilt() {
+      if (!envelope3d || prefersReducedMotion) return;
+      window.addEventListener(
+        "pointermove",
+        (e) => {
+          if (!sceneEl || !sceneEl.classList.contains("is-active") || isOpened) return;
+          const rx = 4 + ((e.clientY / window.innerHeight - 0.5) * -10);
+          const ry = (e.clientX / window.innerWidth - 0.5) * 14;
+          envelope3d.style.setProperty("--env-rx", rx.toFixed(2) + "deg");
+          envelope3d.style.setProperty("--env-ry", ry.toFixed(2) + "deg");
+        },
+        { passive: true }
+      );
+    }
+
+    function removeCursor() {
+      if (cursorEl && cursorEl.parentNode) cursorEl.parentNode.removeChild(cursorEl);
+    }
+
+    function revealCompleteLetter() {
+      window.clearTimeout(typeTimer);
+      typeTimer = null;
+      isTyping = false;
+      isFinished = true;
+      removeCursor();
+
+      if (bodyEl) {
+        bodyEl.innerHTML = "";
+        LETTER_CONFIG.paragraphs.forEach((txt) => {
+          const p = document.createElement("p");
+          p.className = "letter-para";
+          p.textContent = txt;
+          bodyEl.appendChild(p);
+        });
+      }
+      if (signoffEl) signoffEl.classList.add("is-visible");
+      if (skipBtn) skipBtn.hidden = true;
+      setWhisper("Every word here is true");
+    }
+
+    function startTypewriter() {
+      if (!bodyEl) return;
+      if (prefersReducedMotion) {
+        revealCompleteLetter();
+        return;
+      }
+
+      clearAllTimers();
+      bodyEl.innerHTML = "";
+      if (signoffEl) signoffEl.classList.remove("is-visible");
+      if (skipBtn) skipBtn.hidden = false;
+      if (scrollEl) scrollEl.scrollTop = 0;
+
+      pIndex = 0;
+      cIndex = 0;
+      isTyping = true;
+      isFinished = false;
+
+      cursorEl = document.createElement("span");
+      cursorEl.className = "letter-cursor";
+      cursorEl.setAttribute("aria-hidden", "true");
+
+      const appendNext = () => {
+        if (!isTyping) return;
+        const paras = LETTER_CONFIG.paragraphs;
+        if (pIndex >= paras.length) {
+          isTyping = false;
+          isFinished = true;
+          removeCursor();
+          if (skipBtn) skipBtn.hidden = true;
+          if (signoffEl) signoffEl.classList.add("is-visible");
+          AudioEngine.playChime(783.99);
+          setWhisper("Every word here is true");
+          if (scrollEl) scrollEl.scrollTo({ top: scrollEl.scrollHeight, behavior: "smooth" });
+          return;
+        }
+
+        const text = paras[pIndex];
+        if (cIndex === 0) {
+          const p = document.createElement("p");
+          p.className = "letter-para";
+          currentTextNode = document.createTextNode("");
+          p.appendChild(currentTextNode);
+          p.appendChild(cursorEl);
+          bodyEl.appendChild(p);
+        }
+
+        const ch = text[cIndex];
+        currentTextNode.data += ch;
+        cIndex += 1;
+
+        if (scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 6) {
+          scrollEl.scrollTop = scrollEl.scrollHeight;
+        }
+
+        let delay = 28;
+        if (ch === "." || ch === "!" || ch === "?") delay = 210;
+        else if (ch === "," || ch === "—" || ch === ";") delay = 120;
+        else if (ch === " ") delay = 22;
+        else delay = 22 + Math.random() * 16;
+
+        if (cIndex >= text.length) {
+          pIndex += 1;
+          cIndex = 0;
+          AudioEngine.playChime(587.33 + pIndex * 32);
+          typeTimer = window.setTimeout(appendNext, 340);
+        } else {
+          typeTimer = window.setTimeout(appendNext, delay);
+        }
+      };
+
+      setWhisper("Take your time reading");
+      typeTimer = window.setTimeout(appendNext, 260);
+    }
+
+    function openEnvelope(evt) {
+      if (isOpened || !envelopeWrap || !sealBtn) return;
+      isOpened = true;
+      clearAllTimers();
+
+      if (envelope3d) {
+        envelope3d.style.setProperty("--env-rx", "0deg");
+        envelope3d.style.setProperty("--env-ry", "0deg");
+      }
+
+      const rect = sealBtn.getBoundingClientRect();
+      const cx = evt && typeof evt.clientX === "number" && evt.clientX > 0 ? evt.clientX : rect.left + rect.width * 0.5;
+      const cy = evt && typeof evt.clientY === "number" && evt.clientY > 0 ? evt.clientY : rect.top + rect.height * 0.5;
+
+      sealBtn.classList.add("is-breaking");
+      Atmosphere.burstAt(cx, cy, "#f2c6b3", 18);
+      AudioEngine.playChime(523.25);
+      schedule(() => AudioEngine.playChime(659.25), 160);
+      schedule(() => AudioEngine.playChime(783.99), 340);
+      setWhisper("Unfolding your letter...");
+
+      if (prefersReducedMotion) {
+        envelopeWrap.classList.add("is-open");
+        if (showcase) showcase.classList.add("is-reading");
+        if (sceneEl) sceneEl.classList.add("is-reading");
+        if (letterCard) letterCard.setAttribute("aria-hidden", "false");
+        revealCompleteLetter();
+        return;
+      }
+
+      schedule(() => {
+        envelopeWrap.classList.add("is-open");
+      }, 220);
+
+      schedule(() => {
+        if (showcase) showcase.classList.add("is-reading");
+        if (sceneEl) sceneEl.classList.add("is-reading");
+        if (letterCard) letterCard.setAttribute("aria-hidden", "false");
+        startTypewriter();
+      }, 1220);
+    }
+
+    function foldBack() {
+      clearAllTimers();
+      isOpened = false;
+      isTyping = false;
+      isFinished = false;
+      removeCursor();
+
+      if (showcase) showcase.classList.remove("is-reading");
+      if (sceneEl) sceneEl.classList.remove("is-reading");
+      if (letterCard) letterCard.setAttribute("aria-hidden", "true");
+      if (signoffEl) signoffEl.classList.remove("is-visible");
+      if (skipBtn) skipBtn.hidden = true;
+      if (bodyEl) bodyEl.innerHTML = "";
+
+      schedule(() => {
+        if (envelopeWrap) envelopeWrap.classList.remove("is-open");
+        if (sealBtn) sealBtn.classList.remove("is-breaking");
+        setWhisper("Tap the wax seal to break it open");
+      }, 320);
+    }
+
+    function build() {
+      if (built || !sceneEl) return;
+      built = true;
+
+      if (peekToEl) peekToEl.textContent = `For ${CONFIG.recipient}`;
+      if (dateEl) dateEl.textContent = LETTER_CONFIG.dateLabel;
+      if (salutationEl) salutationEl.textContent = LETTER_CONFIG.salutation;
+      if (closingEl) closingEl.textContent = LETTER_CONFIG.closing;
+      if (signatureEl) signatureEl.textContent = LETTER_CONFIG.signature;
+      if (skipBtn) skipBtn.hidden = true;
+
+      buildMotes();
+      bindTilt();
+
+      if (sealBtn) {
+        sealBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openEnvelope(e);
+        });
+      }
+
+      if (flapEl) {
+        flapEl.addEventListener("click", (e) => {
+          if (!isOpened) {
+            e.stopPropagation();
+            openEnvelope(e);
+          }
+        });
+      }
+
+      if (skipBtn) {
+        skipBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          revealCompleteLetter();
+        });
+      }
+
+      if (foldBtn) {
+        foldBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          foldBack();
+        });
+      }
+    }
+
+    function enter() {
+      build();
+      if (isOpened && !isFinished && !isTyping) {
+        revealCompleteLetter();
+      }
+    }
+
+    function leave() {
+      if (isTyping) {
+        revealCompleteLetter();
+      }
+    }
+
+    function reset() {
+      clearAllTimers();
+      isOpened = false;
+      isTyping = false;
+      isFinished = false;
+      removeCursor();
+      if (showcase) showcase.classList.remove("is-reading");
+      if (sceneEl) sceneEl.classList.remove("is-reading");
+      if (letterCard) letterCard.setAttribute("aria-hidden", "true");
+      if (envelopeWrap) envelopeWrap.classList.remove("is-open");
+      if (sealBtn) sealBtn.classList.remove("is-breaking");
+      if (signoffEl) signoffEl.classList.remove("is-visible");
+      if (skipBtn) skipBtn.hidden = true;
+      if (bodyEl) bodyEl.innerHTML = "";
+      setWhisper("Tap the wax seal to break it open");
+    }
+
+    return { build, enter, leave, reset };
+  })();
+
+  /* ==========================================================================
+     6. SCENE NAVIGATION MANAGER (Scenes 01–06)
      ========================================================================== */
 
   const SceneManager = (() => {
@@ -1583,9 +1746,11 @@
       });
     }
 
-    function runSceneHook(num) {
-      if (num === 2) GardenScene.enter();
-      if (num === 3) BouquetScene.enter();
+    function runSceneHook(prev, next) {
+      if (prev === 4 && next !== 4) LetterScene.leave();
+      if (next === 2) GardenScene.enter();
+      if (next === 3) BouquetScene.enter();
+      if (next === 4) LetterScene.enter();
     }
 
     function goToScene(num) {
@@ -1600,6 +1765,7 @@
         return;
       }
 
+      const prevNum = current;
       const prevEl = scenes.find((s) => Number(s.dataset.scene) === current);
       const nextEl = scenes.find((s) => Number(s.dataset.scene) === targetNum);
       if (!nextEl) return;
@@ -1619,7 +1785,7 @@
 
       current = targetNum;
       updateHUD(targetNum);
-      runSceneHook(targetNum);
+      runSceneHook(prevNum, targetNum);
 
       window.setTimeout(() => {
         if (prevEl) prevEl.classList.remove("is-leaving");
@@ -1631,6 +1797,7 @@
     function replay() {
       GardenScene.reset();
       BouquetScene.reset();
+      LetterScene.reset();
       goToScene(1);
     }
 
@@ -1642,6 +1809,7 @@
 
       GardenScene.build();
       BouquetScene.build();
+      LetterScene.build();
 
       const btnEnter = $("#btn-enter");
       if (btnEnter) {
@@ -1679,7 +1847,7 @@
   })();
 
   /* ==========================================================================
-     6. BOOT
+     7. BOOT
      ========================================================================== */
 
   function boot() {

@@ -351,7 +351,7 @@
     </section>
 
     <!-- ============================================================
-         SCENE 04 — THE 3D LOVE LETTER (Shell ready for Step 4)
+         SCENE 04 — THE 3D LOVE LETTER (Complete)
          ============================================================ -->
     <section
       class="scene scene-04"
@@ -361,32 +361,166 @@
       aria-labelledby="scene-4-heading"
       aria-hidden="true"
     >
-      <div class="scene-stage-slot" id="envelope-stage" data-slot="envelope"></div>
+      <!-- Warm Candlelight Desk Halo & Floating Golden Motes -->
+      <div class="scene-stage-slot envelope-stage" id="envelope-stage" data-slot="envelope" aria-hidden="true">
+        <div class="envelope-glow"></div>
+        <div class="envelope-motes" id="envelope-motes"></div>
+      </div>
 
-      <div class="scene-content placeholder-shell">
-        <p class="scene-kicker reveal-item" style="--delay: 0.1s">Chapter 04 · In Progress</p>
-        <h2 class="scene-heading reveal-item" id="scene-4-heading" style="--delay: 0.25s">
+      <!-- Upper Heading -->
+      <div class="scene-content letter-header-copy">
+        <p class="scene-kicker letter-kicker reveal-item" style="--delay: 0.12s">
+          Chapter 04 · A Private Note
+        </p>
+        <h2 class="letter-heading reveal-item" id="scene-4-heading" style="--delay: 0.26s">
           A Letter From Rifat
         </h2>
-        <p class="scene-copy reveal-item" style="--delay: 0.4s">
+        <p class="letter-subcopy reveal-item" id="scene-4-subcopy" style="--delay: 0.42s">
           Some feelings are easier to write than to say.
         </p>
-        <div class="stage-preview-badge reveal-item" style="--delay: 0.52s">
-          <svg viewBox="0 0 24 24" class="badge-icon" aria-hidden="true">
-            <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" />
-            <path d="M3 7l9 6 9-6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-          </svg>
-          <span>3D envelope and typewriter letter arrive in Step 4</span>
+      </div>
+
+      <!-- Interactive 3D Envelope + Expanding Parchment Letter Card -->
+      <div class="letter-showcase" id="letter-showcase">
+        <!-- State A: Sealed 3D Envelope -->
+        <div class="envelope-wrap" id="envelope-wrap">
+          <div class="envelope-shadow" aria-hidden="true"></div>
+          <div class="envelope-float">
+            <div class="envelope-3d" id="envelope-3d">
+              <!-- Back wall & inner patterned lining -->
+              <div class="env-back" aria-hidden="true">
+                <div class="env-inner-lining"></div>
+              </div>
+
+              <!-- Folded letter edge peeking out when unsealed -->
+              <div class="env-letter-peek" aria-hidden="true">
+                <div class="env-peek-border">
+                  <span class="env-peek-to" id="env-peek-to">For Fatema</span>
+                  <span class="env-peek-line"></span>
+                  <span class="env-peek-line env-peek-line--short"></span>
+                  <span class="env-peek-line env-peek-line--mid"></span>
+                </div>
+              </div>
+
+              <!-- Front pocket flaps (left, right, bottom) -->
+              <div class="env-pocket" aria-hidden="true">
+                <div class="env-flap-side env-flap-left"></div>
+                <div class="env-flap-side env-flap-right"></div>
+                <div class="env-flap-bottom"></div>
+                <svg class="env-seams" viewBox="0 0 300 200" preserveAspectRatio="none">
+                  <path d="M0 0 L150 106 L300 0" fill="none" stroke="rgba(230, 184, 162, 0.34)" stroke-width="1" />
+                  <path d="M0 200 L150 96 L300 200" fill="none" stroke="rgba(255, 244, 248, 0.42)" stroke-width="1.2" />
+                </svg>
+              </div>
+
+              <!-- Top 3D hinged triangular flap -->
+              <div class="env-flap" id="env-flap" aria-hidden="true">
+                <div class="env-flap-face env-flap-outer">
+                  <svg class="env-flap-trim" viewBox="0 0 300 116" preserveAspectRatio="none">
+                    <path d="M8 2 L150 108 L292 2" fill="none" stroke="rgba(230, 184, 162, 0.56)" stroke-width="1.3" />
+                  </svg>
+                </div>
+                <div class="env-flap-face env-flap-inner"></div>
+              </div>
+
+              <!-- Interactive Embossed Wax Seal (splits in two halves on tap) -->
+              <button
+                type="button"
+                class="wax-seal-btn"
+                id="wax-seal-btn"
+                aria-label="Tap the wax seal to open your letter"
+              >
+                <span class="seal-pulse-ring" aria-hidden="true"></span>
+
+                <span class="seal-half seal-half--left" aria-hidden="true">
+                  <span class="seal-disc">
+                    <span class="seal-rim">
+                      <svg viewBox="0 0 36 36" class="seal-emblem">
+                        <path d="M18 28.4c-.4 0-.8-.14-1.12-.4C11.4 23.4 7.5 19.8 7.5 15c0-3.4 2.7-6.1 6-6.1 1.9 0 3.6.95 4.5 2.4.9-1.45 2.6-2.4 4.5-2.4 3.3 0 6 2.7 6 6.1 0 4.8-3.9 8.4-9.38 13-.32.26-.72.4-1.12.4z" fill="currentColor" />
+                      </svg>
+                    </span>
+                  </span>
+                </span>
+
+                <span class="seal-half seal-half--right" aria-hidden="true">
+                  <span class="seal-disc">
+                    <span class="seal-rim">
+                      <svg viewBox="0 0 36 36" class="seal-emblem">
+                        <path d="M18 28.4c-.4 0-.8-.14-1.12-.4C11.4 23.4 7.5 19.8 7.5 15c0-3.4 2.7-6.1 6-6.1 1.9 0 3.6.95 4.5 2.4.9-1.45 2.6-2.4 4.5-2.4 3.3 0 6 2.7 6 6.1 0 4.8-3.9 8.4-9.38 13-.32.26-.72.4-1.12.4z" fill="currentColor" />
+                      </svg>
+                    </span>
+                  </span>
+                </span>
+
+                <svg class="seal-crack-line" viewBox="0 0 80 80" aria-hidden="true">
+                  <path d="M42 4 L37 26 L44 46 L38 76" fill="none" stroke="#fff4e6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
-        <div class="scene-nav-row reveal-item" style="--delay: 0.65s">
-          <button type="button" class="btn-ghost" data-go-scene="3">
+
+        <!-- State B: Full Unfolded Parchment Letter Card -->
+        <article class="letter-card" id="letter-card" aria-label="A letter from Rifat to Fatema" aria-hidden="true">
+          <div class="letter-corner letter-corner--tl" aria-hidden="true"></div>
+          <div class="letter-corner letter-corner--tr" aria-hidden="true"></div>
+          <div class="letter-corner letter-corner--bl" aria-hidden="true"></div>
+          <div class="letter-corner letter-corner--br" aria-hidden="true"></div>
+
+          <div class="letter-card-header">
+            <div class="letter-meta">
+              <svg viewBox="0 0 24 24" class="letter-sprig" aria-hidden="true">
+                <path d="M12 20c0-5 2-9 5-12-3 1-5 3-5 6 0-3-2-5-5-6 3 3 5 7 5 12z" fill="currentColor" opacity="0.72" />
+                <circle cx="12" cy="6" r="2.2" fill="currentColor" />
+              </svg>
+              <span class="letter-date" id="letter-date">Written just for you</span>
+            </div>
+            <button type="button" class="letter-mini-btn" id="btn-skip-typing" aria-label="Show full letter instantly">
+              Skip
+            </button>
+          </div>
+
+          <div class="letter-body-scroll" id="letter-body-scroll">
+            <p class="letter-salutation" id="letter-salutation">Dear Fatema,</p>
+            <div class="letter-body" id="letter-body" aria-live="polite"></div>
+            <div class="letter-signoff" id="letter-signoff">
+              <p class="letter-closing" id="letter-closing">Always cheering for you,</p>
+              <div class="letter-sig-row">
+                <span class="letter-signature" id="letter-signature">Rifat</span>
+                <svg viewBox="0 0 24 24" class="letter-stamp-heart" aria-hidden="true">
+                  <path d="M12 20.6c-.35 0-.7-.12-.98-.36C6.4 16.38 3 13.3 3 9.2 3 6.32 5.28 4 8.08 4c1.64 0 3.1.82 3.92 2.08C12.82 4.82 14.28 4 15.92 4 18.72 4 21 6.32 21 9.2c0 4.1-3.4 7.18-8.02 11.04-.28.24-.63.36-.98.36z" fill="currentColor" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="letter-card-footer">
+            <button type="button" class="letter-fold-btn" id="btn-fold-letter">
+              <svg viewBox="0 0 24 24" class="icon-fold" aria-hidden="true">
+                <rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <path d="M3 8l9 5.5L21 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+              </svg>
+              <span>Fold into envelope</span>
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Whisper + Scene Navigation -->
+      <div class="scene-content letter-footer-nav">
+        <p class="letter-whisper reveal-item" id="letter-whisper" style="--delay: 0.75s" aria-live="polite">
+          Tap the wax seal to break it open
+        </p>
+        <div class="scene-nav-row reveal-item" style="--delay: 0.62s">
+          <button type="button" class="btn-ghost letter-btn-back" data-go-scene="3" aria-label="Go back to bouquet">
             <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
               <path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             <span>Back</span>
           </button>
-          <button type="button" class="btn-secondary" data-go-scene="5">
-            <span>Continue</span>
+          <button type="button" class="btn-primary btn-glow letter-btn-next" data-go-scene="5">
+            <span class="btn-shimmer" aria-hidden="true"></span>
+            <span class="btn-text">Keep Going</span>
             <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
               <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
