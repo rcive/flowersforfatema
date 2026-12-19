@@ -1,22 +1,14 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — V2 UPGRADE STEP 1 (v2.js)
-   - Sky Mood Switcher: Midnight · Rainy Dusk · Golden Hour
-   - Soft Filtered Rain Audio Engine (Web Audio API pink noise)
-   - Mini Spinning Vinyl Player synced to song.mp3 (with seek bar)
-   - Fairy-Dust Cursor/Touch Trail + Rain Canvas + Golden Bokeh
-   - Natural Touch-Swipe Navigation + Chapter Peek Toast
+   A GARDEN MADE OF YOU — V2 UPGRADE (v2.js) — OPTIMIZED AUTO-IDLE CANVAS
    ========================================================================== */
 
 (function () {
   "use strict";
 
-  /* ------------------------------------------------------------------------
-     EDIT YOUR SONG LABEL & DEFAULT MOOD HERE
-     ------------------------------------------------------------------------ */
   const V2_CONFIG = {
     songTitle: "Our Song",
     songArtist: "For Fatema",
-    defaultMood: "midnight", // "midnight" | "rain" | "golden"
+    defaultMood: "midnight",
     rainVolume: 0.2,
     enableTrail: true,
     enableSwipe: true,
@@ -32,18 +24,18 @@
 
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isCoarsePointer =
+    window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  const isMobileView = () => window.innerWidth <= 640 || isCoarsePointer;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   let currentMood = V2_CONFIG.defaultMood;
   let toastTimer = null;
-
-  /* ------------------------------------------------------------------------
-     1. CHAPTER PEEK TOAST
-     ------------------------------------------------------------------------ */
   let toastEl = null;
 
+  /* 1. CHAPTER PEEK TOAST */
   function showToast(text) {
     if (!V2_CONFIG.enableToasts || !toastEl || !text) return;
     toastEl.textContent = text;
@@ -54,9 +46,7 @@
     }, 1750);
   }
 
-  /* ------------------------------------------------------------------------
-     2. GENTLE RAIN AUDIO ENGINE (Web Audio API — Zero Extra Audio Files)
-     ------------------------------------------------------------------------ */
+  /* 2. GENTLE RAIN AUDIO ENGINE */
   const RainAudio = (() => {
     let ctx = null;
     let gainNode = null;
@@ -69,7 +59,6 @@
       if (!AC) return false;
       ctx = new AC();
 
-      // 3-second soft pink-noise loop
       const length = ctx.sampleRate * 3;
       const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -135,16 +124,10 @@
       return isMuted;
     }
 
-    return {
-      sync,
-      toggleMute,
-      isMuted: () => isMuted
-    };
+    return { sync, toggleMute, isMuted: () => isMuted };
   })();
 
-  /* ------------------------------------------------------------------------
-     3. FX CANVAS (Fairy-Dust Trail, Rain Streaks & Golden Hour Sun Motes)
-     ------------------------------------------------------------------------ */
+  /* 3. AUTO-IDLE FX CANVAS */
   const FxCanvas = (() => {
     let canvas = null;
     let ctx = null;
@@ -160,6 +143,7 @@
     let lastSpawn = 0;
     let rafId = 0;
     let lastTime = 0;
+    let resizeTimer = 0;
 
     const TRAIL_PALETTES = {
       midnight: ["#ffd8e7", "#f49abf", "#d9beff", "#fff6ee"],
@@ -167,82 +151,95 @@
       golden: ["#fff2cc", "#ffd08d", "#f9a79d", "#ffe7be"]
     };
 
-    function resize() {
-      if (!canvas) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
+    function resize(force) {
+      if (!canvas || !ctx) return;
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      if (!force && nextW === w && Math.abs(nextH - h) < 80) return;
+
+      dpr = Math.min(window.devicePixelRatio || 1, isMobileView() ? 1.25 : 1.5);
+      w = nextW;
+      h = nextH;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      canvas.style.width = w + "px";
-      canvas.style.height = h + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       seed();
     }
 
     function seed() {
-      const dropCount = Math.min(82, Math.max(42, Math.floor(w / 14)));
+      const mobile = isMobileView();
+      const dropCount = mobile
+        ? Math.min(44, Math.max(26, Math.floor(w / 14)))
+        : Math.min(72, Math.max(40, Math.floor(w / 16)));
       drops = Array.from({ length: dropCount }, () => ({
         x: Math.random() * (w + 180) - 90,
         y: Math.random() * h,
-        len: 14 + Math.random() * 20,
-        speed: 420 + Math.random() * 280,
-        alpha: 0.14 + Math.random() * 0.24
+        len: 14 + Math.random() * 18,
+        speed: 420 + Math.random() * 260,
+        alpha: 0.14 + Math.random() * 0.22
       }));
 
-      sunMotes = Array.from({ length: 18 }, () => ({
+      const moteCount = mobile ? 10 : 16;
+      sunMotes = Array.from({ length: moteCount }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
-        r: 4 + Math.random() * 11,
-        vy: 6 + Math.random() * 12,
+        r: 4 + Math.random() * 10,
+        vy: 6 + Math.random() * 11,
         vx: -4 + Math.random() * 8,
-        alpha: 0.06 + Math.random() * 0.11,
+        alpha: 0.06 + Math.random() * 0.1,
         phase: Math.random() * Math.PI * 2
       }));
     }
 
-    function spawnTrail(x, y) {
-      if (!V2_CONFIG.enableTrail || prefersReducedMotion) return;
-      const now = performance.now();
-      if (now - lastSpawn < 24) return;
-      lastSpawn = now;
-      const pal = TRAIL_PALETTES[currentMood] || TRAIL_PALETTES.midnight;
-      const count = 1 + (Math.random() < 0.45 ? 1 : 0);
-      for (let i = 0; i < count; i++) {
-        trail.push({
-          x: x + (Math.random() - 0.5) * 10,
-          y: y + (Math.random() - 0.5) * 10,
-          vx: (Math.random() - 0.5) * 26,
-          vy: -12 - Math.random() * 24,
-          r: 1.4 + Math.random() * 2.2,
-          life: 0,
-          maxLife: 0.55 + Math.random() * 0.45,
-          star: Math.random() < 0.38,
-          color: pal[Math.floor(Math.random() * pal.length)]
-        });
-      }
-      if (trail.length > 90) trail.splice(0, trail.length - 90);
+    function wake() {
+      if (prefersReducedMotion || !ctx || rafId || document.hidden) return;
+      lastTime = 0;
+      rafId = window.requestAnimationFrame(frame);
     }
 
-    function drawSpark(x, y, r, color, alpha) {
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = color;
+    function spawnTrail(x, y) {
+      if (!V2_CONFIG.enableTrail || prefersReducedMotion || document.hidden) return;
+      const now = performance.now();
+      const mobile = isMobileView();
+      if (now - lastSpawn < (mobile ? 42 : 26)) return;
+      lastSpawn = now;
+      const pal = TRAIL_PALETTES[currentMood] || TRAIL_PALETTES.midnight;
+      const maxTrail = mobile ? 40 : 75;
+      trail.push({
+        x: x + (Math.random() - 0.5) * 8,
+        y: y + (Math.random() - 0.5) * 8,
+        vx: (Math.random() - 0.5) * 24,
+        vy: -12 - Math.random() * 22,
+        r: 1.4 + Math.random() * 2.1,
+        life: 0,
+        maxLife: 0.5 + Math.random() * 0.4,
+        star: Math.random() < 0.35,
+        color: pal[(Math.random() * pal.length) | 0]
+      });
+      if (trail.length > maxTrail) trail.splice(0, trail.length - maxTrail);
+      wake();
+    }
+
+    function drawSparkPath(x, y, r) {
       ctx.beginPath();
-      ctx.moveTo(x, y - r * 2.1);
-      ctx.lineTo(x + r * 0.55, y - r * 0.55);
-      ctx.lineTo(x + r * 2.1, y);
-      ctx.lineTo(x + r * 0.55, y + r * 0.55);
-      ctx.lineTo(x, y + r * 2.1);
-      ctx.lineTo(x - r * 0.55, y + r * 0.55);
-      ctx.lineTo(x - r * 2.1, y);
-      ctx.lineTo(x - r * 0.55, y - r * 0.55);
+      ctx.moveTo(x, y - r * 2.0);
+      ctx.lineTo(x + r * 0.52, y - r * 0.52);
+      ctx.lineTo(x + r * 2.0, y);
+      ctx.lineTo(x + r * 0.52, y + r * 0.52);
+      ctx.lineTo(x, y + r * 2.0);
+      ctx.lineTo(x - r * 0.52, y + r * 0.52);
+      ctx.lineTo(x - r * 2.0, y);
+      ctx.lineTo(x - r * 0.52, y - r * 0.52);
       ctx.closePath();
       ctx.fill();
-      ctx.restore();
     }
 
     function frame(now) {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
+
       const dt = Math.min(0.05, lastTime ? (now - lastTime) / 1000 : 0.016);
       lastTime = now;
       ctx.clearRect(0, 0, w, h);
@@ -251,29 +248,31 @@
       const goldTarget = currentMood === "golden" ? 1 : 0;
       rainAlpha += (rainTarget - rainAlpha) * Math.min(1, dt * 2.4);
       goldenAlpha += (goldTarget - goldenAlpha) * Math.min(1, dt * 2.0);
+      if (Math.abs(rainAlpha - rainTarget) < 0.008) rainAlpha = rainTarget;
+      if (Math.abs(goldenAlpha - goldTarget) < 0.008) goldenAlpha = goldTarget;
 
-      // Slanted ambient rain + subtle ground ripples
+      // Slanted rain + subtle ripples
       if (rainAlpha > 0.015) {
-        ctx.save();
         ctx.lineCap = "round";
+        ctx.lineWidth = 1;
         for (let i = 0; i < drops.length; i++) {
           const d = drops[i];
           d.y += d.speed * dt;
           d.x -= d.speed * 0.16 * dt;
           if (d.y > h - 18) {
-            if (Math.random() < 0.25 && ripples.length < 22) {
+            if (Math.random() < 0.22 && ripples.length < 18) {
               ripples.push({ x: d.x, y: h - 10 - Math.random() * 18, r: 2, life: 0 });
             }
-            d.y = -20 - Math.random() * 120;
+            d.y = -20 - Math.random() * 110;
             d.x = Math.random() * (w + 180) - 40;
           }
           ctx.strokeStyle = `rgba(205, 232, 255, ${(d.alpha * rainAlpha).toFixed(3)})`;
-          ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(d.x, d.y);
           ctx.lineTo(d.x + d.len * 0.16, d.y - d.len);
           ctx.stroke();
         }
+        ctx.lineWidth = 0.9;
         for (let i = ripples.length - 1; i >= 0; i--) {
           const rp = ripples[i];
           rp.life += dt;
@@ -283,38 +282,34 @@
           }
           const p = rp.life / 0.55;
           ctx.strokeStyle = `rgba(196, 228, 255, ${((1 - p) * 0.26 * rainAlpha).toFixed(3)})`;
-          ctx.lineWidth = 0.9;
           ctx.beginPath();
           ctx.ellipse(rp.x, rp.y, rp.r + p * 16, (rp.r + p * 16) * 0.28, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
-        ctx.restore();
+      } else if (ripples.length) {
+        ripples.length = 0;
       }
 
-      // Golden Hour drifting sunlit bokeh
+      // Golden Hour bokeh
       if (goldenAlpha > 0.015) {
         const t = now * 0.001;
+        ctx.fillStyle = "rgba(255, 220, 160, 0.9)";
         for (let i = 0; i < sunMotes.length; i++) {
           const m = sunMotes[i];
           m.y -= m.vy * dt;
           m.x += (m.vx + Math.sin(t * 0.6 + m.phase) * 5) * dt;
-          if (m.y < -30) {
-            m.y = h + 30;
-            m.x = Math.random() * w;
-          }
+          if (m.y < -30) { m.y = h + 30; m.x = Math.random() * w; }
           if (m.x < -30) m.x = w + 30;
           if (m.x > w + 30) m.x = -30;
-          ctx.save();
           ctx.globalAlpha = m.alpha * goldenAlpha;
-          ctx.fillStyle = "rgba(255, 220, 160, 0.9)";
           ctx.beginPath();
           ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
         }
+        ctx.globalAlpha = 1;
       }
 
-      // Fairy-dust cursor/touch trail
+      // Fairy-dust trail
       for (let i = trail.length - 1; i >= 0; i--) {
         const p = trail[i];
         p.life += dt;
@@ -326,23 +321,33 @@
         p.y += p.vy * dt;
         p.vy += 12 * dt;
         const prog = p.life / p.maxLife;
-        const alpha = (1 - prog) * 0.86;
+        ctx.globalAlpha = (1 - prog) * 0.85;
+        ctx.fillStyle = p.color;
         if (p.star) {
-          drawSpark(p.x, p.y, p.r * (1 - prog * 0.35), p.color, alpha);
+          drawSparkPath(p.x, p.y, p.r * (1 - prog * 0.35));
         } else {
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          ctx.fillStyle = p.color;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r * (1 - prog * 0.5), 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
         }
       }
+      ctx.globalAlpha = 1;
 
-      if (!document.hidden) {
-        rafId = window.requestAnimationFrame(frame);
+      const hasWork =
+        currentMood === "rain" ||
+        currentMood === "golden" ||
+        rainAlpha > 0.015 ||
+        goldenAlpha > 0.015 ||
+        trail.length > 0 ||
+        ripples.length > 0;
+
+      if (!hasWork) {
+        rafId = 0;
+        lastTime = 0;
+        return;
       }
+
+      rafId = window.requestAnimationFrame(frame);
     }
 
     function init() {
@@ -351,29 +356,30 @@
       canvas.className = "v2-fx-canvas";
       canvas.setAttribute("aria-hidden", "true");
       document.body.appendChild(canvas);
-      ctx = canvas.getContext("2d");
-      resize();
+      ctx = canvas.getContext("2d", { alpha: true });
+      resize(true);
 
-      window.addEventListener("resize", resize, { passive: true });
+      window.addEventListener("resize", () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => resize(false), 150);
+      }, { passive: true });
       window.addEventListener("pointermove", (e) => spawnTrail(e.clientX, e.clientY), { passive: true });
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
           window.cancelAnimationFrame(rafId);
-        } else {
-          lastTime = performance.now();
-          rafId = window.requestAnimationFrame(frame);
+          rafId = 0;
+        } else if (currentMood === "rain" || currentMood === "golden" || trail.length > 0) {
+          wake();
         }
       });
 
-      rafId = window.requestAnimationFrame(frame);
+      if (currentMood === "rain" || currentMood === "golden") wake();
     }
 
-    return { init };
+    return { init, wake };
   })();
 
-  /* ------------------------------------------------------------------------
-     4. MOOD LAYER & SWITCHER UI
-     ------------------------------------------------------------------------ */
+  /* 4. MOOD LAYER & SWITCHER UI */
   function buildMoodUI() {
     const layer = document.createElement("div");
     layer.className = "v2-mood-layer";
@@ -414,8 +420,7 @@
     pill.addEventListener("click", (e) => {
       e.stopPropagation();
       const btn = e.target.closest(".v2-mood-btn");
-      if (!btn) return;
-      applyMood(btn.dataset.mood, true);
+      if (btn) applyMood(btn.dataset.mood, true);
     });
   }
 
@@ -437,15 +442,15 @@
       window.localStorage.setItem(MOOD_STORAGE_KEY, valid);
     } catch (_) {}
 
+    FxCanvas.wake();
+
     if (fromUser) {
       RainAudio.sync(valid === "rain");
       showToast(MOOD_LABELS[valid]);
     }
   }
 
-  /* ------------------------------------------------------------------------
-     5. SPINNING VINYL MINI PLAYER (Synced to v1 AudioEngine & song.mp3)
-     ------------------------------------------------------------------------ */
+  /* 5. SPINNING VINYL MINI PLAYER */
   function formatTime(sec) {
     if (!Number.isFinite(sec) || sec < 0) return "--:--";
     const s = Math.floor(sec);
@@ -453,7 +458,7 @@
   }
 
   function buildVinylPlayer() {
-    const RING_CIRC = 131.95; // 2 * pi * 21
+    const RING_CIRC = 131.95;
     const dock = document.createElement("div");
     dock.className = "v2-vinyl-dock";
     dock.id = "v2-vinyl-dock";
@@ -513,9 +518,7 @@
 
     function syncProgress() {
       const song = window.__gardenSong;
-      if (!song || !Number.isFinite(song.duration) || song.duration <= 0) {
-        return;
-      }
+      if (!song || !Number.isFinite(song.duration) || song.duration <= 0) return;
       seekWrap.hidden = false;
       const ratio = Math.max(0, Math.min(1, song.currentTime / song.duration));
       if (!isSeeking) {
@@ -539,7 +542,6 @@
       syncProgress();
     }
 
-    // Mirror v1's existing Sound button state reliably
     if (audioControl) {
       setPlayingUI(audioControl.classList.contains("is-playing"));
       const obs = new MutationObserver(() => {
@@ -598,7 +600,6 @@
       syncProgress();
     });
 
-    // If user clicks anywhere on first tap in Rain mood, wake rain audio gracefully
     document.addEventListener("pointerdown", () => {
       tryBindSong();
       if (currentMood === "rain") RainAudio.sync(true);
@@ -608,21 +609,13 @@
     rainBtn.hidden = currentMood !== "rain";
   }
 
-  /* ------------------------------------------------------------------------
-     6. TOUCH-SWIPE SCENE NAVIGATION
-     ------------------------------------------------------------------------ */
+  /* 6. TOUCH-SWIPE SCENE NAVIGATION */
   function bindSwipeNavigation() {
     if (!V2_CONFIG.enableSwipe) return;
-    let startX = 0;
-    let startY = 0;
-    let startTime = 0;
-    let tracking = false;
+    let startX = 0, startY = 0, startTime = 0, tracking = false;
 
     document.addEventListener("touchstart", (e) => {
-      if (e.touches.length !== 1) {
-        tracking = false;
-        return;
-      }
+      if (e.touches.length !== 1) { tracking = false; return; }
       if (
         e.target.closest(
           "input, textarea, select, button, .v2-player-card, .v2-mood-pill, .memory-modal, #letter-body-scroll, .letter-body-scroll, .volume-popover, .finale-wish-card, .envelope-wrap"
@@ -642,8 +635,7 @@
     document.addEventListener("touchend", (e) => {
       if (!tracking || e.changedTouches.length !== 1) return;
       tracking = false;
-      const dt = performance.now() - startTime;
-      if (dt > 650) return;
+      if (performance.now() - startTime > 650) return;
 
       const t = e.changedTouches[0];
       const dx = t.clientX - startX;
@@ -659,9 +651,7 @@
     }, { passive: true });
   }
 
-  /* ------------------------------------------------------------------------
-     7. OBSERVE SCENE CHANGES FOR CHAPTER PEEK TOAST
-     ------------------------------------------------------------------------ */
+  /* 7. CHAPTER PEEK TOAST OBSERVER */
   function watchSceneChanges() {
     const scenes = $$(".scene");
     if (!scenes.length) return;
@@ -681,9 +671,7 @@
     scenes.forEach((s) => obs.observe(s, { attributes: true, attributeFilter: ["class"] }));
   }
 
-  /* ------------------------------------------------------------------------
-     8. BOOT
-     ------------------------------------------------------------------------ */
+  /* 8. BOOT */
   function boot() {
     toastEl = document.createElement("div");
     toastEl.className = "v2-toast";
