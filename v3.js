@@ -1,8 +1,9 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — STEP 1 UPGRADE PACK (v3.js)
+   A GARDEN MADE OF YOU — STEP 1 UPGRADE PACK (v3.js) — FINAL
    - EN | বাংলা Letter Toggle with crisp Noto Serif Bengali typography
    - Two-Way Wish Delivery (Netlify Forms POST + Share/Copy buttons)
    - Synced Lyrics Bar tied to window.__gardenSong (with Shift+L logger)
+   - Safe DOM lookup inside init() so script placement never breaks anything
    ========================================================================== */
 
 (function () {
@@ -77,20 +78,30 @@
     if (savedLang === "en" || savedLang === "bn") currentLang = savedLang;
   } catch (_) {}
 
+  function splitGraphemes(str) {
+    if (typeof Intl !== "undefined" && Intl.Segmenter) {
+      return Array.from(
+        new Intl.Segmenter("bn", { granularity: "grapheme" }).segment(str),
+        (s) => s.segment
+      );
+    }
+    return Array.from(str);
+  }
+
   /* ========================================================================
      1. SCENE 04 — EN | বাংলা LETTER TOGGLE
      ======================================================================== */
   const LetterLang = (() => {
-    const card = $("#letter-card");
-    const dateEl = $("#letter-date");
-    const salutationEl = $("#letter-salutation");
-    const bodyEl = $("#letter-body");
-    const scrollEl = $("#letter-body-scroll");
-    const signoffEl = $("#letter-signoff");
-    const closingEl = $("#letter-closing");
-    const signatureEl = $("#letter-signature");
-    const skipBtn = $("#btn-skip-typing");
-    const whisperEl = $("#letter-whisper");
+    let card = null;
+    let dateEl = null;
+    let salutationEl = null;
+    let bodyEl = null;
+    let scrollEl = null;
+    let signoffEl = null;
+    let closingEl = null;
+    let signatureEl = null;
+    let skipBtn = null;
+    let whisperEl = null;
 
     let toggleWrap = null;
     let bnTypeTimer = null;
@@ -98,11 +109,21 @@
     let internalSkip = false;
     let pIdx = 0;
     let cIdx = 0;
+    let paraGraphemes = [];
     let bnCursor = null;
     let bnTextNode = null;
+    let wasOpen = false;
 
     function getPack(lang) {
       return lang === "bn" ? LETTER_BN : LETTER_EN;
+    }
+
+    function isLetterOpen() {
+      if (!card) return false;
+      const aria = card.getAttribute("aria-hidden");
+      if (aria === "false") return true;
+      if (aria === "true") return false;
+      return card.classList.contains("is-open") || card.classList.contains("is-visible");
     }
 
     function stopBnTyping() {
@@ -126,6 +147,15 @@
       const pack = getPack(currentLang);
       whisperEl.textContent = pack[key] || "";
       whisperEl.classList.toggle("v3-whisper-bn", currentLang === "bn");
+    }
+
+    function syncToggleButtons() {
+      if (!toggleWrap) return;
+      toggleWrap.querySelectorAll(".v3-lang-btn").forEach((btn) => {
+        const active = btn.dataset.lang === currentLang;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
     }
 
     function applyMeta(lang) {
@@ -173,6 +203,7 @@
 
       pIdx = 0;
       cIdx = 0;
+      paraGraphemes = [];
       isBnTyping = true;
       bnCursor = document.createElement("span");
       bnCursor.className = "letter-cursor";
@@ -194,9 +225,8 @@
           return;
         }
 
-        const text = paras[pIdx];
-        // Iterate by grapheme-safe code points for cleaner Bengali display
         if (cIdx === 0) {
+          paraGraphemes = splitGraphemes(paras[pIdx]);
           const p = document.createElement("p");
           p.className = "letter-para";
           bnTextNode = document.createTextNode("");
@@ -205,40 +235,29 @@
           bodyEl.appendChild(p);
         }
 
-        // Advance slightly faster in 2-char bursts on smooth Bengali words
-        const nextIdx = Math.min(text.length, cIdx + (text[cIdx] === " " ? 1 : 2));
-        bnTextNode.data += text.slice(cIdx, nextIdx);
-        const lastChar = text[nextIdx - 1];
-        cIdx = nextIdx;
+        const ch = paraGraphemes[cIdx] || "";
+        bnTextNode.data += ch;
+        cIdx += 1;
 
         if (scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 6) {
           scrollEl.scrollTop = scrollEl.scrollHeight;
         }
 
-        let delay = 36;
-        if (lastChar === "।" || lastChar === "!" || lastChar === "?") delay = 220;
-        else if (lastChar === "," || lastChar === "—") delay = 130;
-        else if (lastChar === " ") delay = 24;
+        let delay = 28;
+        if (ch === "।" || ch === "!" || ch === "?") delay = 220;
+        else if (ch === "," || ch === "—") delay = 130;
+        else if (ch === " ") delay = 18;
 
-        if (cIdx >= text.length) {
+        if (cIdx >= paraGraphemes.length) {
           pIdx += 1;
           cIdx = 0;
-          bnTypeTimer = window.setTimeout(step, 320);
+          bnTypeTimer = window.setTimeout(step, 300);
         } else {
           bnTypeTimer = window.setTimeout(step, delay);
         }
       };
 
-      bnTypeTimer = window.setTimeout(step, 200);
-    }
-
-    function syncToggleButtons() {
-      if (!toggleWrap) return;
-      toggleWrap.querySelectorAll(".v3-lang-btn").forEach((btn) => {
-        const active = btn.dataset.lang === currentLang;
-        btn.classList.toggle("is-active", active);
-        btn.setAttribute("aria-pressed", String(active));
-      });
+      bnTypeTimer = window.setTimeout(step, 180);
     }
 
     function switchLanguage(nextLang) {
@@ -252,8 +271,7 @@
       syncToggleButtons();
       LyricsBar.refresh();
 
-      const isOpen = card && card.getAttribute("aria-hidden") === "false";
-      if (!isOpen) {
+      if (!isLetterOpen()) {
         applyMeta(currentLang);
         setWhisper("whisperClosed");
         return;
@@ -272,7 +290,18 @@
     }
 
     function init() {
-      if (!card) return;
+      card = $("#letter-card");
+      if (!card || card.querySelector(".v3-lang-bar")) return;
+
+      dateEl = $("#letter-date");
+      salutationEl = $("#letter-salutation");
+      bodyEl = $("#letter-body");
+      scrollEl = $("#letter-body-scroll");
+      signoffEl = $("#letter-signoff");
+      closingEl = $("#letter-closing");
+      signatureEl = $("#letter-signature");
+      skipBtn = $("#btn-skip-typing");
+      whisperEl = $("#letter-whisper");
 
       toggleWrap = document.createElement("div");
       toggleWrap.className = "v3-lang-bar";
@@ -291,7 +320,6 @@
         if (btn) switchLanguage(btn.dataset.lang);
       });
 
-      // Intercept skip button while our Bengali typewriter is running
       if (skipBtn) {
         skipBtn.addEventListener(
           "click",
@@ -305,9 +333,12 @@
         );
       }
 
-      // Sync with envelope open/close state from v1
+      wasOpen = isLetterOpen();
       const obs = new MutationObserver(() => {
-        const isOpen = card.getAttribute("aria-hidden") === "false";
+        const isOpen = isLetterOpen();
+        if (isOpen === wasOpen) return;
+        wasOpen = isOpen;
+
         if (isOpen) {
           if (currentLang === "bn") {
             startBnTypewriter();
@@ -321,10 +352,12 @@
           setWhisper("whisperClosed");
         }
       });
-      obs.observe(card, { attributes: true, attributeFilter: ["aria-hidden"] });
+      obs.observe(card, { attributes: true, attributeFilter: ["aria-hidden", "class"] });
 
-      applyMeta(currentLang);
-      if (card.getAttribute("aria-hidden") !== "false") {
+      if (wasOpen) {
+        renderInstant(currentLang);
+      } else {
+        applyMeta(currentLang);
         setWhisper("whisperClosed");
       }
     }
@@ -336,10 +369,10 @@
      2. SCENE 06 — TWO-WAY WISH DELIVERY (NETLIFY FORMS + SHARE / COPY)
      ======================================================================== */
   const WishDelivery = (() => {
-    const sceneEl = $("#scene-6");
-    const wishCard = $(".finale-wish-card");
-    const formEl = $("#finale-wish-form");
-    const inputEl = $("#finale-wish-input");
+    let sceneEl = null;
+    let wishCard = null;
+    let formEl = null;
+    let inputEl = null;
 
     let metaRow = null;
     let shareBtn = null;
@@ -470,7 +503,12 @@
     }
 
     function init() {
-      if (!wishCard || !sceneEl) return;
+      sceneEl = $("#scene-6");
+      wishCard = $(".finale-wish-card");
+      formEl = $("#finale-wish-form");
+      inputEl = $("#finale-wish-input");
+
+      if (!wishCard || !sceneEl || wishCard.querySelector(".v3-wish-meta")) return;
       loadLastSavedWish();
 
       metaRow = document.createElement("div");
@@ -515,7 +553,6 @@
         setDeliveryNote(`Ready to send your latest wish to ${V3_CONFIG.senderName}`);
       }
 
-      // Capture wish value BEFORE v1 clears inputEl
       if (formEl) {
         formEl.addEventListener(
           "submit",
@@ -662,7 +699,6 @@
       return true;
     }
 
-    // Helper for Rifat to capture exact song.mp3 timestamps quickly
     function markTimestamp() {
       const song = window.__gardenSong;
       if (!song) {

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — V2 UPGRADE STEP 1 (v2.css)
+   A GARDEN MADE OF YOU — V2 UPGRADE STEP 1 (v2.css) — FINAL
    Sky Moods · Rain/Golden Overlays · Spinning Vinyl Player · Chapter Toast
    ========================================================================== */
 
@@ -183,12 +183,12 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 }
 
 /* --------------------------------------------------------------------------
-   Spinning Vinyl Mini Player (Bottom-Right)
+   Spinning Vinyl Mini Player (Bottom-Right, lifted above Netlify badge)
    -------------------------------------------------------------------------- */
 
 .v2-vinyl-dock {
   position: fixed;
-  bottom: calc(9px + var(--v2-safe-bottom));
+  bottom: calc(58px + var(--v2-safe-bottom));
   right: calc(12px + var(--v2-safe-right));
   z-index: 60;
   display: flex;
@@ -317,7 +317,7 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 
 .v2-player-card {
   position: fixed;
-  bottom: calc(64px + var(--v2-safe-bottom));
+  bottom: calc(114px + var(--v2-safe-bottom));
   right: calc(12px + var(--v2-safe-right));
   width: min(276px, calc(100vw - 24px));
   padding: 13px 14px 12px;
