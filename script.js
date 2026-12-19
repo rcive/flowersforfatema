@@ -1,5 +1,5 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — COMPLETE SCRIPT (STEPS 1, 2, 3, 4 & 5 MERGED)
+   A GARDEN MADE OF YOU — COMPLETE SCRIPT (STEPS 1–6 MERGED)
    Recipient: Fatema | Created by: Rifat
    - Step 1: Atmospheric Canvas, Ambient Audio Engine & Scene Manager
    - Step 2: Lush 118-Flower Garden (20 Tulips, 10 Lilies, 20 Roses,
@@ -8,6 +8,7 @@
    - Step 3: Interactive Layered Bouquet
    - Step 4: 3D Envelope, Breaking Wax Seal & Typewriter Love Letter
    - Step 5: Floating Glass Memory Orbs, Constellation Lines & Keepsake Modal
+   - Step 6: Grand Finale, Interactive Sky Wish Lanterns, Petal Shower & Replay
    ========================================================================== */
 
 (function () {
@@ -389,7 +390,7 @@
       document.addEventListener("pointerdown", (e) => {
         if (
           e.target.closest(
-            "button, input, .volume-popover, .tulip-hit-box, .bq-flower, .wax-seal-btn, .env-flap, .letter-card, .memory-orb, .memory-modal"
+            "button, input, .volume-popover, .tulip-hit-box, .bq-flower, .wax-seal-btn, .env-flap, .letter-card, .memory-orb, .memory-modal, .finale-wish-card, .finale-lantern"
           )
         ) {
           return;
@@ -1850,7 +1851,6 @@
     let lastTriggerEl = null;
     const visited = new Set();
 
-    // Modal DOM references (mounted cleanly to document.body)
     let modalEl = null;
     let cardEl = null;
     let contentEl = null;
@@ -2178,7 +2178,293 @@
   })();
 
   /* ==========================================================================
-     7. SCENE NAVIGATION MANAGER (Scenes 01–06)
+     7. SCENE 06 — GRAND FINALE, INTERACTIVE SKY WISH LANTERNS & PETAL SHOWER
+     ========================================================================== */
+
+  const FinaleScene = (() => {
+    const sceneEl = $("#scene-6");
+    const shootingLayer = $("#finale-shooting-stars");
+    const embersLayer = $("#finale-embers");
+    const lanternsLayer = $("#finale-lanterns");
+    const crestEl = $("#finale-crest");
+    const recipientEl = $("#finale-recipient");
+    const senderEl = $("#finale-sender");
+    const formEl = $("#finale-wish-form");
+    const inputEl = $("#finale-wish-input");
+    const statusEl = $("#finale-wish-status");
+    const bloomBtn = $("#btn-finale-bloom");
+
+    const WISH_STORAGE_KEY = "garden_made_of_you_wishes_v1";
+    const MAX_SAVED_WISHES = 5;
+
+    let built = false;
+    let hasCelebrated = false;
+    let savedWishes = [];
+    let timers = [];
+
+    function schedule(fn, delay) {
+      const id = window.setTimeout(fn, delay);
+      timers.push(id);
+      return id;
+    }
+
+    function clearTimers() {
+      timers.forEach((id) => window.clearTimeout(id));
+      timers = [];
+    }
+
+    function loadWishes() {
+      try {
+        const raw = window.localStorage.getItem(WISH_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+          savedWishes = parsed
+            .filter((item) => typeof item === "string" && item.trim().length > 0)
+            .slice(-MAX_SAVED_WISHES);
+        }
+      } catch (_) {
+        savedWishes = [];
+      }
+    }
+
+    function saveWish(text) {
+      savedWishes.push(text);
+      if (savedWishes.length > MAX_SAVED_WISHES) {
+        savedWishes = savedWishes.slice(-MAX_SAVED_WISHES);
+      }
+      try {
+        window.localStorage.setItem(WISH_STORAGE_KEY, JSON.stringify(savedWishes));
+      } catch (_) {}
+    }
+
+    function setStatus(msg) {
+      if (statusEl) statusEl.textContent = msg;
+    }
+
+    function updateStatusFromCount(justSent) {
+      const count = savedWishes.length;
+      if (justSent) {
+        setStatus(
+          count === 1
+            ? "Your wish is floating in the sky"
+            : `Released · ${count} wishes glowing above`
+        );
+        return;
+      }
+      if (count > 0) {
+        setStatus(
+          count === 1
+            ? "1 saved wish floating above"
+            : `${count} saved wishes floating above`
+        );
+      } else {
+        setStatus("Tap a wish or write your own to light a lantern");
+      }
+    }
+
+    function buildShootingStars() {
+      if (!shootingLayer) return;
+      const configs = [
+        { sx: "8%", sy: "14%", sdur: "9.5s", sdelay: "-1.2s" },
+        { sx: "58%", sy: "10%", sdur: "12s", sdelay: "-5.4s" },
+        { sx: "32%", sy: "24%", sdur: "14s", sdelay: "-9.1s" }
+      ];
+      shootingLayer.innerHTML = configs
+        .map(
+          (c) =>
+            `<span class="finale-shoot" style="--sx:${c.sx};--sy:${c.sy};--sdur:${c.sdur};--sdelay:${c.sdelay};"></span>`
+        )
+        .join("");
+    }
+
+    function buildEmbers() {
+      if (!embersLayer) return;
+      const colors = [
+        "rgba(255, 224, 174, 0.9)",
+        "rgba(255, 212, 232, 0.85)",
+        "rgba(216, 190, 255, 0.82)"
+      ];
+      let html = "";
+      for (let i = 0; i < 22; i++) {
+        const fx = (4 + Math.random() * 92).toFixed(1) + "%";
+        const fs = (2.2 + Math.random() * 3.0).toFixed(1) + "px";
+        const fc = colors[i % colors.length];
+        const fdur = (8.5 + Math.random() * 7.5).toFixed(1) + "s";
+        const fdelay = (-Math.random() * 14).toFixed(1) + "s";
+        const fdx = ((Math.random() - 0.5) * 44).toFixed(0) + "px";
+        html += `<span class="finale-ember" style="--fx:${fx};--fs:${fs};--fc:${fc};--fdur:${fdur};--fdelay:${fdelay};--fdx:${fdx};"></span>`;
+      }
+      embersLayer.innerHTML = html;
+    }
+
+    function createLanternEl(text, index, isFresh) {
+      const el = document.createElement("div");
+      el.className = "finale-lantern" + (isFresh ? " is-fresh" : "");
+
+      const lane = isFresh
+        ? (22 + Math.random() * 56)
+        : (10 + ((index * 19 + Math.random() * 10) % 80));
+      const scale = isFresh ? 1.06 : 0.78 + (index % 3) * 0.1;
+      const dur = isFresh ? (13 + Math.random() * 3) : (14.5 + Math.random() * 5.5);
+      const delay = isFresh ? 0 : -(index * 3.2 + Math.random() * 2);
+      const drift = (Math.random() - 0.5) * 48;
+
+      el.style.setProperty("--lx", lane.toFixed(1) + "%");
+      el.style.setProperty("--lscale", scale.toFixed(2));
+      el.style.setProperty("--ldur", dur.toFixed(1) + "s");
+      el.style.setProperty("--ldelay", delay.toFixed(1) + "s");
+      el.style.setProperty("--ldx", drift.toFixed(0) + "px");
+      el.style.setProperty("--lop", isFresh ? "0.96" : "0.78");
+
+      const shade = document.createElement("span");
+      shade.className = "lantern-shade";
+      el.appendChild(shade);
+
+      if (text) {
+        const tag = document.createElement("span");
+        tag.className = "lantern-tag";
+        tag.textContent = text;
+        el.appendChild(tag);
+      }
+
+      return el;
+    }
+
+    function renderSavedLanterns() {
+      if (!lanternsLayer) return;
+      lanternsLayer.innerHTML = "";
+      savedWishes.forEach((wish, idx) => {
+        lanternsLayer.appendChild(createLanternEl(wish, idx, false));
+      });
+    }
+
+    function pulseCrest() {
+      if (!crestEl) return;
+      crestEl.classList.remove("is-pulsing");
+      void crestEl.offsetWidth;
+      crestEl.classList.add("is-pulsing");
+      schedule(() => crestEl.classList.remove("is-pulsing"), 720);
+    }
+
+    function playCelebrationShower() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const points = [
+        [w * 0.5, h * 0.34, "#ffe2c4", 16, 523.25],
+        [w * 0.22, h * 0.42, "#ffd8e7", 14, 659.25],
+        [w * 0.78, h * 0.42, "#d8beff", 14, 783.99],
+        [w * 0.34, h * 0.24, "#f49abf", 12, 880.0],
+        [w * 0.66, h * 0.24, "#fff2e6", 12, 1046.5]
+      ];
+      pulseCrest();
+      points.forEach(([x, y, color, count, freq], i) => {
+        schedule(() => {
+          Atmosphere.burstAt(x, y, color, count);
+          AudioEngine.playChime(freq);
+        }, i * 165);
+      });
+    }
+
+    function releaseWish(rawText, evt) {
+      const clean = String(rawText || "").trim().slice(0, 56);
+      if (!clean) {
+        setStatus("Write a word or two first");
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      saveWish(clean);
+
+      if (lanternsLayer) {
+        const lantern = createLanternEl(clean, savedWishes.length - 1, true);
+        lanternsLayer.appendChild(lantern);
+        while (lanternsLayer.children.length > MAX_SAVED_WISHES) {
+          lanternsLayer.removeChild(lanternsLayer.firstChild);
+        }
+      }
+
+      if (evt && typeof evt.clientX === "number" && evt.clientX > 0) {
+        Atmosphere.burstAt(evt.clientX, evt.clientY, "#ffe0bc", 15);
+      } else {
+        Atmosphere.burstAt(window.innerWidth * 0.5, window.innerHeight * 0.58, "#ffe0bc", 15);
+      }
+
+      pulseCrest();
+      AudioEngine.playChime(587.33);
+      schedule(() => AudioEngine.playChime(783.99), 140);
+      schedule(() => AudioEngine.playChime(987.77), 290);
+
+      if (inputEl) inputEl.value = "";
+      updateStatusFromCount(true);
+    }
+
+    function build() {
+      if (built || !sceneEl) return;
+      built = true;
+
+      if (recipientEl) recipientEl.textContent = CONFIG.recipient;
+      if (senderEl) senderEl.textContent = CONFIG.sender;
+
+      loadWishes();
+      buildShootingStars();
+      buildEmbers();
+      renderSavedLanterns();
+      updateStatusFromCount(false);
+
+      if (formEl) {
+        formEl.addEventListener("submit", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          releaseWish(inputEl ? inputEl.value : "", null);
+        });
+      }
+
+      sceneEl.addEventListener("click", (e) => {
+        const chip = e.target.closest(".finale-chip");
+        if (chip) {
+          e.stopPropagation();
+          releaseWish(chip.dataset.wish, e);
+        }
+      });
+
+      if (bloomBtn) {
+        bloomBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          playCelebrationShower();
+        });
+      }
+    }
+
+    function enter() {
+      build();
+      if (!hasCelebrated) {
+        hasCelebrated = true;
+        schedule(() => {
+          if (!sceneEl || !sceneEl.classList.contains("is-active")) return;
+          Atmosphere.burstAt(window.innerWidth * 0.5, window.innerHeight * 0.24, "#ffe2cc", 14);
+          AudioEngine.playChime(523.25);
+          schedule(() => AudioEngine.playChime(659.25), 160);
+          schedule(() => AudioEngine.playChime(783.99), 340);
+        }, 480);
+      }
+    }
+
+    function leave() {
+      clearTimers();
+    }
+
+    function reset() {
+      clearTimers();
+      hasCelebrated = false;
+      renderSavedLanterns();
+      updateStatusFromCount(false);
+    }
+
+    return { build, enter, leave, reset };
+  })();
+
+  /* ==========================================================================
+     8. SCENE NAVIGATION MANAGER (Scenes 01–06)
      ========================================================================== */
 
   const SceneManager = (() => {
@@ -2207,10 +2493,12 @@
     function runSceneHook(prev, next) {
       if (prev === 4 && next !== 4) LetterScene.leave();
       if (prev === 5 && next !== 5) MemoryOrbsScene.leave();
+      if (prev === 6 && next !== 6) FinaleScene.leave();
       if (next === 2) GardenScene.enter();
       if (next === 3) BouquetScene.enter();
       if (next === 4) LetterScene.enter();
       if (next === 5) MemoryOrbsScene.enter();
+      if (next === 6) FinaleScene.enter();
     }
 
     function goToScene(num) {
@@ -2259,6 +2547,7 @@
       BouquetScene.reset();
       LetterScene.reset();
       MemoryOrbsScene.reset();
+      FinaleScene.reset();
       goToScene(1);
     }
 
@@ -2272,6 +2561,7 @@
       BouquetScene.build();
       LetterScene.build();
       MemoryOrbsScene.build();
+      FinaleScene.build();
 
       const btnEnter = $("#btn-enter");
       if (btnEnter) {
@@ -2310,7 +2600,7 @@
   })();
 
   /* ==========================================================================
-     8. BOOT
+     9. BOOT
      ========================================================================== */
 
   function boot() {

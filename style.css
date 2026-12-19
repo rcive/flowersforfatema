@@ -3706,3 +3706,579 @@ input:focus-visible {
     transition-delay: 0s !important;
   }
 }
+/* ==========================================================================
+   SCENE 06 — GRAND FINALE, WISH LANTERNS & REPLAY (STEP 6)
+   Aurora sky, orbital crest, rising embers, floating sky lanterns & replay
+   ========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.scene-06 {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding:
+    calc(64px + var(--safe-top))
+    calc(16px + var(--safe-right))
+    calc(62px + var(--safe-bottom))
+    calc(16px + var(--safe-left));
+  overflow: hidden;
+}
+
+/* Stage Backdrop */
+
+.finale-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.finale-aurora {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: min(132vw, 980px);
+  height: min(102dvh, 720px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 46% 42% at 50% 42%, rgba(255, 214, 186, 0.16) 0%, transparent 68%),
+    radial-gradient(ellipse 52% 44% at 28% 58%, rgba(244, 154, 191, 0.18) 0%, transparent 72%),
+    radial-gradient(ellipse 48% 42% at 74% 52%, rgba(201, 167, 245, 0.18) 0%, transparent 72%);
+  animation: finaleAuroraBreathe 9s ease-in-out infinite;
+}
+
+@keyframes finaleAuroraBreathe {
+  0%, 100% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+/* Shooting Stars */
+
+.finale-shooting-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.finale-shoot {
+  position: absolute;
+  top: var(--sy, 18%);
+  left: var(--sx, 12%);
+  width: 110px;
+  height: 1.4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 248, 240, 0), rgba(255, 232, 214, 0.85) 75%, #ffffff 100%);
+  transform: rotate(22deg) translateX(0);
+  opacity: 0;
+  animation: finaleShootAnim var(--sdur, 9s) ease-in-out var(--sdelay, 0s) infinite;
+}
+
+@keyframes finaleShootAnim {
+  0%, 82% {
+    opacity: 0;
+    transform: rotate(22deg) translateX(-40px);
+  }
+  86% {
+    opacity: 0.92;
+  }
+  94%, 100% {
+    opacity: 0;
+    transform: rotate(22deg) translateX(220px);
+  }
+}
+
+/* Rising Golden Embers */
+
+.finale-embers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.finale-ember {
+  position: absolute;
+  left: var(--fx, 50%);
+  bottom: -6%;
+  width: var(--fs, 3px);
+  height: var(--fs, 3px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffaf0 0%, var(--fc, #ffd29f) 56%, transparent 82%);
+  box-shadow: 0 0 10px var(--fc, rgba(255, 210, 159, 0.55));
+  opacity: 0;
+  animation: finaleEmberRise var(--fdur, 11s) linear var(--fdelay, 0s) infinite;
+}
+
+@keyframes finaleEmberRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.82;
+  }
+  80% {
+    opacity: 0.58;
+  }
+  100% {
+    transform: translate3d(var(--fdx, 20px), -110dvh, 0) scale(0.35);
+    opacity: 0;
+  }
+}
+
+/* Floating Wish Paper Lanterns */
+
+.finale-lanterns {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.finale-lantern {
+  position: absolute;
+  left: var(--lx, 50%);
+  bottom: -16%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  transform: translate3d(-50%, 0, 0) scale(var(--lscale, 1));
+  opacity: 0;
+  animation: finaleLanternFloat var(--ldur, 15s) linear var(--ldelay, 0s) infinite;
+}
+
+.finale-lantern.is-fresh {
+  z-index: 3;
+}
+
+.lantern-shade {
+  position: relative;
+  width: 24px;
+  height: 30px;
+  border-radius: 9px 9px 6px 6px;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 66%, #fff9e6 0%, #ffd298 46%, rgba(232, 126, 158, 0.88) 100%);
+  border: 1px solid rgba(255, 240, 214, 0.65);
+  box-shadow:
+    0 0 18px rgba(255, 204, 146, 0.72),
+    0 0 36px rgba(244, 154, 191, 0.42);
+}
+
+.lantern-shade::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 5px;
+  right: 5px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(120, 62, 72, 0.55);
+}
+
+.lantern-shade::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #fffdf2;
+  box-shadow: 0 0 8px #ffe49c;
+}
+
+.lantern-tag {
+  max-width: 132px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.58rem;
+  letter-spacing: 0.05em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(255, 244, 232, 0.94);
+  background: rgba(24, 12, 34, 0.52);
+  border: 1px solid rgba(255, 224, 200, 0.28);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+@keyframes finaleLanternFloat {
+  0% {
+    transform: translate3d(-50%, 0, 0) scale(var(--lscale, 1));
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--lop, 0.88);
+  }
+  45% {
+    transform: translate3d(calc(-50% + var(--ldx, 18px) * 0.6), -58dvh, 0) scale(var(--lscale, 1));
+  }
+  88% {
+    opacity: var(--lop, 0.82);
+  }
+  100% {
+    transform: translate3d(calc(-50% + var(--ldx, 18px)), -122dvh, 0) scale(calc(var(--lscale, 1) * 0.82));
+    opacity: 0;
+  }
+}
+
+/* Main Content Layout */
+
+.finale-content {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 520px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(8px, 1.5dvh, 14px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 6px;
+}
+
+.finale-content::-webkit-scrollbar {
+  display: none;
+}
+
+/* Crest Emblem */
+
+.finale-crest {
+  width: clamp(66px, 16vw, 88px);
+  height: clamp(66px, 16vw, 88px);
+  flex-shrink: 0;
+  transition: transform 0.65s var(--ease-cinematic), filter 0.65s ease;
+}
+
+.finale-crest.is-pulsing {
+  transform: scale(1.16);
+  filter: drop-shadow(0 0 22px rgba(255, 224, 186, 0.85));
+}
+
+.finale-crest-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.finale-crest-orbit {
+  transform-origin: 60px 60px;
+  animation: finaleCrestSpin 22s linear infinite;
+}
+
+.finale-crest-glow {
+  transform-origin: 60px 60px;
+  animation: finaleCorePulse 4.6s ease-in-out infinite;
+}
+
+@keyframes finaleCrestSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes finaleCorePulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+/* Headings & Copy */
+
+.finale-kicker {
+  margin-bottom: -4px;
+}
+
+.finale-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 6.4vw, 2.55rem);
+  font-weight: 400;
+  line-height: 1.16;
+  color: var(--accent-cream);
+  text-shadow: 0 4px 20px rgba(10, 4, 18, 0.85), 0 0 26px rgba(244, 154, 191, 0.25);
+}
+
+.finale-recipient {
+  font-family: var(--font-script);
+  font-size: 1.18em;
+  color: #ffdce9;
+  font-weight: 400;
+  text-shadow: 0 0 18px rgba(244, 154, 191, 0.55);
+}
+
+.finale-subcopy {
+  max-width: 420px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(0.98rem, 3.6vw, 1.16rem);
+  line-height: 1.48;
+  color: var(--accent-blush);
+  opacity: 0.92;
+}
+
+/* Wish Release Card */
+
+.finale-wish-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 14px 16px 12px;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(255, 224, 194, 0.14) 0%, transparent 72%),
+    rgba(24, 12, 34, 0.62);
+  border: 1px solid rgba(255, 224, 236, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 252, 0.16),
+    0 18px 46px rgba(6, 2, 14, 0.45);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.finale-wish-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 224, 210, 0.86);
+  margin-bottom: 10px;
+}
+
+.finale-wish-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.finale-wish-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 1rem; /* 16px prevents iOS Safari auto-zoom */
+  color: #fff8f5;
+  background: rgba(12, 6, 20, 0.56);
+  border: 1px solid rgba(255, 224, 236, 0.22);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.finale-wish-input::placeholder {
+  color: rgba(255, 224, 236, 0.46);
+  font-style: italic;
+}
+
+.finale-wish-input:focus {
+  outline: none;
+  border-color: rgba(255, 214, 186, 0.68);
+  box-shadow: 0 0 0 3px rgba(244, 154, 191, 0.18);
+}
+
+.finale-wish-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #26101f;
+  background: linear-gradient(135deg, #fff0de 0%, #f7b8cf 56%, #d9b6f5 100%);
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+
+.finale-wish-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(244, 154, 191, 0.42);
+  filter: brightness(1.04);
+}
+
+.finale-wish-btn:active {
+  transform: scale(0.96);
+}
+
+.finale-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.finale-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  color: rgba(255, 232, 240, 0.86);
+  background: rgba(255, 224, 236, 0.07);
+  border: 1px solid rgba(255, 224, 236, 0.18);
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+}
+
+.finale-chip:hover {
+  background: rgba(244, 154, 191, 0.18);
+  border-color: rgba(255, 224, 204, 0.48);
+}
+
+.finale-chip:active {
+  transform: scale(0.95);
+}
+
+.finale-wish-status {
+  margin-top: 9px;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 222, 202, 0.82);
+  min-height: 1.1em;
+}
+
+/* Sign-off & Controls */
+
+.finale-signoff {
+  font-family: var(--font-display);
+  font-size: clamp(0.94rem, 3.2vw, 1.06rem);
+  color: rgba(255, 228, 238, 0.88);
+}
+
+.finale-sender {
+  font-family: var(--font-script);
+  font-size: 1.38em;
+  color: #f9d1be;
+  margin-left: 2px;
+}
+
+.finale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.finale-btn-back,
+.finale-btn-bloom {
+  min-height: 46px;
+  padding: 10px 15px;
+  background: rgba(22, 14, 32, 0.54);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: rgba(255, 216, 231, 0.24);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.finale-btn-bloom {
+  color: #ffe8d6;
+  border-color: rgba(255, 214, 186, 0.34);
+}
+
+.finale-btn-bloom:hover {
+  border-color: rgba(255, 224, 194, 0.65);
+  box-shadow: 0 0 18px rgba(255, 208, 168, 0.24);
+}
+
+.finale-btn-replay {
+  min-height: 46px;
+  padding: 10px 22px;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.finale-keepsake {
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 216, 231, 0.56);
+}
+
+/* Responsive Adjustments */
+
+@media (max-width: 390px) {
+  .finale-wish-card {
+    padding: 12px 12px 10px;
+  }
+
+  .finale-wish-btn {
+    padding: 9px 12px;
+  }
+
+  .finale-btn-back span {
+    display: none;
+  }
+
+  .finale-btn-back {
+    width: 46px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+@media (max-height: 580px) {
+  .scene-06 {
+    padding-top: calc(48px + var(--safe-top));
+    padding-bottom: calc(46px + var(--safe-bottom));
+  }
+
+  .finale-crest {
+    width: 52px;
+    height: 52px;
+  }
+
+  .finale-subcopy,
+  .finale-keepsake {
+    display: none;
+  }
+
+  .finale-heading {
+    font-size: clamp(1.38rem, 5.2vh, 1.85rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finale-aurora,
+  .finale-shoot,
+  .finale-ember,
+  .finale-lantern,
+  .finale-crest-orbit,
+  .finale-crest-glow {
+    animation: none !important;
+  }
+
+  .finale-shoot,
+  .finale-ember,
+  .finale-lantern {
+    display: none;
+  }
+}
