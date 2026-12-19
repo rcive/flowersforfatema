@@ -17,9 +17,9 @@
     salutation: "Dear Fatema,",
     paragraphs: [
       "I know I can't hand you a real bouquet tonight, so I tried to build a small garden that stays alive whenever you want to look at it.",
-      "Every color here — every tulip, rose, and lily — reminds me a little of how softly you make ordinary moments feel lighter.",
-      "You have this quiet way of bringing warmth without even trying. Sometimes I pause and realize how lucky I am just to know you, to hear your laugh, and to keep you in my thoughts.",
-      "Whenever a day feels heavy or quiet, I hope you remember this little corner of the internet — and remember that someone out here is always rooting for your smile."
+      "Every color here — every tulip, rose, and lily — is meant to remind you of me..",
+      "Talking to you gives me a kind of peace that's hard to describe. Maybe having you in my life is my greatest blessing.After everything we've been through, the fact that you still love me the way you always have means more to me than I can put into words..",
+      "Whenever a day feels heavy or quiet, I hope you remember this little corner of the internet — and remember that somewhere, there's someone who is always thinking of you with all their heart."
     ],
     closing: "Always cheering for you,",
     signature: "Rifat",
@@ -33,11 +33,11 @@
     salutation: "প্রিয় ফাতেমা,",
     paragraphs: [
       "আজ রাতে হয়তো তোমার হাতে সত্যিকারের একগুচ্ছ ফুল তুলে দিতে পারছি না, তাই এমন একটা ছোট্ট বাগান বানানোর চেষ্টা করলাম—যখন ইচ্ছে করবে, যেন এখানে এসে একটু দেখে নিতে পারো।",
-      "এখানকার প্রতিটি রঙ—প্রতিটি টিউলিপ, গোলাপ আর লিলি—আমাকে মনে করিয়ে দেয় তুমি কতটা নীরবে সাধারণ মুহূর্তগুলোকে আরও সুন্দর আর হালকা করে তোলো।",
-      "চেষ্টা না করেই তুমি চারপাশে অদ্ভুত একটা শান্তি আর উষ্ণতা ছড়িয়ে দাও। কখনো কখনো থেমে ভাবি, তোমায় চেনাটা, তোমার হাসি শোনাটা আর ভাবনায় তোমায় রাখাটা কতটা সৌভাগ্যের।",
-      "কোনো দিন যদি খুব ক্লান্ত বা চুপচাপ মনে হয়, তবে এই ছোট্ট জায়গাটার কথা মনে রেখো—আর মনে রেখো, কোথাও কেউ একজন সবসময় মন থেকে তোমার হাসিটা ভালো থাকুক এই দোয়াই করে।"
+      "এখানকার প্রতিটি রঙ—প্রতিটি টিউলিপ, গোলাপ আর লিলি—তোমাকে আমার কথা মনে করিয়ে দিবে।",
+      "তোমার সাথে কথা বলে আমি আলাদা একটা শান্তি পাই। হয়তো তোমাকে পাওয়াটা আমার জন্য সৌভাগ্যের নাহলে এতোকিছুর পরেও এখনো তুই আমাকে আগের মতোই ভালোবাসো।",
+      "কোনো দিন যদি খুব ক্লান্ত বা চুপচাপ মনে হয়, তবে এই ছোট্ট জায়গাটার কথা মনে রেখো—আর মনে রেখো, কোথাও কেউ একজন সবসময় মন থেকে তোমার তোমার কথা ভাবতেছে।"
     ],
-    closing: "সবসময় তোমার হাসির অপেক্ষায়,",
+    closing: "সবসময় তোমার অপেক্ষায়,",
     signature: "রিফাত",
     whisperClosed: "খুলতে মোমের সিলে ট্যাপ করো",
     whisperTyping: "ধীরে ধীরে সময় নিয়ে পড়ো",
