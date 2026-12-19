@@ -19,7 +19,10 @@
     sender: "Rifat",
     totalScenes: 6,
     transitionMs: 420,
-    defaultVolume: 0.38
+    defaultVolume: 0.45,
+    songSrc: "song.mp3",
+    songStartAt: 0, // seconds — e.g. 42 to start right at the chorus
+    songLoop: true
   };
 
   /* --------------------------------------------------------------------------
@@ -417,9 +420,14 @@
 
     let audioCtx = null;
     let masterGain = null;
-    let isPlaying = false;
+    let songEl = null;
+    let fadeTimer = null;
     let chordTimer = null;
     let chordIndex = 0;
+    let isPlaying = false;
+    let usingFallback = false;
+    let songFailed = false;
+    let hasSeeked = false;
     let volume = CONFIG.defaultVolume;
 
     const CHORDS = [
@@ -435,13 +443,81 @@
       if (!AC) return false;
       audioCtx = new AC();
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.0001;
+      masterGain.gain.value = Math.max(0.0001, volume * 0.65);
       masterGain.connect(audioCtx.destination);
       return true;
     }
 
+    function clearFade() {
+      if (fadeTimer) {
+        window.clearInterval(fadeTimer);
+        fadeTimer = null;
+      }
+    }
+
+    function fadeSongTo(target, durationMs, onDone) {
+      if (!songEl) {
+        if (onDone) onDone();
+        return;
+      }
+      clearFade();
+      const startVol = songEl.volume;
+      const clampedTarget = Math.max(0, Math.min(1, target));
+      const steps = Math.max(1, Math.round(durationMs / 35));
+      let step = 0;
+
+      fadeTimer = window.setInterval(() => {
+        step += 1;
+        const ratio = step / steps;
+        songEl.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * ratio));
+        if (step >= steps) {
+          clearFade();
+          if (onDone) onDone();
+        }
+      }, 35);
+    }
+
+    function initSong() {
+      if (!CONFIG.songSrc || songEl) return;
+      songEl = document.createElement("audio");
+      songEl.src = CONFIG.songSrc;
+      songEl.loop = Boolean(CONFIG.songLoop);
+      songEl.preload = "auto";
+      songEl.playsInline = true;
+      songEl.setAttribute("playsinline", "");
+      songEl.volume = 0;
+
+      songEl.addEventListener(
+        "loadedmetadata",
+        () => {
+          if (!hasSeeked && CONFIG.songStartAt > 0) {
+            try {
+              songEl.currentTime = Math.min(CONFIG.songStartAt, Math.max(0, songEl.duration - 1));
+              hasSeeked = true;
+            } catch (_) {}
+          }
+        },
+        { once: true }
+      );
+
+      songEl.addEventListener("error", () => {
+        songFailed = true;
+        clearFade();
+        if (isPlaying && !usingFallback) {
+          startSynthFallback();
+        }
+      });
+
+      songEl.addEventListener("ended", () => {
+        if (!CONFIG.songLoop) {
+          isPlaying = false;
+          syncUI();
+        }
+      });
+    }
+
     function playPadChord() {
-      if (!audioCtx || !masterGain || !isPlaying) return;
+      if (!audioCtx || !masterGain || !isPlaying || !usingFallback) return;
       const now = audioCtx.currentTime;
       const notes = CHORDS[chordIndex % CHORDS.length];
       chordIndex += 1;
@@ -469,18 +545,15 @@
         osc.start(now + i * 0.08);
         osc.stop(now + 5.9);
       });
+    }
 
-      const lead = audioCtx.createOscillator();
-      const leadEnv = audioCtx.createGain();
-      lead.type = "sine";
-      lead.frequency.setValueAtTime(notes[notes.length - 1] * 2, now + 1.6);
-      leadEnv.gain.setValueAtTime(0.0001, now + 1.6);
-      leadEnv.gain.exponentialRampToValueAtTime(0.04, now + 1.78);
-      leadEnv.gain.exponentialRampToValueAtTime(0.0001, now + 4.3);
-      lead.connect(leadEnv);
-      leadEnv.connect(filter);
-      lead.start(now + 1.6);
-      lead.stop(now + 4.5);
+    function startSynthFallback() {
+      usingFallback = true;
+      if (!ensureContext()) return;
+      masterGain.gain.setTargetAtTime(Math.max(0.0001, volume * 0.65), audioCtx.currentTime, 0.35);
+      playPadChord();
+      window.clearInterval(chordTimer);
+      chordTimer = window.setInterval(playPadChord, 4400);
     }
 
     function playChime(freq = 659.25) {
@@ -490,13 +563,14 @@
       const env = audioCtx.createGain();
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, now);
+      const peak = usingFallback ? 0.095 : 0.05; // gentler when layered over a real song
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.exponentialRampToValueAtTime(0.095, now + 0.025);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+      env.gain.exponentialRampToValueAtTime(peak, now + 0.025);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
       osc.connect(env);
       env.connect(masterGain);
       osc.start(now);
-      osc.stop(now + 1.3);
+      osc.stop(now + 1.2);
     }
 
     function syncUI() {
@@ -505,7 +579,7 @@
         toggleBtn.setAttribute("aria-pressed", String(isPlaying));
         toggleBtn.setAttribute(
           "aria-label",
-          isPlaying ? "Pause ambient music" : "Play ambient music"
+          isPlaying ? "Pause song" : "Play song"
         );
       }
       if (stateText) stateText.textContent = isPlaying ? "ON" : "Sound";
@@ -519,35 +593,76 @@
         volSlider.style.setProperty("--vol-pct", pct + "%");
       }
       if (volValue) volValue.textContent = pct + "%";
+      if (songEl && isPlaying && !usingFallback) {
+        clearFade();
+        songEl.volume = volume;
+      }
       if (audioCtx && masterGain && isPlaying) {
         masterGain.gain.setTargetAtTime(Math.max(0.0001, volume * 0.65), audioCtx.currentTime, 0.08);
       }
     }
 
     async function start() {
-      if (!ensureContext()) return;
-      if (audioCtx.state === "suspended") {
+      if (ensureContext() && audioCtx.state === "suspended") {
         try {
           await audioCtx.resume();
         } catch (_) {}
       }
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(Math.max(0.0001, volume * 0.65), audioCtx.currentTime, 0.25);
+      }
+
       if (isPlaying) return;
+      initSong();
       isPlaying = true;
-      masterGain.gain.setTargetAtTime(Math.max(0.0001, volume * 0.65), audioCtx.currentTime, 0.35);
-      playPadChord();
-      window.clearInterval(chordTimer);
-      chordTimer = window.setInterval(playPadChord, 4400);
       syncUI();
+
+      if (songEl && !songFailed) {
+        usingFallback = false;
+        window.clearInterval(chordTimer);
+        chordTimer = null;
+
+        if (songEl.paused) {
+          songEl.volume = 0;
+          if (!hasSeeked && CONFIG.songStartAt > 0 && songEl.readyState >= 1) {
+            try {
+              songEl.currentTime = Math.min(CONFIG.songStartAt, Math.max(0, songEl.duration - 1));
+              hasSeeked = true;
+            } catch (_) {}
+          }
+        }
+
+        try {
+          await songEl.play();
+          fadeSongTo(volume, 850);
+          return;
+        } catch (err) {
+          if (err && err.name === "NotAllowedError") {
+            isPlaying = false;
+            syncUI();
+            return;
+          }
+          songFailed = true;
+        }
+      }
+
+      startSynthFallback();
     }
 
     function pause() {
       isPlaying = false;
       window.clearInterval(chordTimer);
       chordTimer = null;
+      syncUI();
+
+      if (songEl && !usingFallback) {
+        fadeSongTo(0, 350, () => {
+          if (!isPlaying && songEl) songEl.pause();
+        });
+      }
       if (audioCtx && masterGain) {
         masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.18);
       }
-      syncUI();
     }
 
     function toggle() {
@@ -556,6 +671,7 @@
     }
 
     function init() {
+      initSong();
       setVolume(CONFIG.defaultVolume);
       syncUI();
 
