@@ -1,12 +1,9 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — V4 VISUAL "NEXT-LEVEL" UPGRADE (v4.js)
-   - Volumetric Light Rays + Subtle Cinema Grain + Golden Lens Flare
-   - Top Hairline Chapter Progress Bar + Luminous Scene Transition Sweep
-   - Silk Touch Ripples & Mood-Aware Tap Spark/Petal Bursts
-   - Depth-of-Field Edge Petals (Scenes 02, 03, 06) + Rare Shooting Stars
-   - Cinematic Full-Screen Petal Shower on "Shower Petals" Button
-   - Desktop Soft Cursor Aura Light (60fps GPU-composited)
-   Zero modifications to script.js, v2.js, or v3.js
+   A GARDEN MADE OF YOU — V4 VISUAL UPGRADE (v4.js — Optimized 60fps)
+   - Adaptive DPR cap (1.25 mobile / 1.5 desktop)
+   - True Auto-Idle Canvas Loop (sleeps at 0% CPU when no active FX)
+   - Timer-based ambient edge petals & rare shooting stars
+   - Zero forced layout reflows, zero :has() recalculation
    ========================================================================== */
 
 (function () {
@@ -22,37 +19,31 @@
     midnight: {
       petals: ["#ffd8e7", "#f49abf", "#e2bef8", "#ffeef4", "#d2aef7"],
       sparks: ["#fff5ee", "#f49abf", "#d8beff", "#ffe2a8"],
-      ripple: "rgba(244, 154, 191, 0.58)",
+      ripple: "rgba(244, 154, 191, 0.56)",
       star: "#fff4ec"
     },
     rain: {
       petals: ["#d6ecff", "#a9d3f8", "#c8ccff", "#f0f7ff", "#98c4ee"],
       sparks: ["#f2f9ff", "#9fd0f7", "#c4c6ff", "#dff1ff"],
-      ripple: "rgba(159, 208, 247, 0.65)",
+      ripple: "rgba(159, 208, 247, 0.62)",
       star: "#e8f5ff"
     },
     golden: {
       petals: ["#ffe6b8", "#ffd08d", "#f7a29b", "#fff5de", "#f9b998"],
       sparks: ["#fff8e6", "#ffd08d", "#f7a29b", "#ffe9b0"],
-      ripple: "rgba(255, 208, 141, 0.62)",
+      ripple: "rgba(255, 208, 141, 0.6)",
       star: "#fff2cf"
     }
   };
 
   let currentMood = document.body.dataset.v2Mood || "midnight";
   let currentScene = 1;
+  let sweepTimerId = null;
 
-  function palette() {
-    return PALETTES[currentMood] || PALETTES.midnight;
-  }
-
-  function pick(arr) {
-    return arr[(Math.random() * arr.length) | 0];
-  }
-
-  function rand(min, max) {
-    return min + Math.random() * (max - min);
-  }
+  const isLowEndView = () => window.innerWidth <= 640 || !isFinePointer;
+  const palette = () => PALETTES[currentMood] || PALETTES.midnight;
+  const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+  const rand = (min, max) => min + Math.random() * (max - min);
 
   function getActiveSceneNum() {
     const active = document.querySelector(".scene.is-active");
@@ -61,9 +52,6 @@
     return n >= 1 && n <= TOTAL_SCENES ? n : 1;
   }
 
-  /* ------------------------------------------------------------------------
-     1. Build Non-Blocking Visual Overlays
-     ------------------------------------------------------------------------ */
   function createEl(tag, className, html) {
     const el = document.createElement(tag);
     el.className = className;
@@ -111,9 +99,6 @@
     return true;
   }
 
-  /* ------------------------------------------------------------------------
-     2. Desktop Soft Cursor Aura (Smooth GPU Lerp)
-     ------------------------------------------------------------------------ */
   function initCursorAura() {
     if (!auraEl) return;
     let targetX = window.innerWidth * 0.5;
@@ -124,11 +109,11 @@
     let rafId = null;
 
     function tick() {
-      curX += (targetX - curX) * 0.11;
-      curY += (targetY - curY) * 0.11;
+      curX += (targetX - curX) * 0.12;
+      curY += (targetY - curY) * 0.12;
       auraEl.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
 
-      if (Math.abs(targetX - curX) > 0.4 || Math.abs(targetY - curY) > 0.4) {
+      if (Math.abs(targetX - curX) > 0.5 || Math.abs(targetY - curY) > 0.5) {
         rafId = window.requestAnimationFrame(tick);
       } else {
         rafId = null;
@@ -157,7 +142,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. 60fps Canvas Particle Engine
+     Auto-Idle 60fps Canvas Engine
      ------------------------------------------------------------------------ */
   const FX = (() => {
     let w = 0;
@@ -165,8 +150,9 @@
     let dpr = 1;
     let rafId = null;
     let lastTs = 0;
-    let ambientTimer = 0;
-    let starTimer = rand(4.5, 8.5);
+    let resizeTimerId = null;
+    let edgeTimerId = null;
+    let starTimerId = null;
 
     const ripples = [];
     const sparks = [];
@@ -174,14 +160,61 @@
     const edgePetals = [];
     const stars = [];
 
-    function resize() {
+    function resize(force) {
       if (!canvas || !ctx) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      if (!force && nextW === w && nextH === h) return;
+
+      dpr = Math.min(window.devicePixelRatio || 1, isLowEndView() ? 1.25 : 1.5);
+      w = nextW;
+      h = nextH;
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function clearTimers() {
+      if (edgeTimerId) {
+        window.clearTimeout(edgeTimerId);
+        edgeTimerId = null;
+      }
+      if (starTimerId) {
+        window.clearTimeout(starTimerId);
+        starTimerId = null;
+      }
+    }
+
+    function scheduleEdgePetal() {
+      if (edgeTimerId || prefersReducedMotion || document.hidden) return;
+      if (currentScene !== 2 && currentScene !== 3 && currentScene !== 6) return;
+
+      edgeTimerId = window.setTimeout(() => {
+        edgeTimerId = null;
+        if (!document.hidden && (currentScene === 2 || currentScene === 3 || currentScene === 6)) {
+          spawnEdgePetal();
+          scheduleEdgePetal();
+        }
+      }, rand(isLowEndView() ? 2400 : 1700, isLowEndView() ? 4000 : 3000));
+    }
+
+    function scheduleShootingStar() {
+      if (starTimerId || prefersReducedMotion || document.hidden) return;
+      if (currentScene === 4 || currentMood === "rain") return;
+
+      starTimerId = window.setTimeout(() => {
+        starTimerId = null;
+        if (!document.hidden && currentScene !== 4 && currentMood !== "rain") {
+          spawnShootingStar();
+          scheduleShootingStar();
+        }
+      }, rand(8000, 14000));
+    }
+
+    function syncAmbientTimers() {
+      clearTimers();
+      scheduleEdgePetal();
+      scheduleShootingStar();
     }
 
     function drawPetal(x, y, rx, ry, rot, color, alpha) {
@@ -198,51 +231,59 @@
       ctx.restore();
     }
 
+    function start() {
+      if (prefersReducedMotion || !ctx || rafId || document.hidden) return;
+      lastTs = 0;
+      rafId = window.requestAnimationFrame(step);
+    }
+
     function spawnTapBurst(x, y, count, goldBoost) {
       if (prefersReducedMotion || !ctx) return;
       const pal = palette();
       const isRain = currentMood === "rain";
+      const low = isLowEndView();
+      const maxSparks = low ? 44 : 80;
 
-      if (ripples.length < 14) {
+      if (ripples.length < (low ? 7 : 12)) {
         ripples.push({
           x,
           y,
           r: 4,
-          maxR: goldBoost ? 78 : isRain ? 58 : 48,
-          alpha: 0.78,
+          maxR: goldBoost ? 74 : isRain ? 56 : 46,
+          alpha: 0.74,
           speed: goldBoost ? 118 : 96,
-          lw: goldBoost ? 1.8 : 1.3,
+          lw: goldBoost ? 1.7 : 1.25,
           color: goldBoost ? "#ffe2b0" : pal.ripple
         });
-        if (isRain || goldBoost) {
+        if (!low && (isRain || goldBoost)) {
           ripples.push({
             x,
             y,
             r: 2,
-            maxR: goldBoost ? 112 : 84,
-            alpha: 0.42,
-            speed: goldBoost ? 86 : 68,
+            maxR: goldBoost ? 104 : 80,
+            alpha: 0.38,
+            speed: goldBoost ? 84 : 68,
             lw: 1,
             color: goldBoost ? "#f9c5d8" : pal.ripple
           });
         }
       }
 
-      const n = Math.min(count, 26);
-      for (let i = 0; i < n && sparks.length < 95; i++) {
-        const ang = (Math.PI * 2 * i) / n + rand(-0.28, 0.28);
-        const spd = rand(38, goldBoost ? 175 : 112);
+      const n = Math.min(count, low ? 14 : 22);
+      for (let i = 0; i < n && sparks.length < maxSparks; i++) {
+        const ang = (Math.PI * 2 * i) / n + rand(-0.26, 0.26);
+        const spd = rand(38, goldBoost ? 165 : 108);
         const isPetal = !isRain && i % 3 === 0;
         sparks.push({
           x,
           y,
           vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - rand(14, 42),
+          vy: Math.sin(ang) * spd - rand(14, 38),
           life: 0,
-          maxLife: rand(0.58, goldBoost ? 1.45 : 1.05),
-          size: isPetal ? rand(3.8, 6.4) : rand(1.4, 2.8),
+          maxLife: rand(0.55, goldBoost ? 1.35 : 0.98),
+          size: isPetal ? rand(3.6, 6.2) : rand(1.4, 2.6),
           rot: rand(0, Math.PI * 2),
-          vr: rand(-3.5, 3.5),
+          vr: rand(-3.2, 3.2),
           isPetal,
           color: goldBoost ? pick(["#fff4d8", "#ffd498", "#f7a8c8"]) : pick(isPetal ? pal.petals : pal.sparks)
         });
@@ -254,18 +295,22 @@
     function spawnSceneSweepBurst() {
       if (prefersReducedMotion || !ctx) return;
       const pal = palette();
-      for (let i = 0; i < 16 && sparks.length < 95; i++) {
+      const low = isLowEndView();
+      const n = low ? 10 : 16;
+      const maxSparks = low ? 44 : 80;
+
+      for (let i = 0; i < n && sparks.length < maxSparks; i++) {
         const isPetal = i % 2 === 0;
         sparks.push({
           x: rand(w * 0.16, w * 0.84),
-          y: rand(h * 0.55, h * 0.96),
-          vx: rand(-26, 26),
-          vy: rand(-95, -38),
+          y: rand(h * 0.56, h * 0.94),
+          vx: rand(-24, 24),
+          vy: rand(-90, -38),
           life: 0,
-          maxLife: rand(1.2, 2.1),
-          size: isPetal ? rand(4, 7) : rand(1.5, 3),
+          maxLife: rand(1.1, 1.9),
+          size: isPetal ? rand(4, 6.6) : rand(1.5, 2.8),
           rot: rand(0, Math.PI * 2),
-          vr: rand(-2.4, 2.4),
+          vr: rand(-2.2, 2.2),
           isPetal,
           color: pick(isPetal ? pal.petals : pal.sparks)
         });
@@ -276,20 +321,23 @@
     function spawnShowerPetals() {
       if (prefersReducedMotion || !ctx) return;
       const pal = palette();
-      const total = Math.min(72, Math.max(42, Math.floor(w / 18)));
-      for (let i = 0; i < total && petals.length < 130; i++) {
+      const low = isLowEndView();
+      const total = low ? 34 : Math.min(58, Math.max(40, Math.floor(w / 22)));
+      const maxPetals = low ? 68 : 110;
+
+      for (let i = 0; i < total && petals.length < maxPetals; i++) {
         petals.push({
           x: rand(-20, w + 20),
-          y: rand(-h * 0.45, -12),
-          vx: rand(-28, 34),
-          vy: rand(56, 138),
+          y: rand(-h * 0.42, -12),
+          vx: rand(-26, 32),
+          vy: rand(56, 134),
           swayPhase: rand(0, Math.PI * 2),
-          swayAmp: rand(16, 46),
-          rx: rand(3.6, 6.8),
-          ry: rand(6.2, 11.4),
+          swayAmp: rand(14, 40),
+          rx: rand(3.5, 6.5),
+          ry: rand(6, 10.8),
           rot: rand(0, Math.PI * 2),
-          vr: rand(-2.2, 2.2),
-          alpha: rand(0.55, 0.94),
+          vr: rand(-2.1, 2.1),
+          alpha: rand(0.55, 0.92),
           color: pick(pal.petals)
         });
       }
@@ -297,42 +345,46 @@
     }
 
     function spawnEdgePetal() {
-      if (edgePetals.length >= 9 || prefersReducedMotion) return;
+      const cap = isLowEndView() ? 4 : 6;
+      if (edgePetals.length >= cap || prefersReducedMotion) return;
+      if (document.body.classList.contains("v4-modal-open")) return;
       const pal = palette();
       const leftSide = Math.random() < 0.5;
       edgePetals.push({
-        x: leftSide ? rand(8, w * 0.18) : rand(w * 0.82, w - 8),
-        y: -26,
-        vx: leftSide ? rand(6, 20) : rand(-20, -6),
-        vy: rand(18, 36),
+        x: leftSide ? rand(8, w * 0.16) : rand(w * 0.84, w - 8),
+        y: -24,
+        vx: leftSide ? rand(6, 18) : rand(-18, -6),
+        vy: rand(20, 38),
         swayPhase: rand(0, Math.PI * 2),
-        swayAmp: rand(10, 22),
-        rx: rand(6.5, 11),
-        ry: rand(11, 18),
+        swayAmp: rand(8, 18),
+        rx: rand(6, 10),
+        ry: rand(10, 16),
         rot: rand(0, Math.PI * 2),
-        vr: rand(-0.65, 0.65),
-        alpha: rand(0.11, 0.24),
+        vr: rand(-0.6, 0.6),
+        alpha: rand(0.11, 0.22),
         color: pick(pal.petals)
       });
+      start();
     }
 
     function spawnShootingStar() {
-      if (stars.length >= 2 || prefersReducedMotion) return;
+      if (stars.length >= (isLowEndView() ? 1 : 2) || prefersReducedMotion) return;
       if (currentScene === 4 || currentMood === "rain") return;
-      const startX = rand(w * 0.18, w * 0.92);
-      const startY = rand(h * 0.04, h * 0.34);
-      const speed = rand(360, 560);
-      const ang = rand(2.38, 2.66); // down-left cinematic angle
+      const startX = rand(w * 0.2, w * 0.92);
+      const startY = rand(h * 0.04, h * 0.32);
+      const speed = rand(360, 520);
+      const ang = rand(2.38, 2.66);
       stars.push({
         x: startX,
         y: startY,
         vx: Math.cos(ang) * speed,
         vy: Math.sin(ang) * speed,
-        len: rand(78, 138),
+        len: rand(72, 124),
         life: 0,
-        maxLife: rand(0.62, 1.05),
+        maxLife: rand(0.58, 0.96),
         color: palette().star
       });
+      start();
     }
 
     function step(ts) {
@@ -347,35 +399,17 @@
 
       ctx.clearRect(0, 0, w, h);
 
-      // Ambient Edge Petals (Scenes 02, 03, 06)
-      if (currentScene === 2 || currentScene === 3 || currentScene === 6) {
-        ambientTimer -= dt;
-        if (ambientTimer <= 0) {
-          spawnEdgePetal();
-          ambientTimer = rand(1.4, 2.8);
-        }
-      }
-
-      // Rare Shooting Stars (Scenes 01, 02, 05, 06)
-      starTimer -= dt;
-      if (starTimer <= 0) {
-        spawnShootingStar();
-        starTimer = rand(7.5, 13.5);
-      }
-
-      // 1. Edge bokeh petals (behind sparks)
       for (let i = edgePetals.length - 1; i >= 0; i--) {
         const p = edgePetals[i];
         p.swayPhase += dt * 1.1;
         p.x += (p.vx + Math.sin(p.swayPhase) * p.swayAmp) * dt;
         p.y += p.vy * dt;
         p.rot += p.vr * dt;
-        const fadeOut = p.y > h - 110 ? Math.max(0, (h - p.y) / 110) : 1;
+        const fadeOut = p.y > h - 100 ? Math.max(0, (h - p.y) / 100) : 1;
         drawPetal(p.x, p.y, p.rx, p.ry, p.rot, p.color, p.alpha * fadeOut);
         if (p.y > h + 30) edgePetals.splice(i, 1);
       }
 
-      // 2. Shooting stars
       for (let i = stars.length - 1; i >= 0; i--) {
         const s = stars[i];
         s.life += dt;
@@ -394,7 +428,7 @@
         ctx.save();
         ctx.globalAlpha = alpha * 0.85;
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.7;
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
@@ -403,23 +437,21 @@
 
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.arc(s.x, s.y, 1.9, 0, Math.PI * 2);
+        ctx.arc(s.x, s.y, 1.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        if (s.life >= s.maxLife || s.x < -160 || s.y > h + 160) {
+        if (s.life >= s.maxLife || s.x < -150 || s.y > h + 150) {
           stars.splice(i, 1);
         }
       }
 
-      // 3. Silk Ripples
       for (let i = ripples.length - 1; i >= 0; i--) {
         const r = ripples[i];
         r.r += r.speed * dt;
         const frac = r.r / r.maxR;
-        const alpha = r.alpha * Math.max(0, 1 - frac);
         ctx.save();
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = r.alpha * Math.max(0, 1 - frac);
         ctx.strokeStyle = r.color;
         ctx.lineWidth = r.lw;
         ctx.beginPath();
@@ -429,7 +461,6 @@
         if (r.r >= r.maxR) ripples.splice(i, 1);
       }
 
-      // 4. Tap & Sweep Sparks / Mini Petals
       for (let i = sparks.length - 1; i >= 0; i--) {
         const sp = sparks[i];
         sp.life += dt;
@@ -456,7 +487,6 @@
         if (sp.life >= sp.maxLife) sparks.splice(i, 1);
       }
 
-      // 5. Full Shower Petals (Scene 06)
       for (let i = petals.length - 1; i >= 0; i--) {
         const p = petals[i];
         p.swayPhase += dt * 2.1;
@@ -468,30 +498,65 @@
         if (p.y > h + 32) petals.splice(i, 1);
       }
 
-      rafId = window.requestAnimationFrame(step);
-    }
+      const hasWork =
+        ripples.length > 0 ||
+        sparks.length > 0 ||
+        petals.length > 0 ||
+        edgePetals.length > 0 ||
+        stars.length > 0;
 
-    function start() {
-      if (prefersReducedMotion || !ctx || rafId) return;
-      lastTs = 0;
+      if (!hasWork) {
+        rafId = null;
+        return;
+      }
+
       rafId = window.requestAnimationFrame(step);
     }
 
     function init() {
-      resize();
-      window.addEventListener("resize", resize, { passive: true });
+      resize(true);
+      window.addEventListener(
+        "resize",
+        () => {
+          if (resizeTimerId) window.clearTimeout(resizeTimerId);
+          resizeTimerId = window.setTimeout(() => resize(false), 140);
+        },
+        { passive: true }
+      );
+
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && !prefersReducedMotion) start();
+        if (document.hidden) {
+          clearTimers();
+          if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        } else {
+          syncAmbientTimers();
+          if (
+            ripples.length ||
+            sparks.length ||
+            petals.length ||
+            edgePetals.length ||
+            stars.length
+          ) {
+            start();
+          }
+        }
       });
-      if (!prefersReducedMotion) start();
+
+      syncAmbientTimers();
     }
 
-    return { init, spawnTapBurst, spawnSceneSweepBurst, spawnShowerPetals };
+    return {
+      init,
+      syncAmbientTimers,
+      spawnTapBurst,
+      spawnSceneSweepBurst,
+      spawnShowerPetals
+    };
   })();
 
-  /* ------------------------------------------------------------------------
-     4. Scene Progress Rail + Luminous Sweep Trigger
-     ------------------------------------------------------------------------ */
   function updateProgress(sceneNum) {
     if (!progressFill) return;
     const pct = (Math.max(1, Math.min(TOTAL_SCENES, sceneNum)) / TOTAL_SCENES) * 100;
@@ -500,12 +565,26 @@
 
   function playSweep() {
     if (!sweepEl || prefersReducedMotion) return;
+    if (sweepTimerId) {
+      window.clearTimeout(sweepTimerId);
+      sweepTimerId = null;
+    }
     sweepEl.classList.remove("is-playing");
-    void sweepEl.offsetWidth; // restart keyframe cleanly
-    sweepEl.classList.add("is-playing");
-    window.setTimeout(() => {
-      if (sweepEl) sweepEl.classList.remove("is-playing");
-    }, 960);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (!sweepEl) return;
+        sweepEl.classList.add("is-playing");
+        sweepTimerId = window.setTimeout(() => {
+          if (sweepEl) sweepEl.classList.remove("is-playing");
+          sweepTimerId = null;
+        }, 920);
+      });
+    });
+  }
+
+  function syncModalState() {
+    const open = !!document.querySelector(".memory-modal.is-open");
+    document.body.classList.toggle("v4-modal-open", open);
   }
 
   function initObservers() {
@@ -519,8 +598,10 @@
         if (next === currentScene) return;
         currentScene = next;
         updateProgress(currentScene);
+        syncModalState();
         playSweep();
         FX.spawnSceneSweepBurst();
+        FX.syncAmbientTimers();
       });
 
       scenes.forEach((s) => {
@@ -530,49 +611,54 @@
 
     const moodObs = new MutationObserver(() => {
       currentMood = document.body.dataset.v2Mood || "midnight";
+      FX.syncAmbientTimers();
     });
     moodObs.observe(document.body, { attributes: true, attributeFilter: ["data-v2-mood"] });
   }
 
-  /* ------------------------------------------------------------------------
-     5. Passive Interactive Burst Hooks (Never blocks clicks)
-     ------------------------------------------------------------------------ */
   function initTapHooks() {
-    if (prefersReducedMotion) return;
+    if (!prefersReducedMotion) {
+      document.addEventListener(
+        "pointerdown",
+        (e) => {
+          const target = e.target;
+          if (target && target.closest("input, textarea, select")) return;
+          const isWax = target && target.closest("#wax-seal-btn");
+          const isHeroBtn = target && target.closest("#btn-enter, .btn-primary, .finale-wish-btn");
+          if (isWax) {
+            FX.spawnTapBurst(e.clientX, e.clientY, 20, true);
+          } else if (isHeroBtn) {
+            FX.spawnTapBurst(e.clientX, e.clientY, 12, true);
+          } else {
+            FX.spawnTapBurst(e.clientX, e.clientY, 5, false);
+          }
+        },
+        { passive: true }
+      );
+    }
 
     document.addEventListener(
-      "pointerdown",
+      "click",
+      () => {
+        if (currentScene === 5) window.setTimeout(syncModalState, 60);
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      "keydown",
       (e) => {
-        const target = e.target;
-        if (target && target.closest("input, textarea, select")) return;
-        const isWax = target && target.closest("#wax-seal-btn");
-        const isHeroBtn = target && target.closest("#btn-enter, .btn-primary, .finale-wish-btn");
-        if (isWax) {
-          FX.spawnTapBurst(e.clientX, e.clientY, 22, true);
-        } else if (isHeroBtn) {
-          FX.spawnTapBurst(e.clientX, e.clientY, 14, true);
-        } else {
-          FX.spawnTapBurst(e.clientX, e.clientY, 6, false);
-        }
+        if (e.key === "Escape" && currentScene === 5) window.setTimeout(syncModalState, 60);
       },
       { passive: true }
     );
 
     const bloomBtn = document.getElementById("btn-finale-bloom");
     if (bloomBtn) {
-      bloomBtn.addEventListener(
-        "click",
-        () => {
-          FX.spawnShowerPetals();
-        },
-        { passive: true }
-      );
+      bloomBtn.addEventListener("click", () => FX.spawnShowerPetals(), { passive: true });
     }
   }
 
-  /* ------------------------------------------------------------------------
-     6. Boot
-     ------------------------------------------------------------------------ */
   function boot() {
     if (!buildLayers()) return;
     initObservers();

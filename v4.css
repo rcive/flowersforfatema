@@ -1,182 +1,172 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — V4 VISUAL "NEXT-LEVEL" UPGRADE (v4.css)
-   Film Grain · Volumetric God-Rays · Golden Lens Flare · Top Progress Rail
-   Scene Transition Sweep · Cursor Aura · Glassmorphism 2.0 Polish
-   Zero conflicts with style.css / v2.css / v3.css
+   A GARDEN MADE OF YOU — V4 VISUAL UPGRADE (v4.css — Optimized 60fps)
+   Soft Volumetric Gradients · Static Grain · Pure GPU Transform/Opacity
+   Zero mix-blend-mode · Zero large blur filters · Zero paint animations
    ========================================================================== */
 
 :root {
   --v4-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --v4-beam-1: rgba(244, 154, 191, 0.14);
-  --v4-beam-2: rgba(201, 167, 245, 0.11);
+  --v4-beam-1: rgba(244, 154, 191, 0.13);
+  --v4-beam-2: rgba(201, 167, 245, 0.1);
   --v4-rail-a: #ffe6f0;
   --v4-rail-b: #f49abf;
   --v4-rail-c: #c9a7f5;
-  --v4-aura-color: rgba(248, 178, 210, 0.14);
+  --v4-aura-color: rgba(248, 178, 210, 0.12);
 }
 
 body[data-v2-mood="rain"] {
-  --v4-beam-1: rgba(152, 206, 250, 0.13);
-  --v4-beam-2: rgba(178, 184, 255, 0.1);
+  --v4-beam-1: rgba(152, 206, 250, 0.12);
+  --v4-beam-2: rgba(178, 184, 255, 0.09);
   --v4-rail-a: #e2f2ff;
   --v4-rail-b: #9fd0f7;
   --v4-rail-c: #b9b8ff;
-  --v4-aura-color: rgba(152, 206, 250, 0.13);
+  --v4-aura-color: rgba(152, 206, 250, 0.11);
 }
 
 body[data-v2-mood="golden"] {
-  --v4-beam-1: rgba(255, 214, 146, 0.2);
-  --v4-beam-2: rgba(248, 154, 134, 0.13);
+  --v4-beam-1: rgba(255, 214, 146, 0.18);
+  --v4-beam-2: rgba(248, 154, 134, 0.11);
   --v4-rail-a: #fff4d8;
   --v4-rail-b: #ffd08d;
   --v4-rail-c: #f7a29b;
-  --v4-aura-color: rgba(255, 210, 148, 0.17);
+  --v4-aura-color: rgba(255, 210, 148, 0.14);
 }
 
 /* --------------------------------------------------------------------------
-   1. Volumetric Light Rays (God-Rays)
+   1. Volumetric Light Rays (Baked radial falloff — ZERO filter: blur cost)
    -------------------------------------------------------------------------- */
 
 .v4-godrays {
   position: fixed;
-  inset: -12%;
+  inset: -10%;
   z-index: 4;
   pointer-events: none;
   overflow: hidden;
-  mix-blend-mode: screen;
-  opacity: 0.72;
+  opacity: 0.82;
   transition: opacity 0.8s var(--v4-ease);
 }
 
 .v4-ray {
   position: absolute;
-  top: -28%;
-  height: 155%;
+  top: -22%;
+  height: 145%;
   transform-origin: top center;
-  border-radius: 50%;
-  filter: blur(36px);
   will-change: transform, opacity;
+  contain: layout style;
 }
 
 .v4-ray--1 {
-  left: 8%;
-  width: 28vw;
-  min-width: 190px;
-  background: linear-gradient(180deg, var(--v4-beam-1) 0%, transparent 72%);
-  transform: rotate(-18deg);
-  animation: v4RayDrift1 16s ease-in-out infinite alternate;
+  left: 2%;
+  width: 38vw;
+  min-width: 220px;
+  background: radial-gradient(ellipse 50% 82% at 50% 0%, var(--v4-beam-1) 0%, transparent 72%);
+  transform: rotate(-16deg);
+  animation: v4RayDrift1 18s ease-in-out infinite alternate;
 }
 
 .v4-ray--2 {
-  left: 44%;
-  width: 34vw;
-  min-width: 230px;
-  background: linear-gradient(180deg, var(--v4-beam-2) 0%, transparent 68%);
-  transform: rotate(12deg);
-  animation: v4RayDrift2 21s ease-in-out infinite alternate;
+  left: 36%;
+  width: 44vw;
+  min-width: 260px;
+  background: radial-gradient(ellipse 50% 78% at 50% 0%, var(--v4-beam-2) 0%, transparent 70%);
+  transform: rotate(10deg);
+  animation: v4RayDrift2 22s ease-in-out infinite alternate;
 }
 
 .v4-ray--3 {
-  right: 4%;
-  width: 24vw;
-  min-width: 170px;
-  background: linear-gradient(180deg, var(--v4-beam-1) 0%, transparent 62%);
-  transform: rotate(24deg);
-  animation: v4RayDrift3 19s ease-in-out infinite alternate;
+  right: -2%;
+  width: 34vw;
+  min-width: 200px;
+  background: radial-gradient(ellipse 50% 76% at 50% 0%, var(--v4-beam-1) 0%, transparent 68%);
+  transform: rotate(22deg);
+  animation: v4RayDrift3 20s ease-in-out infinite alternate;
 }
 
 @keyframes v4RayDrift1 {
-  0% { transform: rotate(-20deg) translate3d(-2%, 0, 0); opacity: 0.55; }
-  100% { transform: rotate(-12deg) translate3d(5%, 2%, 0); opacity: 0.95; }
+  0% { transform: rotate(-18deg) translate3d(-2%, 0, 0); opacity: 0.6; }
+  100% { transform: rotate(-11deg) translate3d(4%, 1%, 0); opacity: 0.95; }
 }
 
 @keyframes v4RayDrift2 {
-  0% { transform: rotate(8deg) translate3d(3%, 0, 0); opacity: 0.45; }
-  100% { transform: rotate(17deg) translate3d(-4%, 3%, 0); opacity: 0.85; }
+  0% { transform: rotate(7deg) translate3d(2%, 0, 0); opacity: 0.52; }
+  100% { transform: rotate(15deg) translate3d(-3%, 1%, 0); opacity: 0.88; }
 }
 
 @keyframes v4RayDrift3 {
-  0% { transform: rotate(26deg) translate3d(0, 0, 0); opacity: 0.4; }
-  100% { transform: rotate(18deg) translate3d(-6%, 2%, 0); opacity: 0.82; }
+  0% { transform: rotate(24deg) translate3d(0, 0, 0); opacity: 0.45; }
+  100% { transform: rotate(17deg) translate3d(-4%, 1%, 0); opacity: 0.82; }
 }
 
 /* --------------------------------------------------------------------------
-   2. Golden-Hour Warm Lens Flare (Visible only in Golden mood)
+   2. Golden-Hour Warm Lens Flare (Alpha gradient — no blend mode readback)
    -------------------------------------------------------------------------- */
 
 .v4-lens-flare {
   position: fixed;
-  top: -120px;
-  right: -90px;
-  width: min(56vw, 520px);
-  height: min(56vw, 520px);
+  top: -110px;
+  right: -80px;
+  width: min(52vw, 480px);
+  height: min(52vw, 480px);
   z-index: 4;
   border-radius: 50%;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 60% 42%, rgba(255, 244, 212, 0.34) 0%, rgba(255, 206, 134, 0.16) 28%, rgba(244, 146, 128, 0.06) 54%, transparent 74%);
-  mix-blend-mode: screen;
+  background: radial-gradient(
+    circle at 60% 42%,
+    rgba(255, 244, 212, 0.28) 0%,
+    rgba(255, 206, 134, 0.13) 30%,
+    rgba(244, 146, 128, 0.05) 56%,
+    transparent 74%
+  );
   opacity: 0;
-  transform: scale(0.92);
-  transition: opacity 1.1s var(--v4-ease), transform 1.4s var(--v4-ease);
+  transform: scale(0.94);
+  transition: opacity 0.9s var(--v4-ease), transform 1.2s var(--v4-ease);
+  will-change: transform, opacity;
 }
 
 body[data-v2-mood="golden"] .v4-lens-flare {
   opacity: 1;
   transform: scale(1);
-  animation: v4FlareBreath 9s ease-in-out infinite alternate;
+  animation: v4FlareBreath 10s ease-in-out infinite alternate;
 }
 
 @keyframes v4FlareBreath {
-  0% { transform: scale(0.96) translate3d(0, 0, 0); opacity: 0.82; }
-  100% { transform: scale(1.06) translate3d(-14px, 10px, 0); opacity: 1; }
+  0% { transform: scale(0.97) translate3d(0, 0, 0); opacity: 0.82; }
+  100% { transform: scale(1.04) translate3d(-10px, 8px, 0); opacity: 1; }
 }
 
 /* --------------------------------------------------------------------------
-   3. Subtle Cinema Film Grain (Removes dark gradient banding on AMOLED)
+   3. Static Film Grain (Stops AMOLED gradient banding with 0 animation cost)
    -------------------------------------------------------------------------- */
 
 .v4-grain {
   position: fixed;
-  inset: -40px;
+  inset: 0;
   z-index: 42;
   pointer-events: none;
-  opacity: 0.036;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-  will-change: transform;
-  animation: v4GrainShift 0.9s steps(4) infinite;
-}
-
-@keyframes v4GrainShift {
-  0% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-12px, 8px, 0); }
-  50% { transform: translate3d(10px, -10px, 0); }
-  75% { transform: translate3d(-6px, -12px, 0); }
-  100% { transform: translate3d(0, 0, 0); }
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='1' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
 }
 
 /* --------------------------------------------------------------------------
-   4. Desktop Soft Cursor Aura Light
+   4. Desktop Soft Cursor Aura Light (GPU transform only)
    -------------------------------------------------------------------------- */
 
 .v4-aura {
   position: fixed;
   top: 0;
   left: 0;
-  width: 340px;
-  height: 340px;
-  margin-left: -170px;
-  margin-top: -170px;
+  width: 280px;
+  height: 280px;
+  margin-left: -140px;
+  margin-top: -140px;
   border-radius: 50%;
   z-index: 41;
   pointer-events: none;
-  mix-blend-mode: screen;
   background: radial-gradient(circle, var(--v4-aura-color) 0%, transparent 66%);
   opacity: 0;
   transform: translate3d(-999px, -999px, 0);
-  transition: opacity 0.45s ease;
+  transition: opacity 0.4s ease;
   will-change: transform, opacity;
 }
 
@@ -191,7 +181,7 @@ body[data-v2-mood="golden"] .v4-lens-flare {
 }
 
 /* --------------------------------------------------------------------------
-   5. Dedicated FX Canvas (Ripples, Tap Petals, Shooting Stars, Shower Petals)
+   5. Dedicated FX Canvas (Sleeps automatically when idle)
    -------------------------------------------------------------------------- */
 
 .v4-fx-canvas {
@@ -201,7 +191,7 @@ body[data-v2-mood="golden"] .v4-lens-flare {
   height: 100%;
   z-index: 43;
   pointer-events: none;
-  transition: opacity 0.4s ease;
+  transition: opacity 0.35s ease;
 }
 
 /* --------------------------------------------------------------------------
@@ -219,20 +209,20 @@ body[data-v2-mood="golden"] .v4-lens-flare {
 
 .v4-sweep-beam {
   position: absolute;
-  top: -20%;
-  left: -45%;
-  width: 42%;
-  height: 140%;
+  top: -18%;
+  left: -44%;
+  width: 40%;
+  height: 136%;
   transform: skewX(-18deg) translate3d(0, 0, 0);
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 232, 242, 0.08) 38%,
-    rgba(255, 244, 236, 0.2) 50%,
-    rgba(201, 167, 245, 0.08) 64%,
+    rgba(255, 232, 242, 0.06) 38%,
+    rgba(255, 244, 236, 0.16) 50%,
+    rgba(201, 167, 245, 0.06) 64%,
     transparent 100%
   );
-  mix-blend-mode: screen;
+  will-change: transform, opacity;
 }
 
 .v4-sweep.is-playing {
@@ -240,7 +230,7 @@ body[data-v2-mood="golden"] .v4-lens-flare {
 }
 
 .v4-sweep.is-playing .v4-sweep-beam {
-  animation: v4SweepAcross 0.92s var(--v4-ease) forwards;
+  animation: v4SweepAcross 0.88s var(--v4-ease) forwards;
 }
 
 @keyframes v4SweepAcross {
@@ -250,7 +240,7 @@ body[data-v2-mood="golden"] .v4-lens-flare {
 }
 
 /* --------------------------------------------------------------------------
-   7. Ultra-Thin Chapter Progress Rail (Top Edge of Screen)
+   7. Ultra-Thin Chapter Progress Rail (Top Edge)
    -------------------------------------------------------------------------- */
 
 .v4-progress-rail {
@@ -269,8 +259,8 @@ body[data-v2-mood="golden"] .v4-lens-flare {
   height: 100%;
   width: 16.666%;
   background: linear-gradient(90deg, var(--v4-rail-c) 0%, var(--v4-rail-b) 58%, var(--v4-rail-a) 100%);
-  box-shadow: 0 0 12px var(--v4-rail-b), 0 0 4px var(--v4-rail-a);
-  transition: width 0.78s var(--v4-ease), background 0.6s ease, box-shadow 0.6s ease;
+  box-shadow: 0 0 10px var(--v4-rail-b);
+  transition: width 0.72s var(--v4-ease), background 0.5s ease, box-shadow 0.5s ease;
   border-radius: 0 99px 99px 0;
 }
 
@@ -284,125 +274,107 @@ body[data-v2-mood="golden"] .v4-lens-flare {
   border-radius: 50%;
   transform: translateY(-50%);
   background: #fff9f5;
-  box-shadow: 0 0 10px 2px var(--v4-rail-b);
+  box-shadow: 0 0 8px 2px var(--v4-rail-b);
 }
 
 /* --------------------------------------------------------------------------
-   8. Glassmorphism 2.0 & Subtle Living Glow Polish (Zero layout shifts)
+   8. Glassmorphism 2.0 & Static/Compositor Glow Polish (No paint thrashing)
    -------------------------------------------------------------------------- */
 
-/* Luminous highlight on Fatema's name */
 #recipient-name.name-accent,
 #finale-recipient.finale-recipient {
-  animation: v4NameGlow 5.4s ease-in-out infinite alternate;
+  text-shadow:
+    0 0 22px rgba(255, 206, 226, 0.52),
+    0 0 48px rgba(244, 154, 191, 0.28);
+  animation: v4NameBreath 5.6s ease-in-out infinite alternate;
 }
 
-@keyframes v4NameGlow {
-  0% {
-    text-shadow:
-      0 0 18px rgba(244, 154, 191, 0.36),
-      0 0 42px rgba(201, 167, 245, 0.18);
-  }
-  100% {
-    text-shadow:
-      0 0 26px rgba(255, 210, 228, 0.62),
-      0 0 58px rgba(244, 154, 191, 0.34),
-      0 0 84px rgba(201, 167, 245, 0.22);
-  }
+@keyframes v4NameBreath {
+  0% { opacity: 0.9; }
+  100% { opacity: 1; }
 }
 
-/* Elevated Glass Edge on HUD & Interactive Controls */
 .audio-control,
 .progress-nav,
 .v2-mood-pill,
 .v2-player-card,
 .orbs-counter {
   box-shadow:
-    inset 0 1px 0 rgba(255, 248, 252, 0.22),
-    inset 0 -1px 0 rgba(255, 220, 236, 0.05),
-    0 14px 36px rgba(6, 2, 16, 0.44) !important;
+    inset 0 1px 0 rgba(255, 248, 252, 0.2),
+    0 12px 28px rgba(6, 2, 16, 0.42) !important;
 }
 
-/* Wish Card Ambient Glass Depth */
 .finale-wish-card {
   box-shadow:
-    inset 0 1px 0 rgba(255, 248, 252, 0.22),
-    0 22px 54px rgba(8, 2, 18, 0.52),
-    0 0 42px -12px rgba(244, 154, 191, 0.26) !important;
-  transition: border-color 0.4s ease, box-shadow 0.45s ease;
+    inset 0 1px 0 rgba(255, 248, 252, 0.2),
+    0 18px 42px rgba(8, 2, 18, 0.48),
+    0 0 32px -12px rgba(244, 154, 191, 0.24) !important;
+  transition: border-color 0.35s ease;
 }
 
 .finale-wish-card:focus-within {
-  border-color: rgba(255, 218, 234, 0.42);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 248, 252, 0.28),
-    0 24px 60px rgba(8, 2, 18, 0.56),
-    0 0 54px -6px rgba(244, 154, 191, 0.42) !important;
+  border-color: rgba(255, 218, 234, 0.44);
 }
 
-/* Warm Candlelight Halo behind unfolded Parchment Letter */
 .letter-card {
   box-shadow:
-    0 28px 72px rgba(6, 2, 14, 0.62),
-    0 0 64px -10px rgba(255, 196, 156, 0.26),
-    0 0 110px -20px rgba(244, 154, 191, 0.2) !important;
+    0 22px 54px rgba(6, 2, 14, 0.58),
+    0 0 46px -12px rgba(255, 196, 156, 0.24) !important;
 }
 
-/* Primary Buttons Extra Soft Halo */
 .btn-primary.btn-glow {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.48),
-    0 12px 32px rgba(244, 154, 191, 0.34),
-    0 0 26px rgba(201, 167, 245, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 10px 26px rgba(244, 154, 191, 0.32);
 }
 
 .btn-primary.btn-glow:hover {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 16px 38px rgba(244, 154, 191, 0.48),
-    0 0 38px rgba(201, 167, 245, 0.3);
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    0 14px 32px rgba(244, 154, 191, 0.44);
 }
 
-/* Moon Atmospheric Corona (Scene 02) */
 .garden-moon {
   box-shadow:
-    0 0 32px rgba(255, 244, 224, 0.55),
-    0 0 84px rgba(244, 188, 214, 0.28),
-    0 0 140px rgba(201, 167, 245, 0.18);
+    0 0 28px rgba(255, 244, 224, 0.48),
+    0 0 64px rgba(244, 188, 214, 0.24);
 }
 
-/* Soft Breathing Halo on Hero Orb Core & Finale Crest */
 .hero-orb-core,
 .finale-crest-glow {
   animation: v4CorePulse 6.2s ease-in-out infinite alternate;
+  will-change: opacity, transform;
 }
 
 @keyframes v4CorePulse {
-  0% { opacity: 0.78; filter: brightness(0.98); }
-  100% { opacity: 1; filter: brightness(1.16); }
+  0% { opacity: 0.78; transform: scale(0.97); }
+  100% { opacity: 1; transform: scale(1.03); }
 }
 
-/* Subtle Glow around Wax Seal Invitation */
 #wax-seal-btn:not(.is-broken):hover {
-  filter: drop-shadow(0 0 18px rgba(255, 198, 156, 0.62));
+  filter: drop-shadow(0 0 14px rgba(255, 198, 156, 0.56));
 }
 
-/* Keep Scene 05 Memory Modal crisp & distraction-free */
-body:has(.memory-modal.is-open) .v4-fx-canvas {
-  opacity: 0.24;
+/* Controlled via lightweight class in v4.js (no global :has() recalc) */
+body.v4-modal-open .v4-fx-canvas {
+  opacity: 0.22;
 }
 
-body:has(.memory-modal.is-open) .v4-aura {
+body.v4-modal-open .v4-aura {
   opacity: 0 !important;
 }
 
 @media (max-width: 640px) {
+  .v4-ray--3 {
+    display: none;
+  }
+
   .v4-grain {
-    opacity: 0.026;
+    opacity: 0.022;
   }
 
   .v4-godrays {
-    opacity: 0.58;
+    opacity: 0.68;
   }
 }
 
