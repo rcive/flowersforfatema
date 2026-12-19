@@ -1,5 +1,6 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — V2 UPGRADE (v2.css) — OPTIMIZED
+   A GARDEN MADE OF YOU — V2 UPGRADE STEP 1 (v2.css) — FINAL
+   Sky Moods · Rain/Golden Overlays · Spinning Vinyl Player · Chapter Toast
    ========================================================================== */
 
 :root {
@@ -25,7 +26,10 @@ body[data-v2-mood="golden"] {
   --v2-glow: rgba(255, 196, 128, 0.46);
 }
 
-/* Mood Lighting Overlay (No mix-blend-mode readback, no permanent will-change) */
+/* --------------------------------------------------------------------------
+   Mood Lighting Overlay (Non-blocking subtle light washes)
+   -------------------------------------------------------------------------- */
+
 .v2-mood-layer {
   position: fixed;
   inset: 0;
@@ -36,35 +40,41 @@ body[data-v2-mood="golden"] {
 
 .v2-mood-wash {
   position: absolute;
-  inset: 0;
+  inset: -6%;
   opacity: 0;
-  transition: opacity 0.8s var(--v2-ease);
+  transition: opacity 0.9s var(--v2-ease);
+  will-change: opacity;
 }
 
 .v2-mood-wash--midnight {
   background:
-    radial-gradient(ellipse 64% 40% at 50% -4%, rgba(244, 154, 191, 0.14) 0%, transparent 72%),
-    radial-gradient(ellipse 46% 36% at 86% 24%, rgba(196, 158, 245, 0.12) 0%, transparent 74%);
+    radial-gradient(ellipse 64% 40% at 50% -4%, rgba(244, 154, 191, 0.16) 0%, transparent 72%),
+    radial-gradient(ellipse 46% 36% at 86% 24%, rgba(196, 158, 245, 0.14) 0%, transparent 74%);
+  mix-blend-mode: screen;
 }
 
 .v2-mood-wash--rain {
   background:
     linear-gradient(180deg, rgba(16, 30, 56, 0.46) 0%, rgba(28, 44, 72, 0.24) 55%, rgba(14, 22, 42, 0.36) 100%),
-    radial-gradient(ellipse 70% 45% at 22% 10%, rgba(148, 198, 248, 0.15) 0%, transparent 72%);
+    radial-gradient(ellipse 70% 45% at 22% 10%, rgba(148, 198, 248, 0.16) 0%, transparent 72%);
 }
 
 .v2-mood-wash--golden {
   background:
-    radial-gradient(ellipse 74% 58% at 88% 8%, rgba(255, 206, 134, 0.24) 0%, rgba(247, 150, 128, 0.12) 48%, transparent 78%),
-    radial-gradient(ellipse 56% 40% at 14% 88%, rgba(245, 168, 146, 0.14) 0%, transparent 74%),
-    linear-gradient(135deg, rgba(255, 196, 142, 0.07) 0%, rgba(120, 48, 66, 0.12) 100%);
+    radial-gradient(ellipse 74% 58% at 88% 8%, rgba(255, 206, 134, 0.28) 0%, rgba(247, 150, 128, 0.14) 48%, transparent 78%),
+    radial-gradient(ellipse 56% 40% at 14% 88%, rgba(245, 168, 146, 0.16) 0%, transparent 74%),
+    linear-gradient(135deg, rgba(255, 196, 142, 0.08) 0%, rgba(120, 48, 66, 0.14) 100%);
+  mix-blend-mode: screen;
 }
 
 body[data-v2-mood="midnight"] .v2-mood-wash--midnight { opacity: 1; }
 body[data-v2-mood="rain"] .v2-mood-wash--rain { opacity: 1; }
 body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 
-/* FX Canvas */
+/* --------------------------------------------------------------------------
+   FX Canvas (Fairy-Dust Trail, Rain Streaks, Golden Bokeh)
+   -------------------------------------------------------------------------- */
+
 .v2-fx-canvas {
   position: fixed;
   inset: 0;
@@ -74,7 +84,10 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   pointer-events: none;
 }
 
-/* Chapter Peek Toast */
+/* --------------------------------------------------------------------------
+   Chapter Peek Toast (Top-Center)
+   -------------------------------------------------------------------------- */
+
 .v2-toast {
   position: fixed;
   top: calc(14px + var(--v2-safe-top));
@@ -87,15 +100,15 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   text-transform: uppercase;
   white-space: nowrap;
   color: rgba(255, 245, 238, 0.94);
-  background: rgba(18, 10, 28, 0.82);
+  background: rgba(18, 10, 28, 0.72);
   border: 1px solid rgba(255, 224, 236, 0.24);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   pointer-events: none;
   opacity: 0;
   transform: translate3d(-50%, -10px, 0) scale(0.96);
-  transition: opacity 0.36s var(--v2-ease), transform 0.36s var(--v2-ease);
+  transition: opacity 0.38s var(--v2-ease), transform 0.38s var(--v2-ease);
 }
 
 .v2-toast.is-visible {
@@ -103,7 +116,10 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   transform: translate3d(-50%, 0, 0) scale(1);
 }
 
-/* Mood Switcher Pill */
+/* --------------------------------------------------------------------------
+   Mood Switcher Pill (Bottom-Left)
+   -------------------------------------------------------------------------- */
+
 .v2-mood-pill {
   position: fixed;
   bottom: calc(12px + var(--v2-safe-bottom));
@@ -114,13 +130,13 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   gap: 3px;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(18, 10, 28, 0.78);
+  background: rgba(18, 10, 28, 0.64);
   border: 1px solid rgba(255, 228, 238, 0.2);
   box-shadow:
     inset 0 1px 0 rgba(255, 248, 252, 0.12),
-    0 10px 24px rgba(6, 2, 14, 0.42);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+    0 10px 28px rgba(6, 2, 14, 0.42);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   transition: opacity 0.3s ease, border-color 0.4s ease;
 }
 
@@ -166,7 +182,10 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   outline-offset: 2px;
 }
 
-/* Spinning Vinyl Mini Player */
+/* --------------------------------------------------------------------------
+   Spinning Vinyl Mini Player (Bottom-Right, lifted above Netlify badge)
+   -------------------------------------------------------------------------- */
+
 .v2-vinyl-dock {
   position: fixed;
   bottom: calc(58px + var(--v2-safe-bottom));
@@ -186,12 +205,12 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(18, 10, 28, 0.8);
+  background: rgba(18, 10, 28, 0.68);
   box-shadow:
-    0 8px 22px rgba(4, 1, 10, 0.5),
+    0 8px 24px rgba(4, 1, 10, 0.52),
     0 0 0 1px rgba(255, 228, 238, 0.22);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   cursor: pointer;
   pointer-events: auto;
   display: inline-flex;
@@ -203,8 +222,8 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 .v2-vinyl-trigger:hover {
   transform: scale(1.06);
   box-shadow:
-    0 10px 26px rgba(4, 1, 10, 0.58),
-    0 0 16px var(--v2-glow);
+    0 10px 28px rgba(4, 1, 10, 0.6),
+    0 0 18px var(--v2-glow);
 }
 
 .v2-vinyl-trigger:active {
@@ -294,7 +313,8 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   to { transform: rotate(360deg); }
 }
 
-/* Expanded Now Playing Card */
+/* Expanded Now Playing Popover Card */
+
 .v2-player-card {
   position: fixed;
   bottom: calc(114px + var(--v2-safe-bottom));
@@ -304,13 +324,13 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   border-radius: 20px;
   background:
     radial-gradient(ellipse 90% 65% at 0% 0%, var(--v2-glow) 0%, transparent 65%),
-    rgba(19, 11, 29, 0.9);
+    rgba(19, 11, 29, 0.84);
   border: 1px solid rgba(255, 228, 238, 0.24);
   box-shadow:
     inset 0 1px 0 rgba(255, 248, 252, 0.16),
-    0 18px 40px rgba(4, 1, 12, 0.56);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+    0 20px 48px rgba(4, 1, 12, 0.56);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   color: #fff6f2;
   pointer-events: none;
   opacity: 0;
@@ -333,11 +353,15 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   gap: 11px;
 }
 
-.v2-card-disc,
-.v2-card-disc .v2-disc {
+.v2-card-disc {
   width: 44px;
   height: 44px;
   flex-shrink: 0;
+}
+
+.v2-card-disc .v2-disc {
+  width: 44px;
+  height: 44px;
 }
 
 .v2-card-disc .v2-disc-label {
@@ -401,8 +425,13 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   50% { transform: scaleY(1); }
 }
 
-.v2-seek-wrap { margin-top: 12px; }
-.v2-seek-wrap[hidden] { display: none; }
+.v2-seek-wrap {
+  margin-top: 12px;
+}
+
+.v2-seek-wrap[hidden] {
+  display: none;
+}
 
 .v2-seek {
   -webkit-appearance: none;
@@ -479,8 +508,13 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   transition: transform 0.2s ease, filter 0.2s ease;
 }
 
-.v2-play-btn:hover { filter: brightness(1.05); }
-.v2-play-btn:active { transform: scale(0.96); }
+.v2-play-btn:hover {
+  filter: brightness(1.05);
+}
+
+.v2-play-btn:active {
+  transform: scale(0.96);
+}
 
 .v2-rain-btn {
   min-height: 36px;
@@ -496,26 +530,19 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
-.v2-rain-btn[hidden] { display: none; }
-.v2-rain-btn.is-muted { opacity: 0.55; }
-
-/* Uses v4.js body class instead of expensive global :has() */
-body.v4-modal-open .v2-mood-pill,
-body.v4-modal-open .v2-vinyl-dock {
-  opacity: 0;
-  pointer-events: none;
+.v2-rain-btn[hidden] {
+  display: none;
 }
 
-/* Lighter mobile compositing */
-@media (max-width: 640px) {
-  .v2-toast,
-  .v2-mood-pill,
-  .v2-vinyl-trigger,
-  .v2-player-card {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background-color: rgba(18, 10, 28, 0.88);
-  }
+.v2-rain-btn.is-muted {
+  opacity: 0.55;
+}
+
+/* Hide subtle docks gracefully when memory modal is open */
+body:has(.memory-modal.is-open) .v2-mood-pill,
+body:has(.memory-modal.is-open) .v2-vinyl-dock {
+  opacity: 0;
+  pointer-events: none;
 }
 
 @media (max-width: 350px) {
