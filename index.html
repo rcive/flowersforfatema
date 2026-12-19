@@ -530,7 +530,7 @@
     </section>
 
     <!-- ============================================================
-         SCENE 05 — MEMORY OF A FEELING (Shell ready for Step 5)
+         SCENE 05 — FLOATING GLASS MEMORY ORBS (Complete)
          ============================================================ -->
     <section
       class="scene scene-05"
@@ -540,32 +540,56 @@
       aria-labelledby="scene-5-heading"
       aria-hidden="true"
     >
-      <div class="scene-stage-slot" id="memory-stage" data-slot="memory"></div>
+      <!-- Celestial Nebula Glow & Drifting Stardust -->
+      <div class="scene-stage-slot orbs-stage" id="orbs-stage" data-slot="orbs" aria-hidden="true">
+        <div class="orbs-nebula"></div>
+        <div class="orbs-motes" id="orbs-motes"></div>
+      </div>
 
-      <div class="scene-content placeholder-shell">
-        <p class="scene-kicker reveal-item" style="--delay: 0.1s">Chapter 05 · In Progress</p>
-        <h2 class="scene-heading reveal-item" id="scene-5-heading" style="--delay: 0.25s">
-          What Makes This World Special
-        </h2>
-        <p class="scene-copy reveal-item" style="--delay: 0.4s">
-          A little beauty. A little hope. A little affection.
+      <!-- Header Copy + Live Discovery Counter -->
+      <div class="scene-content orbs-header-copy">
+        <p class="scene-kicker orbs-kicker reveal-item" style="--delay: 0.12s">
+          Chapter 05 · Floating Memories
         </p>
-        <div class="stage-preview-badge reveal-item" style="--delay: 0.52s">
-          <svg viewBox="0 0 24 24" class="badge-icon" aria-hidden="true">
-            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.4" />
-            <circle cx="12" cy="12" r="2.5" fill="currentColor" />
-          </svg>
-          <span>Floating glass orbs arrive in Step 5</span>
+        <h2 class="orbs-heading reveal-item" id="scene-5-heading" style="--delay: 0.24s">
+          Little Constellations
+        </h2>
+        <p class="orbs-subcopy reveal-item" style="--delay: 0.38s">
+          Seven quiet things I keep tucked away for you.
+        </p>
+        <div class="orbs-counter reveal-item" id="orbs-counter" style="--delay: 0.5s" aria-live="polite">
+          <span class="orbs-counter-dot" aria-hidden="true"></span>
+          <span id="orbs-counter-text">0 of 7 revealed</span>
         </div>
-        <div class="scene-nav-row reveal-item" style="--delay: 0.65s">
-          <button type="button" class="btn-ghost" data-go-scene="4">
+      </div>
+
+      <!-- Responsive Constellation Field (Auto-populated by script.js) -->
+      <div class="orbs-field" id="orbs-field">
+        <svg
+          class="orbs-constellation"
+          id="orbs-constellation"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        ></svg>
+        <div class="orbs-layer" id="orbs-layer"></div>
+      </div>
+
+      <!-- Footer Whisper + Navigation -->
+      <div class="scene-content orbs-footer-nav">
+        <p class="orbs-whisper reveal-item" id="orbs-whisper" style="--delay: 0.68s" aria-live="polite">
+          Tap any glowing orb to open it
+        </p>
+        <div class="scene-nav-row reveal-item" style="--delay: 0.58s">
+          <button type="button" class="btn-ghost orbs-btn-back" data-go-scene="4" aria-label="Go back to letter">
             <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
               <path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             <span>Back</span>
           </button>
-          <button type="button" class="btn-secondary" data-go-scene="6">
-            <span>Final Surprise</span>
+          <button type="button" class="btn-primary btn-glow orbs-btn-next" data-go-scene="6">
+            <span class="btn-shimmer" aria-hidden="true"></span>
+            <span class="btn-text">One Last Thing</span>
             <svg viewBox="0 0 24 24" class="icon-arrow" aria-hidden="true">
               <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>

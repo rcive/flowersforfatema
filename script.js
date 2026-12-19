@@ -1,5 +1,5 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — COMPLETE SCRIPT (STEPS 1, 2, 3 & 4 MERGED)
+   A GARDEN MADE OF YOU — COMPLETE SCRIPT (STEPS 1, 2, 3, 4 & 5 MERGED)
    Recipient: Fatema | Created by: Rifat
    - Step 1: Atmospheric Canvas, Ambient Audio Engine & Scene Manager
    - Step 2: Lush 118-Flower Garden (20 Tulips, 10 Lilies, 20 Roses,
@@ -7,6 +7,7 @@
              10 Baby's Breath)
    - Step 3: Interactive Layered Bouquet
    - Step 4: 3D Envelope, Breaking Wax Seal & Typewriter Love Letter
+   - Step 5: Floating Glass Memory Orbs, Constellation Lines & Keepsake Modal
    ========================================================================== */
 
 (function () {
@@ -21,7 +22,7 @@
   };
 
   /* --------------------------------------------------------------------------
-     EDIT YOUR LETTER HERE (Bangla / Banglish / English — ja iccha likhte paro)
+     EDIT YOUR LETTER HERE (Bangla / Banglish / English)
      -------------------------------------------------------------------------- */
   const LETTER_CONFIG = {
     dateLabel: "Written just for you",
@@ -35,6 +36,110 @@
     closing: "Always cheering for you,",
     signature: CONFIG.sender
   };
+
+  /* --------------------------------------------------------------------------
+     EDIT YOUR 7 FLOATING MEMORIES HERE (Bangla / Banglish / English)
+     -------------------------------------------------------------------------- */
+  const MEMORY_ORBS = [
+    {
+      label: "Your Smile",
+      title: "The Way You Smile",
+      note: "Even on quiet or tiring days, the thought of your smile makes everything feel lighter — like someone opened a window in a dim room.",
+      whisper: "My favorite kind of warmth.",
+      accent: "#f49abf",
+      glow: "rgba(244, 154, 191, 0.48)",
+      spark: "#ffd8e7",
+      icon: "blossom",
+      freq: 523.25,
+      x: 17, y: 36,
+      xDt: 11, yDt: 48
+    },
+    {
+      label: "Quiet Peace",
+      title: "The Calm You Carry",
+      note: "Talking with you never feels rushed or loud. You have this rare, gentle energy that slows the whole world down into something peaceful.",
+      whisper: "Soft as a midnight breeze.",
+      accent: "#c9a7f5",
+      glow: "rgba(201, 167, 245, 0.48)",
+      spark: "#e4d2ff",
+      icon: "moon",
+      freq: 587.33,
+      x: 26, y: 72,
+      xDt: 28, yDt: 76
+    },
+    {
+      label: "Little Details",
+      title: "How You Notice Things",
+      note: "You care about the tiny things most people walk past — a favorite flower, a soft color, the tone of someone's voice. That says everything about your heart.",
+      whisper: "Rare, thoughtful, and real.",
+      accent: "#f8c0b4",
+      glow: "rgba(248, 192, 180, 0.46)",
+      spark: "#ffe0d6",
+      icon: "sparkle",
+      freq: 659.25,
+      x: 44, y: 14,
+      xDt: 33, yDt: 22
+    },
+    {
+      label: "Just You",
+      title: `Simply Being ${CONFIG.recipient}`,
+      note: "You never have to pretend or try to shine louder. Just being yourself — honest, soft-hearted, and quietly strong — is more than enough.",
+      whisper: "The brightest star in this sky.",
+      accent: "#ffe0e9",
+      glow: "rgba(255, 212, 228, 0.56)",
+      spark: "#fff2f6",
+      icon: "heart",
+      freq: 783.99,
+      hero: true,
+      x: 50, y: 46,
+      xDt: 50, yDt: 49
+    },
+    {
+      label: "Your Laugh",
+      title: "Your Favorite Sound",
+      note: "There's a lightness in the way you laugh when something genuinely catches you off guard. I'd build a hundred little pages just to hear it once.",
+      whisper: "Worth keeping on repeat.",
+      accent: "#dfb6ff",
+      glow: "rgba(223, 182, 255, 0.48)",
+      spark: "#f1e1ff",
+      icon: "note",
+      freq: 698.46,
+      x: 80, y: 20,
+      xDt: 68, yDt: 22
+    },
+    {
+      label: "Warmth",
+      title: "The Kindness You Leave",
+      note: "Long after a conversation ends, the warmth stays. You have a habit of making people feel remembered without even realizing you're doing it.",
+      whisper: "Like sunlight after rain.",
+      accent: "#ffd59a",
+      glow: "rgba(255, 213, 154, 0.44)",
+      spark: "#ffebc7",
+      icon: "sun",
+      freq: 880.0,
+      x: 82, y: 56,
+      xDt: 89, yDt: 47
+    },
+    {
+      label: "Always",
+      title: "What I Hope For You",
+      note: "I hope life hands you gentle mornings, answered prayers, endless reasons to smile, and people who treasure every piece of who you are.",
+      whisper: "Always cheering for you.",
+      accent: "#f7a8ce",
+      glow: "rgba(247, 168, 206, 0.48)",
+      spark: "#ffe0ef",
+      icon: "star",
+      freq: 987.77,
+      x: 66, y: 82,
+      xDt: 71, yDt: 76
+    }
+  ];
+
+  // Outer hexagonal ring + inner star spokes to center hero orb (index 3)
+  const ORB_CONNECTIONS = [
+    [0, 2], [2, 4], [4, 5], [5, 6], [6, 1], [1, 0],
+    [0, 3], [2, 3], [4, 3], [5, 3], [6, 3], [1, 3]
+  ];
 
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -170,8 +275,8 @@
           color: palette[Math.floor(Math.random() * palette.length)]
         });
       }
-      if (bursts.length > 140) {
-        bursts.splice(0, bursts.length - 140);
+      if (bursts.length > 160) {
+        bursts.splice(0, bursts.length - 160);
       }
     }
 
@@ -284,7 +389,7 @@
       document.addEventListener("pointerdown", (e) => {
         if (
           e.target.closest(
-            "button, input, .volume-popover, .tulip-hit-box, .bq-flower, .wax-seal-btn, .env-flap, .letter-card"
+            "button, input, .volume-popover, .tulip-hit-box, .bq-flower, .wax-seal-btn, .env-flap, .letter-card, .memory-orb, .memory-modal"
           )
         ) {
           return;
@@ -1720,7 +1825,360 @@
   })();
 
   /* ==========================================================================
-     6. SCENE NAVIGATION MANAGER (Scenes 01–06)
+     6. SCENE 05 — FLOATING GLASS MEMORY ORBS & CONSTELLATION
+     ========================================================================== */
+
+  const MemoryOrbsScene = (() => {
+    const sceneEl = $("#scene-5");
+    const motesLayer = $("#orbs-motes");
+    const fieldEl = $("#orbs-field");
+    const svgEl = $("#orbs-constellation");
+    const orbsLayer = $("#orbs-layer");
+    const counterEl = $("#orbs-counter");
+    const counterText = $("#orbs-counter-text");
+    const whisperEl = $("#orbs-whisper");
+
+    const desktopMQ = window.matchMedia("(min-width: 640px)");
+
+    let built = false;
+    let isDesktop = desktopMQ.matches;
+    let activeIdx = -1;
+    let modalOpen = false;
+    let celebrated = false;
+    let revealTimer = null;
+    let swapTimer = null;
+    let lastTriggerEl = null;
+    const visited = new Set();
+
+    // Modal DOM references (mounted cleanly to document.body)
+    let modalEl = null;
+    let cardEl = null;
+    let contentEl = null;
+    let indexEl = null;
+    let badgeEl = null;
+    let titleEl = null;
+    let noteEl = null;
+    let modalWhisperEl = null;
+    let dotsEl = null;
+
+    const ICONS = {
+      blossom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.6" fill="currentColor" opacity="0.85"/><path d="M12 3.5c2 0 3 2.5 1.5 5 2.5-1.5 5-.5 5 1.5s-2.5 3-5 1.5c1.5 2.5.5 5-1.5 5s-3-2.5-1.5-5c-2.5 1.5-5 .5-5-1.5s2.5-3 5-1.5C9 6 10 3.5 12 3.5z" fill="currentColor" opacity="0.28"/></svg>`,
+      moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a6.5 6.5 0 1 0 10.5 10.5z" fill="currentColor" opacity="0.3"/><path d="M16 4l.6 1.6L18.2 6l-1.6.6L16 8.2l-.6-1.6L13.8 6l1.6-.6z" fill="currentColor"/></svg>`,
+      sparkle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2.5l2 6.8 6.8 2.2-6.8 2-2 7-2-7-6.8-2 6.8-2.2z" fill="currentColor" opacity="0.34"/></svg>`,
+      heart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 20c-.3 0-.6-.1-.9-.3C6.8 16.2 3.8 13.4 3.8 9.6 3.8 7 5.8 5 8.4 5c1.5 0 2.8.7 3.6 1.9C12.8 5.7 14.1 5 15.6 5c2.6 0 4.6 2 4.6 4.6 0 3.8-3 6.6-7.3 10.1-.3.2-.6.3-.9.3z" fill="currentColor" opacity="0.38"/></svg>`,
+      note: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17V6l9-2v11"/><circle cx="7.5" cy="17.5" r="2.5" fill="currentColor" opacity="0.35"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor" opacity="0.35"/></svg>`,
+      sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" opacity="0.35"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></svg>`,
+      star: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.2 6-.8z" fill="currentColor" opacity="0.32"/></svg>`
+    };
+
+    function getCoords(mem) {
+      return isDesktop ? { x: mem.xDt, y: mem.yDt } : { x: mem.x, y: mem.y };
+    }
+
+    function buildMotes() {
+      if (!motesLayer) return;
+      const colors = [
+        "rgba(255, 224, 236, 0.85)",
+        "rgba(201, 167, 245, 0.82)",
+        "rgba(255, 226, 184, 0.78)"
+      ];
+      let html = "";
+      for (let i = 0; i < 20; i++) {
+        const omx = (6 + Math.random() * 88).toFixed(1) + "%";
+        const omy = (12 + Math.random() * 76).toFixed(1) + "%";
+        const oms = (2.2 + Math.random() * 3.0).toFixed(1) + "px";
+        const omc = colors[i % colors.length];
+        const omdur = (6.4 + Math.random() * 5.2).toFixed(1) + "s";
+        const omdelay = (-Math.random() * 6).toFixed(1) + "s";
+        const mdx = ((Math.random() - 0.5) * 30).toFixed(0) + "px";
+        html += `<span class="orb-mote" style="--omx:${omx};--omy:${omy};--oms:${oms};--omc:${omc};--omdur:${omdur};--omdelay:${omdelay};--mdx:${mdx};"></span>`;
+      }
+      motesLayer.innerHTML = html;
+    }
+
+    function renderConstellation() {
+      if (!svgEl) return;
+      const lines = ORB_CONNECTIONS.map(([a, b]) => {
+        const p1 = getCoords(MEMORY_ORBS[a]);
+        const p2 = getCoords(MEMORY_ORBS[b]);
+        const isLit = visited.has(a) || visited.has(b);
+        return `<line class="const-line${isLit ? " is-lit" : ""}" data-pair="${a}-${b}" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`;
+      }).join("");
+      svgEl.innerHTML = lines;
+    }
+
+    function renderOrbs() {
+      if (!orbsLayer) return;
+      orbsLayer.innerHTML = MEMORY_ORBS.map((mem, idx) => {
+        const pos = getCoords(mem);
+        const dur = (5.2 + (idx % 3) * 0.9).toFixed(1) + "s";
+        const phase = (-idx * 0.85).toFixed(2) + "s";
+        const delay = (0.08 + idx * 0.08).toFixed(2) + "s";
+        const heroCls = mem.hero ? " memory-orb-slot--hero" : "";
+        const visCls = visited.has(idx) ? " is-visited" : "";
+        return `
+          <div class="memory-orb-slot${heroCls}"
+               data-orb-slot="${idx}"
+               style="--ox:${pos.x}%; --oy:${pos.y}%; --orb-dur:${dur}; --orb-phase:${phase}; --orb-delay:${delay}; --orb-accent:${mem.accent}; --orb-glow:${mem.glow};">
+            <div class="memory-orb-float">
+              <button type="button" class="memory-orb${visCls}" data-orb-index="${idx}" aria-label="Open memory ${idx + 1}: ${mem.title}">
+                <span class="orb-glyph" aria-hidden="true">${ICONS[mem.icon] || ICONS.sparkle}</span>
+                <span class="orb-seen-spark" aria-hidden="true"></span>
+              </button>
+              <span class="orb-pill-label">${mem.label}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function syncPositions() {
+      isDesktop = desktopMQ.matches;
+      $$("[data-orb-slot]", orbsLayer || document).forEach((slot) => {
+        const idx = Number(slot.dataset.orbSlot);
+        const pos = getCoords(MEMORY_ORBS[idx]);
+        slot.style.setProperty("--ox", pos.x + "%");
+        slot.style.setProperty("--oy", pos.y + "%");
+      });
+      renderConstellation();
+    }
+
+    function updateCounterAndLines() {
+      const count = visited.size;
+      const total = MEMORY_ORBS.length;
+      if (counterText) {
+        counterText.textContent = count >= total ? `All ${total} memories glowing` : `${count} of ${total} revealed`;
+      }
+      if (counterEl) {
+        counterEl.classList.toggle("is-complete", count >= total);
+      }
+      if (whisperEl) {
+        whisperEl.textContent = count >= total
+          ? "Every star in this sky remembers you"
+          : "Tap any glowing orb to open it";
+      }
+
+      $$("[data-orb-index]", orbsLayer || document).forEach((btn) => {
+        btn.classList.toggle("is-visited", visited.has(Number(btn.dataset.orbIndex)));
+      });
+
+      $$(".const-line", svgEl || document).forEach((line) => {
+        const [a, b] = line.dataset.pair.split("-").map(Number);
+        line.classList.toggle("is-lit", visited.has(a) || visited.has(b));
+      });
+
+      if (dotsEl) {
+        $$(".orb-modal-dot", dotsEl).forEach((dot, i) => {
+          dot.classList.toggle("is-seen", visited.has(i));
+          dot.classList.toggle("is-current", i === activeIdx);
+        });
+      }
+
+      if (count >= total && !celebrated) {
+        celebrated = true;
+        window.setTimeout(() => {
+          AudioEngine.playChime(523.25);
+          window.setTimeout(() => AudioEngine.playChime(659.25), 140);
+          window.setTimeout(() => AudioEngine.playChime(783.99), 280);
+          Atmosphere.burstAt(window.innerWidth * 0.25, window.innerHeight * 0.35, "#ffd8e7", 14);
+          Atmosphere.burstAt(window.innerWidth * 0.75, window.innerHeight * 0.35, "#d8baff", 14);
+        }, 280);
+      }
+    }
+
+    function ensureModal() {
+      if (modalEl) return;
+      modalEl = document.createElement("div");
+      modalEl.className = "memory-modal";
+      modalEl.id = "memory-modal";
+      modalEl.setAttribute("role", "dialog");
+      modalEl.setAttribute("aria-modal", "true");
+      modalEl.setAttribute("aria-hidden", "true");
+      modalEl.setAttribute("aria-labelledby", "orb-modal-title");
+
+      const dotsHtml = MEMORY_ORBS.map((_, i) => `<span class="orb-modal-dot" data-dot="${i}"></span>`).join("");
+
+      modalEl.innerHTML = `
+        <div class="orb-modal-card" id="orb-modal-card">
+          <div class="orb-modal-top">
+            <span class="orb-modal-index" id="orb-modal-index">Memory 01 of 07</span>
+            <button type="button" class="orb-close-btn" id="orb-close-btn" aria-label="Close memory">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="orb-modal-content" id="orb-modal-content">
+            <div class="orb-modal-badge" id="orb-modal-badge" aria-hidden="true"></div>
+            <h3 class="orb-modal-title" id="orb-modal-title"></h3>
+            <p class="orb-modal-note" id="orb-modal-note"></p>
+            <p class="orb-modal-whisper" id="orb-modal-whisper"></p>
+          </div>
+          <div class="orb-modal-footer">
+            <button type="button" class="orb-nav-btn" id="orb-prev-btn" aria-label="Previous memory">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Prev</span>
+            </button>
+            <div class="orb-modal-dots" id="orb-modal-dots">${dotsHtml}</div>
+            <button type="button" class="orb-nav-btn" id="orb-next-btn" aria-label="Next memory">
+              <span>Next</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(modalEl);
+
+      cardEl = $("#orb-modal-card", modalEl);
+      contentEl = $("#orb-modal-content", modalEl);
+      indexEl = $("#orb-modal-index", modalEl);
+      badgeEl = $("#orb-modal-badge", modalEl);
+      titleEl = $("#orb-modal-title", modalEl);
+      noteEl = $("#orb-modal-note", modalEl);
+      modalWhisperEl = $("#orb-modal-whisper", modalEl);
+      dotsEl = $("#orb-modal-dots", modalEl);
+
+      modalEl.addEventListener("click", (e) => {
+        if (e.target === modalEl) closeModal();
+      });
+
+      $("#orb-close-btn", modalEl).addEventListener("click", closeModal);
+      $("#orb-prev-btn", modalEl).addEventListener("click", () => stepModal(-1));
+      $("#orb-next-btn", modalEl).addEventListener("click", () => stepModal(1));
+    }
+
+    function applyModalData(idx) {
+      const mem = MEMORY_ORBS[idx];
+      if (!mem || !cardEl) return;
+      cardEl.style.setProperty("--modal-accent", mem.accent);
+      cardEl.style.setProperty("--modal-glow", mem.glow);
+      if (indexEl) indexEl.textContent = `Memory ${String(idx + 1).padStart(2, "0")} of ${String(MEMORY_ORBS.length).padStart(2, "0")}`;
+      if (badgeEl) badgeEl.innerHTML = ICONS[mem.icon] || ICONS.sparkle;
+      if (titleEl) titleEl.textContent = mem.title;
+      if (noteEl) noteEl.textContent = mem.note;
+      if (modalWhisperEl) modalWhisperEl.textContent = mem.whisper;
+    }
+
+    function openMemory(idx, evt, triggerEl) {
+      ensureModal();
+      const total = MEMORY_ORBS.length;
+      const target = ((idx % total) + total) % total;
+      const mem = MEMORY_ORBS[target];
+      activeIdx = target;
+      if (triggerEl) lastTriggerEl = triggerEl;
+
+      visited.add(target);
+      applyModalData(target);
+      updateCounterAndLines();
+
+      if (evt && typeof evt.clientX === "number" && evt.clientX > 0) {
+        Atmosphere.burstAt(evt.clientX, evt.clientY, mem.spark, 14);
+      } else if (triggerEl) {
+        const rect = triggerEl.getBoundingClientRect();
+        Atmosphere.burstAt(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, mem.spark, 14);
+      }
+      AudioEngine.playChime(mem.freq);
+
+      modalOpen = true;
+      modalEl.classList.add("is-open");
+      modalEl.setAttribute("aria-hidden", "false");
+    }
+
+    function stepModal(dir) {
+      if (!modalOpen) return;
+      const total = MEMORY_ORBS.length;
+      const next = (activeIdx + dir + total) % total;
+      activeIdx = next;
+      visited.add(next);
+      AudioEngine.playChime(MEMORY_ORBS[next].freq);
+
+      window.clearTimeout(swapTimer);
+      if (contentEl) contentEl.classList.add("is-swapping");
+      swapTimer = window.setTimeout(() => {
+        applyModalData(next);
+        updateCounterAndLines();
+        if (contentEl) contentEl.classList.remove("is-swapping");
+      }, 170);
+    }
+
+    function closeModal() {
+      if (!modalEl || !modalOpen) return;
+      modalOpen = false;
+      modalEl.classList.remove("is-open");
+      modalEl.setAttribute("aria-hidden", "true");
+      if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+        lastTriggerEl.focus({ preventScroll: true });
+      }
+    }
+
+    function build() {
+      if (built || !sceneEl) return;
+      built = true;
+
+      buildMotes();
+      renderConstellation();
+      renderOrbs();
+      ensureModal();
+
+      if (orbsLayer) {
+        orbsLayer.addEventListener("click", (e) => {
+          const btn = e.target.closest(".memory-orb");
+          if (!btn) return;
+          e.stopPropagation();
+          openMemory(Number(btn.dataset.orbIndex), e, btn);
+        });
+      }
+
+      if (typeof desktopMQ.addEventListener === "function") {
+        desktopMQ.addEventListener("change", syncPositions);
+      } else if (typeof desktopMQ.addListener === "function") {
+        desktopMQ.addListener(syncPositions);
+      }
+    }
+
+    function enter() {
+      build();
+      syncPositions();
+      if (!fieldEl) return;
+      window.clearTimeout(revealTimer);
+      fieldEl.classList.remove("is-revealed");
+      window.requestAnimationFrame(() => {
+        revealTimer = window.setTimeout(() => fieldEl.classList.add("is-revealed"), 60);
+      });
+    }
+
+    function leave() {
+      closeModal();
+    }
+
+    function reset() {
+      closeModal();
+      visited.clear();
+      celebrated = false;
+      activeIdx = -1;
+      updateCounterAndLines();
+      if (fieldEl) fieldEl.classList.remove("is-revealed");
+    }
+
+    return {
+      build,
+      enter,
+      leave,
+      reset,
+      isModalOpen: () => modalOpen,
+      handleKey: (key) => {
+        if (!modalOpen) return false;
+        if (key === "Escape") { closeModal(); return true; }
+        if (key === "ArrowRight") { stepModal(1); return true; }
+        if (key === "ArrowLeft") { stepModal(-1); return true; }
+        return false;
+      }
+    };
+  })();
+
+  /* ==========================================================================
+     7. SCENE NAVIGATION MANAGER (Scenes 01–06)
      ========================================================================== */
 
   const SceneManager = (() => {
@@ -1748,9 +2206,11 @@
 
     function runSceneHook(prev, next) {
       if (prev === 4 && next !== 4) LetterScene.leave();
+      if (prev === 5 && next !== 5) MemoryOrbsScene.leave();
       if (next === 2) GardenScene.enter();
       if (next === 3) BouquetScene.enter();
       if (next === 4) LetterScene.enter();
+      if (next === 5) MemoryOrbsScene.enter();
     }
 
     function goToScene(num) {
@@ -1798,6 +2258,7 @@
       GardenScene.reset();
       BouquetScene.reset();
       LetterScene.reset();
+      MemoryOrbsScene.reset();
       goToScene(1);
     }
 
@@ -1810,6 +2271,7 @@
       GardenScene.build();
       BouquetScene.build();
       LetterScene.build();
+      MemoryOrbsScene.build();
 
       const btnEnter = $("#btn-enter");
       if (btnEnter) {
@@ -1836,6 +2298,7 @@
 
       window.addEventListener("keydown", (e) => {
         if (e.target.matches("input, textarea")) return;
+        if (MemoryOrbsScene.handleKey(e.key)) return;
         if (e.key === "ArrowRight") goToScene(current + 1);
         if (e.key === "ArrowLeft") goToScene(current - 1);
       });
@@ -1847,7 +2310,7 @@
   })();
 
   /* ==========================================================================
-     7. BOOT
+     8. BOOT
      ========================================================================== */
 
   function boot() {
