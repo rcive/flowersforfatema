@@ -3,7 +3,7 @@
 
   function patchSvgDimensions() {
     const needsVhFallback = !window.CSS || !CSS.supports("height", "1dvh");
-    const svgs = document.querySelectorAll(".tulip-svg");
+    const svgs = document.querySelectorAll(".tulip-svg:not([data-gf-sized])");
 
     svgs.forEach((svg) => {
       const vb = svg.getAttribute("viewBox");
@@ -14,14 +14,16 @@
           svg.setAttribute("height", String(parts[3]));
         }
       }
+      svg.setAttribute("data-gf-sized", "1");
     });
 
     if (needsVhFallback) {
-      document.querySelectorAll(".tulip-slot").forEach((slot) => {
+      document.querySelectorAll(".tulip-slot:not([data-gf-vh])").forEach((slot) => {
         const st = slot.getAttribute("style");
         if (st && st.indexOf("dvh") !== -1) {
           slot.setAttribute("style", st.replace(/dvh/g, "vh"));
         }
+        slot.setAttribute("data-gf-vh", "1");
       });
     }
   }
@@ -34,17 +36,27 @@
     const front = document.getElementById("tulips-front");
     const mountTargets = [back, front].filter(Boolean);
 
+    let scheduled = false;
+    const schedulePatch = () => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => {
+        scheduled = false;
+        patchSvgDimensions();
+      });
+    };
+
     if (mountTargets.length) {
-      const domObs = new MutationObserver(() => patchSvgDimensions());
-      mountTargets.forEach((el) => domObs.observe(el, { childList: true, subtree: true }));
+      const domObs = new MutationObserver(schedulePatch);
+      mountTargets.forEach((el) => domObs.observe(el, { childList: true }));
     }
 
     let fallbackTimer = 0;
     const syncSceneState = () => {
-      patchSvgDimensions();
-      window.clearTimeout(fallbackTimer);
+      schedulePatch();
+      clearTimeout(fallbackTimer);
       if (scene2.classList.contains("is-active")) {
-        fallbackTimer = window.setTimeout(() => {
+        fallbackTimer = setTimeout(() => {
           scene2.classList.add("gf-force-visible");
         }, 1200);
       } else {
