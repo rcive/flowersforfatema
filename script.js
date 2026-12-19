@@ -480,6 +480,7 @@
     function initSong() {
       if (!CONFIG.songSrc || songEl) return;
       songEl = document.createElement("audio");
+      window.__gardenSong = songEl;
       songEl.src = CONFIG.songSrc;
       songEl.loop = Boolean(CONFIG.songLoop);
       songEl.preload = "auto";
