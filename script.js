@@ -1352,157 +1352,265 @@
     return { build, enter, reset };
   })();
 
-  function buildPeonySVG(cx, cy, rot, scale, palette, delay, message, spark, note, auraId) {
+  /* ==========================================================================
+     4. SCENE 03 — THE PERSONAL FLOWER BOUQUET
+     ========================================================================== */
+
+  const BouquetScene = (() => {
+    const stage = $("#bouquet-stage");
+    const showcase = $("#bouquet-showcase");
+    const wrap = $("#bouquet-svg-wrap");
+    const motesLayer = $("#bouquet-motes");
+    const whisper = $("#bouquet-whisper");
+
+    let built = false;
+    let revealTimer = null;
+    let swapTimer = null;
+    const defaultWhisper = whisper ? whisper.textContent : "Tap any flower to wake its glow";
+
+    function buildRoseSVG(cx, cy, scale, palette, delay, message, note, auraId) {
       return `
-        <g class="bq-bloom-reveal" style="--bq-delay:${delay};" transform="translate(${cx} ${cy}) rotate(${rot}) scale(${scale})">
-          <g class="bq-flower" role="button" tabindex="0" data-message="${message}" data-spark="${spark}" data-note="${note}" aria-label="${message}">
-            <circle class="bq-bloom-aura" cx="0" cy="0" r="52" fill="url(#${auraId})" />
-            <circle class="bq-tap-ring" cx="0" cy="0" r="30" />
+        <g class="bq-bloom-reveal" style="--bq-delay:${delay};" transform="translate(${cx} ${cy}) scale(${scale})">
+          <g class="bq-flower" role="button" tabindex="0" data-message="${message}" data-spark="${palette.spark}" data-note="${note}" aria-label="${message}">
+            <circle class="bq-bloom-aura" cx="0" cy="0" r="46" fill="url(#${auraId})" />
+            <circle class="bq-tap-ring" cx="0" cy="0" r="28" />
             <g class="bq-bloom-bounce">
-              <path d="M0 -34 C-22 -36 -38 -18 -34 2 C-30 22 -14 30 0 28 C14 30 30 22 34 2 C38 -18 22 -36 0 -34 Z" fill="url(#${palette.outer})" />
-              <path d="M-30 -12 C-42 4 -34 26 -14 28 C-2 29 4 12 4 12 Z" fill="url(#${palette.mid})" opacity="0.92" />
-              <path d="M30 -12 C42 4 34 26 14 28 C2 29 -4 12 -4 12 Z" fill="url(#${palette.mid})" opacity="0.92" />
-              <path d="M0 -26 C-20 -26 -28 -8 -20 12 C-12 24 12 24 20 12 C28 -8 20 -26 0 -26 Z" fill="url(#${palette.mid})" />
-              <path d="M-16 -8 C-22 6 -12 20 2 18 C14 16 18 2 10 -10 C4 -18 -10 -18 -16 -8 Z" fill="url(#${palette.inner})" />
-              <path d="M-8 -4 C-10 5 -2 12 6 10 C12 8 12 -1 6 -6 C1 -10 -6 -9 -8 -4 Z" fill="${palette.core}" />
-              <circle cx="0" cy="1" r="3.4" fill="#fff3e2" opacity="0.72" />
+              <path d="M0 -30 C-18 -34 -32 -16 -24 2 C-16 14 0 10 0 10 C0 10 16 14 24 2 C32 -16 18 -34 0 -30 Z" fill="url(#${palette.outer})" />
+              <path d="M-28 -8 C-34 10 -22 28 -4 26 C8 24 12 8 12 8 C12 8 -6 -6 -28 -8 Z" fill="url(#${palette.outer})" />
+              <path d="M28 -8 C34 10 22 28 4 26 C-8 24 -12 8 -12 8 C-12 8 6 -6 28 -8 Z" fill="url(#${palette.outer})" />
+              <path d="M-18 16 C-8 32 10 34 20 18 C24 8 10 -2 0 -2 C-10 -2 -24 6 -18 16 Z" fill="url(#${palette.mid})" />
+              <path d="M0 -22 C-14 -24 -22 -10 -15 4 C-8 14 8 14 15 4 C22 -10 14 -24 0 -22 Z" fill="url(#${palette.mid})" />
+              <path d="M-15 -2 C-17 12 -4 19 8 15 C16 12 16 -2 6 -8 C-2 -12 -14 -9 -15 -2 Z" fill="url(#${palette.inner})" />
+              <path d="M-7 -6 C-11 2 -6 10 2 9 C10 8 12 -1 6 -7 C1 -12 -5 -10 -7 -6 Z" fill="${palette.core}" />
+              <path d="M-4 -2 C-6 2 -2 6 2 5 C6 4 6 -1 2 -4 C-1 -5 -3 -4 -4 -2 Z" fill="none" stroke="rgba(255,248,250,0.62)" stroke-width="1.3" stroke-linecap="round" />
+              <path d="M-14 -13 C-6 -20 7 -20 14 -12" fill="none" stroke="rgba(255,246,248,0.42)" stroke-width="1.3" stroke-linecap="round" />
             </g>
           </g>
         </g>
       `;
     }
 
-    function buildBudSVG(cx, cy, rot, scale, fill, spark, note, message) {
+    function buildBouquetTulipSVG(cx, cy, rot, scale, variant, delay, message, spark, note, auraId) {
       return `
-        <g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${scale})">
+        <g class="bq-bloom-reveal" style="--bq-delay:${delay};" transform="translate(${cx} ${cy}) rotate(${rot}) scale(${scale})">
           <g class="bq-flower" role="button" tabindex="0" data-message="${message}" data-spark="${spark}" data-note="${note}" aria-label="${message}">
-            <path d="M0 16 C-8 8 -10 -8 0 -18 C10 -8 8 8 0 16 Z" fill="${fill}" />
-            <path d="M-6 14 Q0 20 6 14 Q0 10 -6 14 Z" fill="url(#bq-calyx)" />
+            <circle class="bq-bloom-aura" cx="0" cy="-6" r="44" fill="url(#${auraId})" />
+            <circle class="bq-tap-ring" cx="0" cy="-6" r="24" />
+            <g class="bq-bloom-bounce">
+              <path d="M0 30 C-22 22 -24 -22 0 -46 C24 -22 22 22 0 30 Z" fill="url(#g2-${variant}-back)" />
+              <path d="M0 32 C-28 28 -40 -2 -26 -38 C-12 -30 -3 -4 0 32 Z" fill="url(#g2-${variant}-side)" />
+              <path d="M0 32 C28 28 40 -2 26 -38 C12 -30 3 -4 0 32 Z" fill="url(#g2-${variant}-side)" />
+              <path d="M0 33 C-22 26 -24 -12 -8 -41 C-4 -47 4 -47 8 -41 C24 -12 22 26 0 33 Z" fill="url(#g2-${variant}-front)" />
+              <path d="M-8 -36 C-3 -43 3 -43 8 -36" fill="none" stroke="rgba(255,250,253,0.56)" stroke-width="1.4" stroke-linecap="round" />
+              <path d="M-8 31 Q0 38 8 31 Q4 26 0 26 Q-4 26 -8 31 Z" fill="url(#bq-calyx)" />
+            </g>
           </g>
         </g>
       `;
+    }
+
+    function buildBabysBreath(cx, cy, s = 1) {
+      const dots = [[0, 0, 3.6], [-11, -9, 3.0], [10, -12, 3.3], [-18, -2, 2.5], [18, -3, 2.7], [-4, -20, 2.8], [6, 10, 2.4]];
+      return `<g transform="translate(${cx} ${cy}) scale(${s})"><path d="M0 24 L0 -20 M0 8 L-12 -9 M0 6 L11 -12 M-7 -1 L-18 -2 M6 -1 L18 -3" fill="none" stroke="rgba(130, 178, 152, 0.72)" stroke-width="1.2" stroke-linecap="round" />${dots.map(([dx, dy, r]) => `<circle cx="${dx}" cy="${dy}" r="${r + 2.2}" fill="rgba(255,244,248,0.22)" /><circle cx="${dx}" cy="${dy}" r="${r}" fill="url(#bq-gypso)" />`).join("")}</g>`;
+    }
+
+    function buildEucalyptus(x1, y1, x2, y2, flips = 1) {
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      return `<g><path d="M${x1} ${y1} Q${mx - 8 * flips} ${my} ${x2} ${y2}" fill="none" stroke="#366754" stroke-width="2.1" stroke-linecap="round" /><ellipse cx="${x1 + (x2 - x1) * 0.34}" cy="${y1 + (y2 - y1) * 0.34}" rx="12" ry="7.5" transform="rotate(${-34 * flips} ${x1 + (x2 - x1) * 0.34} ${y1 + (y2 - y1) * 0.34})" fill="url(#bq-euca)" opacity="0.92" /><ellipse cx="${x1 + (x2 - x1) * 0.56}" cy="${y1 + (y2 - y1) * 0.56}" rx="11.5" ry="7" transform="rotate(${28 * flips} ${x1 + (x2 - x1) * 0.56} ${y1 + (y2 - y1) * 0.56})" fill="url(#bq-euca-soft)" opacity="0.9" /><ellipse cx="${x1 + (x2 - x1) * 0.78}" cy="${y1 + (y2 - y1) * 0.78}" rx="10" ry="6.2" transform="rotate(${-26 * flips} ${x1 + (x2 - x1) * 0.78} ${y1 + (y2 - y1) * 0.78})" fill="url(#bq-euca)" opacity="0.94" /><ellipse cx="${x2}" cy="${y2}" rx="8.5" ry="5.6" transform="rotate(${-14 * flips} ${x2} ${y2})" fill="url(#bq-euca-soft)" /></g>`;
     }
 
     function buildBouquetSVG() {
       if (!wrap) return;
       wrap.innerHTML = `
-        <svg class="bouquet-svg" viewBox="0 0 420 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A lush bouquet of peonies, garden roses, tulips, eucalyptus, and baby's breath">
+        <svg class="bouquet-svg" viewBox="0 0 420 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A bouquet of blush, rose, and lavender tulips with garden roses wrapped in blush paper">
           <defs>
-            <linearGradient id="bq-paper-back" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#fbe4ee" /><stop offset="55%" stop-color="#e2adc4" /><stop offset="100%" stop-color="#9b5f7d" /></linearGradient>
-            <linearGradient id="bq-paper-wing-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff1f6" /><stop offset="55%" stop-color="#e7b7cc" /><stop offset="100%" stop-color="#a66c89" /></linearGradient>
-            <linearGradient id="bq-paper-wing-r" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fce7f0" /><stop offset="58%" stop-color="#dcA4bc" /><stop offset="100%" stop-color="#975b79" /></linearGradient>
-            <linearGradient id="bq-tissue" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fffaf8" stop-opacity="0.96" /><stop offset="100%" stop-color="#f9dce8" stop-opacity="0.62" /></linearGradient>
-            <linearGradient id="bq-paper-front-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0f5" /><stop offset="55%" stop-color="#e5b4c8" /><stop offset="100%" stop-color="#9f6382" /></linearGradient>
-            <linearGradient id="bq-paper-front-r" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fae3ec" /><stop offset="60%" stop-color="#d69cb4" /><stop offset="100%" stop-color="#8d5370" /></linearGradient>
-            <linearGradient id="bq-paper-cuff" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#c98ba7" /><stop offset="100%" stop-color="#6e3f59" /></linearGradient>
-            <linearGradient id="bq-ribbon-band" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a46269" /><stop offset="30%" stop-color="#f4ccb8" /><stop offset="50%" stop-color="#fff6ef" /><stop offset="72%" stop-color="#e7b69f" /><stop offset="100%" stop-color="#985861" /></linearGradient>
-            <linearGradient id="bq-ribbon-loop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0e6" /><stop offset="50%" stop-color="#eab9a4" /><stop offset="100%" stop-color="#ad6d72" /></linearGradient>
-            <linearGradient id="bq-gold-heart" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#fff8f0" /><stop offset="50%" stop-color="#f1c5ad" /><stop offset="100%" stop-color="#b47478" /></linearGradient>
-            <linearGradient id="bq-euca" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7eb39c" /><stop offset="62%" stop-color="#3f7560" /><stop offset="100%" stop-color="#1b3c30" /></linearGradient>
-            <linearGradient id="bq-euca-soft" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99c8b3" /><stop offset="100%" stop-color="#2c5948" /></linearGradient>
-            <linearGradient id="bq-calyx" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6eb38c" /><stop offset="100%" stop-color="#1d4935" /></linearGradient>
-            <linearGradient id="bq-stem" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#183f2e" /><stop offset="50%" stop-color="#3f8967" /><stop offset="100%" stop-color="#153728" /></linearGradient>
-            <radialGradient id="bq-gypso" cx="40%" cy="35%" r="60%"><stop offset="0%" stop-color="#ffffff" /><stop offset="70%" stop-color="#fff2f7" /><stop offset="100%" stop-color="#f0c7d9" /></radialGradient>
-
-            <linearGradient id="bq-peony-blush-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fff6fa" /><stop offset="100%" stop-color="#df7ca8" /></linearGradient>
-            <linearGradient id="bq-peony-blush-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffd2e4" /><stop offset="100%" stop-color="#bd4f82" /></linearGradient>
-            <linearGradient id="bq-peony-blush-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f297bf" /><stop offset="100%" stop-color="#8b2957" /></linearGradient>
-
-            <linearGradient id="bq-peony-lav-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f8ecff" /><stop offset="100%" stop-color="#a769c7" /></linearGradient>
-            <linearGradient id="bq-peony-lav-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#e3c5f8" /><stop offset="100%" stop-color="#7f43a1" /></linearGradient>
-            <linearGradient id="bq-peony-lav-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#c38ce4" /><stop offset="100%" stop-color="#562573" /></linearGradient>
-
-            <linearGradient id="bq-rose-p1-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffe5ef" /><stop offset="100%" stop-color="#cf5d91" /></linearGradient>
+            <linearGradient id="bq-paper-back" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#f7dde7" /><stop offset="52%" stop-color="#dfa9be" /><stop offset="100%" stop-color="#9e6480" /></linearGradient>
+            <linearGradient id="bq-paper-wing-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fdebf2" /><stop offset="55%" stop-color="#e3b1c5" /><stop offset="100%" stop-color="#aa708c" /></linearGradient>
+            <linearGradient id="bq-paper-wing-r" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f9e2eb" /><stop offset="58%" stop-color="#dba4ba" /><stop offset="100%" stop-color="#9d6380" /></linearGradient>
+            <linearGradient id="bq-tissue" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fff8fa" stop-opacity="0.92" /><stop offset="100%" stop-color="#f8d8e6" stop-opacity="0.56" /></linearGradient>
+            <linearGradient id="bq-paper-front-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fae5ed" /><stop offset="55%" stop-color="#e2afc3" /><stop offset="100%" stop-color="#a56a87" /></linearGradient>
+            <linearGradient id="bq-paper-front-r" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f6dce6" /><stop offset="60%" stop-color="#d79eb5" /><stop offset="100%" stop-color="#965b78" /></linearGradient>
+            <linearGradient id="bq-paper-cuff" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#c387a2" /><stop offset="100%" stop-color="#7c4b66" /></linearGradient>
+            <linearGradient id="bq-ribbon-band" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a96b6f" /><stop offset="32%" stop-color="#efc6b3" /><stop offset="50%" stop-color="#fff1e8" /><stop offset="68%" stop-color="#e6b8a2" /><stop offset="100%" stop-color="#9d5f66" /></linearGradient>
+            <linearGradient id="bq-ribbon-loop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8dfd1" /><stop offset="48%" stop-color="#e6b59f" /><stop offset="100%" stop-color="#b47577" /></linearGradient>
+            <linearGradient id="bq-gold-heart" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#fff5eb" /><stop offset="48%" stop-color="#ecc0a9" /><stop offset="100%" stop-color="#ba7c7e" /></linearGradient>
+            <linearGradient id="bq-euca" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6fa58e" /><stop offset="65%" stop-color="#3c6f5c" /><stop offset="100%" stop-color="#1e4034" /></linearGradient>
+            <linearGradient id="bq-euca-soft" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#87b9a2" /><stop offset="100%" stop-color="#2e5949" /></linearGradient>
+            <linearGradient id="bq-calyx" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#63a581" /><stop offset="100%" stop-color="#1f4c38" /></linearGradient>
+            <linearGradient id="bq-stem" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#194230" /><stop offset="50%" stop-color="#3b8262" /><stop offset="100%" stop-color="#173b2b" /></linearGradient>
+            <radialGradient id="bq-gypso" cx="40%" cy="35%" r="60%"><stop offset="0%" stop-color="#ffffff" /><stop offset="70%" stop-color="#ffeef4" /><stop offset="100%" stop-color="#efc6d8" /></radialGradient>
+            <linearGradient id="bq-rose-p1-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffe0ec" /><stop offset="100%" stop-color="#cf5d91" /></linearGradient>
             <linearGradient id="bq-rose-p1-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f79dc2" /><stop offset="100%" stop-color="#aa376c" /></linearGradient>
             <linearGradient id="bq-rose-p1-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#dc6a9d" /><stop offset="100%" stop-color="#7c1d4c" /></linearGradient>
-            <linearGradient id="bq-rose-c-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fffaf6" /><stop offset="100%" stop-color="#f3c1d2" /></linearGradient>
-            <linearGradient id="bq-rose-c-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffeff4" /><stop offset="100%" stop-color="#e595b4" /></linearGradient>
+            <linearGradient id="bq-rose-c-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fff9f5" /><stop offset="100%" stop-color="#f3c1d2" /></linearGradient>
+            <linearGradient id="bq-rose-c-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffebf2" /><stop offset="100%" stop-color="#e595b4" /></linearGradient>
             <linearGradient id="bq-rose-c-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f5b8cf" /><stop offset="100%" stop-color="#c35b87" /></linearGradient>
-            <linearGradient id="bq-rose-d-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#ffc5dc" /><stop offset="100%" stop-color="#a83265" /></linearGradient>
+            <linearGradient id="bq-rose-d-o" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#f9bfd6" /><stop offset="100%" stop-color="#a83265" /></linearGradient>
             <linearGradient id="bq-rose-d-m" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#e67aa7" /><stop offset="100%" stop-color="#841c4a" /></linearGradient>
             <linearGradient id="bq-rose-d-i" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#c5497e" /><stop offset="100%" stop-color="#5d1033" /></linearGradient>
-
-            <radialGradient id="bq-aura-pink" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff2f7" stop-opacity="0.96" /><stop offset="52%" stop-color="#f49abf" stop-opacity="0.48" /><stop offset="100%" stop-color="#f49abf" stop-opacity="0" /></radialGradient>
-            <radialGradient id="bq-aura-lav" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f8efff" stop-opacity="0.94" /><stop offset="52%" stop-color="#c9a7f5" stop-opacity="0.48" /><stop offset="100%" stop-color="#c9a7f5" stop-opacity="0" /></radialGradient>
+            <radialGradient id="bq-aura-pink" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffeef5" stop-opacity="0.95" /><stop offset="52%" stop-color="#f49abf" stop-opacity="0.46" /><stop offset="100%" stop-color="#f49abf" stop-opacity="0" /></radialGradient>
+            <radialGradient id="bq-aura-lav" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f6ebff" stop-opacity="0.92" /><stop offset="52%" stop-color="#c9a7f5" stop-opacity="0.46" /><stop offset="100%" stop-color="#c9a7f5" stop-opacity="0" /></radialGradient>
           </defs>
-
           <g class="bq-layer-wrap-back">
-            <path d="M114 114 Q210 46 306 114 L258 364 L162 364 Z" fill="url(#bq-paper-back)" />
-            <path d="M172 358 L54 148 Q106 94 166 102 L210 342 Z" fill="url(#bq-paper-wing-l)" />
-            <path d="M248 358 L366 148 Q314 94 254 102 L210 342 Z" fill="url(#bq-paper-wing-r)" />
-            <path d="M88 168 Q124 110 162 130 Q186 78 210 112 Q236 78 260 130 Q298 110 332 168 L268 320 L152 320 Z" fill="url(#bq-tissue)" />
-            <path d="M58 150 Q108 98 164 104" fill="none" stroke="rgba(255,252,254,0.62)" stroke-width="1.3" />
-            <path d="M362 150 Q312 98 256 104" fill="none" stroke="rgba(255,252,254,0.52)" stroke-width="1.3" />
+            <path d="M126 112 Q210 56 294 112 L254 360 L166 360 Z" fill="url(#bq-paper-back)" />
+            <path d="M174 356 L66 154 Q112 104 166 106 L210 342 Z" fill="url(#bq-paper-wing-l)" />
+            <path d="M246 356 L354 154 Q308 104 254 106 L210 342 Z" fill="url(#bq-paper-wing-r)" />
+            <path d="M98 168 Q128 118 164 134 Q188 88 214 116 Q240 86 264 134 Q296 118 322 168 L264 316 L156 316 Z" fill="url(#bq-tissue)" />
+            <path d="M68 156 Q112 106 164 108" fill="none" stroke="rgba(255,248,252,0.52)" stroke-width="1.3" />
+            <path d="M352 156 Q308 106 256 108" fill="none" stroke="rgba(255,248,252,0.48)" stroke-width="1.3" />
           </g>
-
           <g class="bq-layer-stems">
-            <path d="M184 220 C192 310, 196 396, 184 476" fill="none" stroke="url(#bq-stem)" stroke-width="7.2" stroke-linecap="round" />
-            <path d="M202 206 C204 310, 206 398, 201 480" fill="none" stroke="url(#bq-stem)" stroke-width="7.6" stroke-linecap="round" />
-            <path d="M218 206 C216 310, 214 398, 219 480" fill="none" stroke="url(#bq-stem)" stroke-width="7.4" stroke-linecap="round" />
-            <path d="M236 220 C228 310, 224 396, 236 474" fill="none" stroke="url(#bq-stem)" stroke-width="6.8" stroke-linecap="round" />
+            <path d="M192 220 C196 310, 198 395, 186 474" fill="none" stroke="url(#bq-stem)" stroke-width="7.2" stroke-linecap="round" />
+            <path d="M204 210 C205 310, 206 398, 201 478" fill="none" stroke="url(#bq-stem)" stroke-width="7.6" stroke-linecap="round" />
+            <path d="M216 210 C215 310, 214 398, 219 478" fill="none" stroke="url(#bq-stem)" stroke-width="7.4" stroke-linecap="round" />
+            <path d="M228 220 C224 310, 222 395, 234 472" fill="none" stroke="url(#bq-stem)" stroke-width="6.8" stroke-linecap="round" />
+            <path d="M199 354 L182 470" fill="none" stroke="#183f2e" stroke-width="4.2" stroke-linecap="round" />
+            <path d="M222 354 L238 468" fill="none" stroke="#1c4936" stroke-width="4.0" stroke-linecap="round" />
           </g>
-
           <g class="bq-layer-foliage">
-            ${buildEucalyptus(184, 294, 78, 168, 1)}
-            ${buildEucalyptus(236, 294, 342, 168, -1)}
-            ${buildEucalyptus(196, 252, 122, 114, 1)}
-            ${buildEucalyptus(224, 252, 298, 114, -1)}
-            <path d="M174 306 C130 258, 94 208, 86 164 C122 184, 156 224, 190 290 Z" fill="url(#bq-euca)" opacity="0.9" />
-            <path d="M246 306 C290 258, 326 208, 334 164 C298 184, 264 224, 230 290 Z" fill="url(#bq-euca)" opacity="0.9" />
+            ${buildEucalyptus(188, 290, 92, 178, 1)}
+            ${buildEucalyptus(232, 290, 328, 178, -1)}
+            ${buildEucalyptus(198, 250, 134, 128, 1)}
+            ${buildEucalyptus(222, 250, 286, 128, -1)}
+            <path d="M180 302 C142 260, 108 214, 100 176 C132 192, 162 228, 192 288 Z" fill="url(#bq-euca)" opacity="0.88" />
+            <path d="M240 302 C278 260, 312 214, 320 176 C288 192, 258 228, 228 288 Z" fill="url(#bq-euca)" opacity="0.88" />
           </g>
-
           <g class="bq-layer-fillers">
-            ${buildBabysBreath(120, 146, 1.02)}
-            ${buildBabysBreath(300, 144, 1.02)}
-            ${buildBabysBreath(98, 228, 0.96)}
-            ${buildBabysBreath(322, 226, 0.96)}
-            ${buildBabysBreath(166, 116, 0.9)}
-            ${buildBabysBreath(254, 116, 0.9)}
-            ${buildBabysBreath(210, 192, 0.94)}
-            ${buildBudSVG(102, 178, -32, 0.92, "#f6a9c8", "#ffd8e7", 587.33, "A tiny blush bud waiting to open for you.")}
-            ${buildBudSVG(318, 178, 32, 0.92, "#d5b0f5", "#e8d4ff", 659.25, "A quiet lavender bud kept for brighter mornings.")}
+            ${buildBabysBreath(136, 152, 0.96)}
+            ${buildBabysBreath(284, 150, 0.98)}
+            ${buildBabysBreath(114, 232, 0.92)}
+            ${buildBabysBreath(306, 230, 0.9)}
+            ${buildBabysBreath(176, 132, 0.85)}
+            ${buildBabysBreath(246, 132, 0.86)}
+            ${buildBabysBreath(210, 200, 0.9)}
           </g>
-
           <g class="bq-layer-blooms">
-            ${buildBouquetTulipSVG(126, 190, -26, 0.92, "lavender", "0.48s", "For the quiet calm you bring to my days.", "#cfb0f6", 523.25, "bq-aura-lav")}
-            ${buildBouquetTulipSVG(294, 190, 26, 0.92, "pearl", "0.52s", "For your gentle grace that never tries too hard.", "#fbc4d8", 698.46, "bq-aura-pink")}
-            ${buildPeonySVG(166, 148, -10, 0.84, { outer: "bq-peony-lav-o", mid: "bq-peony-lav-m", inner: "bq-peony-lav-i", core: "#5c277a" }, "0.58s", "Soft, layered, and unforgettable — a little like you.", "#e4c6fa", 587.33, "bq-aura-lav")}
-            ${buildPeonySVG(254, 148, 10, 0.84, { outer: "bq-peony-blush-o", mid: "bq-peony-blush-m", inner: "bq-peony-blush-i", core: "#8f2c5b" }, "0.62s", "Because you deserve full, generous blooms on ordinary nights.", "#ffd8e7", 659.25, "bq-aura-pink")}
-            ${buildBouquetTulipSVG(210, 128, 0, 1.08, "blush", "0.68s", "If I could pick one bloom for forever, it would still be you.", "#ffd8e7", 783.99, "bq-aura-pink")}
-            ${buildBouquetTulipSVG(140, 248, -30, 0.86, "rose", "0.74s", "A small pink promise to always cheer for your smile.", "#f49abf", 554.37, "bq-aura-pink")}
-            ${buildBouquetTulipSVG(280, 248, 30, 0.86, "berry", "0.78s", "Some days feel brighter simply because you exist.", "#ec8ab5", 622.25, "bq-aura-pink")}
-            ${buildRoseSVG(164, 256, 0.9, { outer: "bq-rose-p1-o", mid: "bq-rose-p1-m", inner: "bq-rose-p1-i", core: "#6d1741", spark: "#f79dc2" }, "0.84s", "Every word in here was placed with you in mind, Fatema.", 659.25, "bq-aura-pink")}
-            ${buildRoseSVG(256, 256, 0.9, { outer: "bq-rose-d-o", mid: "bq-rose-d-m", inner: "bq-rose-d-i", core: "#560e2e", spark: "#f9bfd6" }, "0.90s", "For the warmth you leave behind long after a moment passes.", 698.46, "bq-aura-pink")}
-            ${buildRoseSVG(210, 236, 1.04, { outer: "bq-rose-c-o", mid: "bq-rose-c-m", inner: "bq-rose-c-i", core: "#ba4f7b", spark: "#fff0f4" }, "0.98s", "This whole little bouquet is simply me saying: you matter deeply.", 783.99, "bq-aura-pink")}
+            ${buildBouquetTulipSVG(134, 196, -24, 0.9, "lavender", "0.52s", "For the quiet calm you bring to my days.", "#cfb0f6", 523.25, "bq-aura-lav")}
+            ${buildBouquetTulipSVG(286, 196, 24, 0.9, "pearl", "0.56s", "For your gentle grace that never tries too hard.", "#fbc4d8", 698.46, "bq-aura-pink")}
+            ${buildBouquetTulipSVG(172, 162, -12, 0.96, "plum", "0.62s", "Every little thought of you turns into something soft.", "#d39be6", 587.33, "bq-aura-lav")}
+            ${buildBouquetTulipSVG(248, 162, 12, 0.96, "orchid", "0.66s", "Because you deserve flowers for no reason at all.", "#d8a8f4", 659.25, "bq-aura-lav")}
+            ${buildBouquetTulipSVG(210, 146, 0, 1.06, "blush", "0.72s", "If I could pick one bloom for forever, it would still be you.", "#ffd8e7", 783.99, "bq-aura-pink")}
+            ${buildBouquetTulipSVG(146, 246, -28, 0.86, "rose", "0.78s", "A small pink promise to always cheer for your smile.", "#f49abf", 554.37, "bq-aura-pink")}
+            ${buildBouquetTulipSVG(274, 246, 28, 0.86, "berry", "0.82s", "Some days feel brighter simply because you exist.", "#ec8ab5", 622.25, "bq-aura-pink")}
+            ${buildRoseSVG(168, 256, 0.88, { outer: "bq-rose-p1-o", mid: "bq-rose-p1-m", inner: "bq-rose-p1-i", core: "#6d1741", spark: "#f79dc2" }, "0.88s", "Every word in here was placed with you in mind, Fatema.", 659.25, "bq-aura-pink")}
+            ${buildRoseSVG(252, 256, 0.88, { outer: "bq-rose-d-o", mid: "bq-rose-d-m", inner: "bq-rose-d-i", core: "#560e2e", spark: "#f9bfd6" }, "0.94s", "For the warmth you leave behind long after a moment passes.", 698.46, "bq-aura-pink")}
+            ${buildRoseSVG(210, 244, 0.98, { outer: "bq-rose-c-o", mid: "bq-rose-c-m", inner: "bq-rose-c-i", core: "#ba4f7b", spark: "#fff0f4" }, "1.02s", "This whole little bouquet is simply me saying: you matter deeply.", 783.99, "bq-aura-pink")}
           </g>
-
           <g class="bq-layer-wrap-front">
-            <path d="M174 348 L154 438 Q210 452 266 438 L246 348 Z" fill="url(#bq-paper-cuff)" />
-            <path d="M174 348 L154 438 Q182 445 206 446 L210 348 Z" fill="rgba(255, 226, 238, 0.25)" />
-            <path d="M84 248 L174 354 L228 352 L214 292 Q144 274 84 248 Z" fill="url(#bq-paper-front-l)" />
-            <path d="M336 248 L246 354 L192 354 L212 288 Q276 274 336 248 Z" fill="url(#bq-paper-front-r)" />
-            <path d="M86 250 Q144 276 212 292" fill="none" stroke="rgba(255, 250, 253, 0.62)" stroke-width="1.4" stroke-linecap="round" />
-            <path d="M334 250 Q274 276 212 290" fill="none" stroke="rgba(255, 250, 253, 0.48)" stroke-width="1.2" stroke-linecap="round" />
+            <path d="M174 348 L156 436 Q210 450 264 436 L246 348 Z" fill="url(#bq-paper-cuff)" />
+            <path d="M174 348 L156 436 Q182 443 206 444 L210 348 Z" fill="rgba(255, 224, 236, 0.22)" />
+            <path d="M90 250 L174 352 L226 350 L214 294 Q146 276 90 250 Z" fill="url(#bq-paper-front-l)" />
+            <path d="M330 250 L246 352 L192 352 L212 290 Q274 276 330 250 Z" fill="url(#bq-paper-front-r)" />
+            <path d="M92 252 Q146 278 212 294" fill="none" stroke="rgba(255, 248, 252, 0.56)" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M328 252 Q272 278 212 292" fill="none" stroke="rgba(255, 248, 252, 0.44)" stroke-width="1.2" stroke-linecap="round" />
           </g>
-
           <g class="bq-layer-ribbon">
-            <rect x="167" y="340" width="86" height="16" rx="8" fill="url(#bq-ribbon-band)" />
-            <path d="M204 355 C188 384, 162 406, 142 434 L162 429 L168 440 C188 410, 202 385, 210 356 Z" fill="url(#bq-ribbon-loop)" />
-            <path d="M216 355 C232 384, 258 406, 278 434 L258 429 L252 440 C232 410, 218 385, 210 356 Z" fill="url(#bq-ribbon-loop)" />
-            <path d="M206 348 C182 324, 136 318, 136 346 C136 370, 176 368, 206 352 Z" fill="url(#bq-ribbon-loop)" stroke="rgba(255,248,242,0.48)" stroke-width="0.9" />
-            <path d="M198 349 C178 336, 152 336, 150 348" fill="none" stroke="rgba(122,60,72,0.34)" stroke-width="1.3" stroke-linecap="round" />
-            <path d="M214 348 C238 324, 284 318, 284 346 C284 370, 244 368, 214 352 Z" fill="url(#bq-ribbon-loop)" stroke="rgba(255,248,242,0.48)" stroke-width="0.9" />
-            <path d="M222 349 C242 336, 268 336, 270 348" fill="none" stroke="rgba(122,60,72,0.34)" stroke-width="1.3" stroke-linecap="round" />
-            <rect x="198" y="337" width="24" height="22" rx="7.5" fill="url(#bq-ribbon-band)" />
+            <rect x="169" y="341" width="82" height="15" rx="7.5" fill="url(#bq-ribbon-band)" />
+            <path d="M204 355 C190 382, 166 404, 148 430 L165 426 L170 436 C188 408, 202 384, 210 356 Z" fill="url(#bq-ribbon-loop)" />
+            <path d="M216 355 C230 382, 254 404, 272 430 L255 426 L250 436 C232 408, 218 384, 210 356 Z" fill="url(#bq-ribbon-loop)" />
+            <path d="M206 348 C184 326, 142 320, 142 346 C142 368, 178 366, 206 352 Z" fill="url(#bq-ribbon-loop)" stroke="rgba(255,244,236,0.4)" stroke-width="0.9" />
+            <path d="M198 349 C180 338, 156 338, 154 348" fill="none" stroke="rgba(122,60,72,0.34)" stroke-width="1.3" stroke-linecap="round" />
+            <path d="M214 348 C236 326, 278 320, 278 346 C278 368, 242 366, 214 352 Z" fill="url(#bq-ribbon-loop)" stroke="rgba(255,244,236,0.4)" stroke-width="0.9" />
+            <path d="M222 349 C240 338, 264 338, 266 348" fill="none" stroke="rgba(122,60,72,0.34)" stroke-width="1.3" stroke-linecap="round" />
+            <rect x="199" y="338" width="22" height="21" rx="7" fill="url(#bq-ribbon-band)" />
             <g class="bq-charm-sway">
-              <line x1="210" y1="359" x2="210" y2="382" stroke="#f5d5c3" stroke-width="1.4" />
-              <circle cx="210" cy="382" r="2.3" fill="#fff6ee" />
-              <path d="M210 401 C201 393, 197 386, 202 382 C206 380, 209 382, 210 385 C211 382, 214 380, 218 382 C223 386, 219 393, 210 401 Z" fill="url(#bq-gold-heart)" stroke="rgba(255,250,245,0.72)" stroke-width="0.8" />
+              <line x1="210" y1="359" x2="210" y2="381" stroke="#f2ceb8" stroke-width="1.4" />
+              <circle cx="210" cy="381" r="2.2" fill="#fff2e8" />
+              <path d="M210 399 C202 392, 198 386, 203 382 C206 380, 209 382, 210 385 C211 382, 214 380, 217 382 C222 386, 218 392, 210 399 Z" fill="url(#bq-gold-heart)" stroke="rgba(255,248,242,0.68)" stroke-width="0.8" />
             </g>
           </g>
         </svg>
       `;
     }
+
+    function buildMotes() {
+      if (!motesLayer) return;
+      const colors = ["rgba(255, 224, 236, 0.88)", "rgba(244, 154, 191, 0.82)", "rgba(201, 167, 245, 0.8)"];
+      let html = "";
+      for (let i = 0; i < 18; i++) {
+        const mx = (12 + Math.random() * 76).toFixed(1) + "%";
+        const my = (28 + Math.random() * 58).toFixed(1) + "%";
+        const ms = (2.6 + Math.random() * 3.2).toFixed(1) + "px";
+        const mc = colors[i % colors.length];
+        const mdur = (6.2 + Math.random() * 5.2).toFixed(1) + "s";
+        const mdelay = (-Math.random() * 6).toFixed(1) + "s";
+        const mdx = ((Math.random() - 0.5) * 32).toFixed(0) + "px";
+        html += `<span class="bq-mote" style="--mx:${mx};--my:${my};--ms:${ms};--mc:${mc};--mdur:${mdur};--mdelay:${mdelay};--mdx:${mdx};"></span>`;
+      }
+      motesLayer.innerHTML = html;
+    }
+
+    function showWhisper(msg) {
+      if (!whisper || !msg) return;
+      window.clearTimeout(swapTimer);
+      whisper.classList.add("is-swapping");
+      swapTimer = window.setTimeout(() => {
+        whisper.textContent = msg;
+        whisper.classList.add("is-message");
+        whisper.classList.remove("is-swapping");
+      }, 220);
+    }
+
+    function popFlower(el, evt) {
+      if (!el) return;
+      el.classList.remove("is-popping");
+      void el.offsetWidth;
+      el.classList.add("is-popping");
+      const rect = el.getBoundingClientRect();
+      const cx = evt && typeof evt.clientX === "number" && evt.clientX > 0 ? evt.clientX : rect.left + rect.width * 0.5;
+      const cy = evt && typeof evt.clientY === "number" && evt.clientY > 0 ? evt.clientY : rect.top + rect.height * 0.45;
+      Atmosphere.burstAt(cx, cy, el.dataset.spark || "#ffd8e7", 14);
+      AudioEngine.playChime(Number(el.dataset.note) || 783.99);
+      showWhisper(el.dataset.message);
+      window.clearTimeout(el._popTimer);
+      el._popTimer = window.setTimeout(() => el.classList.remove("is-popping"), 880);
+    }
+
+    function build() {
+      if (built || !wrap) return;
+      built = true;
+      buildBouquetSVG();
+      buildMotes();
+      wrap.addEventListener("click", (e) => {
+        const flower = e.target.closest(".bq-flower");
+        if (!flower) return;
+        e.stopPropagation();
+        popFlower(flower, e);
+      });
+      wrap.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const flower = e.target.closest(".bq-flower");
+        if (!flower) return;
+        e.preventDefault();
+        popFlower(flower, null);
+      });
+    }
+
+    function enter() {
+      build();
+      if (!stage || !showcase) return;
+      window.clearTimeout(revealTimer);
+      stage.classList.remove("is-revealed");
+      showcase.classList.remove("is-revealed");
+      window.requestAnimationFrame(() => {
+        revealTimer = window.setTimeout(() => {
+          stage.classList.add("is-revealed");
+          showcase.classList.add("is-revealed");
+        }, 60);
+      });
+    }
+
+    function reset() {
+      if (stage) stage.classList.remove("is-revealed");
+      if (showcase) showcase.classList.remove("is-revealed");
+      if (whisper) {
+        whisper.classList.remove("is-message", "is-swapping");
+        whisper.textContent = defaultWhisper;
+      }
+    }
+
+    return { build, enter, reset };
+  })();
 
   /* ==========================================================================
      5. SCENE 04 — 3D ENVELOPE, BREAKING WAX SEAL & TYPEWRITER LOVE LETTER
