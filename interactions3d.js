@@ -1,7 +1,7 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — 3D INTERACTIONS (interactions3d.js) v1
+   A GARDEN MADE OF YOU — 3D INTERACTIONS (interactions3d.js) v2
    Three.js r128 · 21 Collectible Flowers · 8 Bilingual Notes · Wish Pond
-   Butterfly Scatter · Gazebo Letter Finale · Bouquet Drawer · LocalStorage
+   Butterfly Scatter · Gazebo Letter -> Scene 04 · Bouquet Drawer · LocalStorage
    ========================================================================== */
 (function () {
   "use strict";
@@ -785,7 +785,7 @@
     setTimeout(function () {
       finalePending = false;
       hadEnteredGarden = true;
-      g3d.goScene(5);
+      g3d.goScene(4);
     }, 780);
   }
 
