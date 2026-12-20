@@ -1,7 +1,7 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — STEP 1 UPGRADE PACK (v3.js) — FINAL
+   A GARDEN MADE OF YOU — STEP 1 UPGRADE PACK (v3.js) — FINAL (GitHub Pages)
    - EN | বাংলা Letter Toggle with crisp Noto Serif Bengali typography
-   - Two-Way Wish Delivery (Netlify Forms POST + Share/Copy buttons)
+   - Two-Way Wish Delivery (GitHub Pages Share/Copy + Netlify Forms fallback)
    - Synced Lyrics Bar tied to window.__gardenSong (with Shift+L logger)
    - Safe DOM lookup inside init() so script placement never breaks anything
    ========================================================================== */
@@ -17,8 +17,8 @@
     salutation: "Dear Fatema,",
     paragraphs: [
       "I know I can't hand you a real bouquet tonight, so I tried to build a small garden that stays alive whenever you want to look at it.",
-      "Every color here — every tulip, rose, and lily — is meant to remind you of me..",
-      "Talking to you gives me a kind of peace that's hard to describe. Maybe having you in my life is my greatest blessing.After everything we've been through, the fact that you still love me the way you always have means more to me than I can put into words..",
+      "Every color here — every tulip, rose, and lily — is meant to remind you of me.",
+      "Talking to you gives me a kind of peace that's hard to describe. Maybe having you in my life is my greatest blessing. After everything we've been through, the fact that you still love me the way you always have means more to me than I can put into words.",
       "Whenever a day feels heavy or quiet, I hope you remember this little corner of the internet — and remember that somewhere, there's someone who is always thinking of you with all their heart."
     ],
     closing: "Always cheering for you,",
@@ -35,7 +35,7 @@
       "আজ রাতে হয়তো তোমার হাতে সত্যিকারের একগুচ্ছ ফুল তুলে দিতে পারছি না, তাই এমন একটা ছোট্ট বাগান বানানোর চেষ্টা করলাম—যখন ইচ্ছে করবে, যেন এখানে এসে একটু দেখে নিতে পারো।",
       "এখানকার প্রতিটি রঙ—প্রতিটি টিউলিপ, গোলাপ আর লিলি—তোমাকে আমার কথা মনে করিয়ে দিবে।",
       "তোমার সাথে কথা বলে আমি আলাদা একটা শান্তি পাই। হয়তো তোমাকে পাওয়াটা আমার জন্য সৌভাগ্যের নাহলে এতোকিছুর পরেও এখনো তুই আমাকে আগের মতোই ভালোবাসো।",
-      "কোনো দিন যদি খুব ক্লান্ত বা চুপচাপ মনে হয়, তবে এই ছোট্ট জায়গাটার কথা মনে রেখো—আর মনে রেখো, কোথাও কেউ একজন সবসময় মন থেকে তোমার তোমার কথা ভাবতেছে।"
+      "কোনো দিন যদি খুব ক্লান্ত বা চুপচাপ মনে হয়, তবে এই ছোট্ট জায়গাটার কথা মনে রেখো—আর মনে রেখো, কোথাও কেউ একজন সবসময় মন থেকে তোমার কথা ভাবতেছে।"
     ],
     closing: "সবসময় তোমার অপেক্ষায়,",
     signature: "রিফাত",
@@ -366,7 +366,7 @@
   })();
 
   /* ========================================================================
-     2. SCENE 06 — TWO-WAY WISH DELIVERY (NETLIFY FORMS + SHARE / COPY)
+     2. SCENE 06 — TWO-WAY WISH DELIVERY (GITHUB PAGES SHARE/COPY + NETLIFY)
      ======================================================================== */
   const WishDelivery = (() => {
     let sceneEl = null;
@@ -403,7 +403,21 @@
       if (noteMsg) setDeliveryNote(noteMsg);
     }
 
+    function isStaticNoFormHost() {
+      return (
+        window.location.protocol === "file:" ||
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.hostname.endsWith(".github.io")
+      );
+    }
+
     async function postToNetlify(wishText) {
+      if (isStaticNoFormHost()) {
+        revealMetaRow(`Saved in your sky — tap Send to ${V3_CONFIG.senderName} or Copy below`);
+        return;
+      }
+
       const payload = new URLSearchParams({
         "form-name": V3_CONFIG.netlifyFormName,
         "bot-field": "",
@@ -411,16 +425,6 @@
         mood: document.body.dataset.v2Mood || "midnight",
         sent_at: new Date().toISOString()
       });
-
-      const isLocal =
-        window.location.protocol === "file:" ||
-        window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1";
-
-      if (isLocal) {
-        revealMetaRow("Preview mode — share or copy below");
-        return;
-      }
 
       try {
         const res = await fetch("/", {
@@ -439,14 +443,18 @@
     }
 
     function handleWishSent(rawText) {
-      const clean = String(rawText || "").trim().slice(0, 56);
+      const clean = String(rawText || "").trim().slice(0, 120);
       if (!clean) return;
       const now = Date.now();
       if (clean === lastSentText && now - lastSentAt < 400) return;
       lastSentText = clean;
       lastSentAt = now;
       lastWish = clean;
-      revealMetaRow("Sending wish quietly...");
+      revealMetaRow(
+        isStaticNoFormHost()
+          ? `Saved in your sky — tap Send to ${V3_CONFIG.senderName} or Copy below`
+          : "Sending wish quietly..."
+      );
       postToNetlify(clean);
     }
 
@@ -737,7 +745,6 @@
           injectVinylToggle();
           if (tryBindSong()) window.clearInterval(poll);
         }, 700);
-        window.setTimeout(() => window.clearInterval(poll), 25000);
       }
     }
 

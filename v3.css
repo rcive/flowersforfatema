@@ -9,11 +9,21 @@
 :root {
   --v3-bn-serif: "Noto Serif Bengali", "Hind Siliguri", Georgia, serif;
   --v3-bn-sans: "Hind Siliguri", sans-serif;
-  --v3-accent: var(--v2-accent, #f49abf);
-  --v3-glow: var(--v2-glow, rgba(244, 154, 191, 0.4));
+  --v3-accent: #f49abf;
+  --v3-glow: rgba(244, 154, 191, 0.42);
   --v3-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --v3-safe-top: var(--safe-top, env(safe-area-inset-top, 0px));
   --v3-safe-bottom: var(--safe-bottom, env(safe-area-inset-bottom, 0px));
+}
+
+body[data-v2-mood="rain"] {
+  --v3-accent: #9fd0f7;
+  --v3-glow: rgba(142, 194, 245, 0.42);
+}
+
+body[data-v2-mood="golden"] {
+  --v3-accent: #ffd08d;
+  --v3-glow: rgba(255, 196, 128, 0.46);
 }
 
 /* --------------------------------------------------------------------------
@@ -40,8 +50,11 @@
 }
 
 .v3-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 44px;
-  height: 26px;
+  height: 30px;
   padding: 0 10px;
   border: none;
   border-radius: 999px;
@@ -49,7 +62,9 @@
   color: rgba(84, 42, 62, 0.72);
   font-size: 0.68rem;
   font-weight: 500;
+  line-height: 1;
   letter-spacing: 0.06em;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
 }
@@ -170,6 +185,7 @@
   font-size: 0.66rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
 }
@@ -183,6 +199,11 @@
   transform: scale(0.95);
 }
 
+.v3-wish-action-btn:focus-visible {
+  outline: 2px solid var(--v2-accent, var(--v3-accent));
+  outline-offset: 2px;
+}
+
 .v3-wish-action-btn svg {
   width: 12px;
   height: 12px;
@@ -192,7 +213,7 @@
 .v3-wish-action-btn.is-primary {
   color: #26101f;
   border-color: rgba(255, 240, 226, 0.55);
-  background: linear-gradient(135deg, #fff0de 0%, var(--v3-accent) 100%);
+  background: linear-gradient(135deg, #fff0de 0%, var(--v2-accent, var(--v3-accent)) 100%);
   font-weight: 500;
 }
 
@@ -204,7 +225,8 @@
 
 .v3-delivery-note {
   width: 100%;
-  font-size: 0.62rem;
+  text-align: center;
+  font-size: 0.7rem;
   letter-spacing: 0.07em;
   color: rgba(255, 228, 204, 0.72);
   margin-top: 1px;
@@ -219,10 +241,12 @@
   top: calc(54px + var(--v3-safe-top));
   left: 50%;
   z-index: 48;
+  box-sizing: border-box;
   width: min(88vw, 520px);
-  padding: 6px 14px;
+  padding: 5px 14px;
   border-radius: 999px;
   text-align: center;
+  text-wrap: balance;
   pointer-events: none;
   opacity: 0;
   transform: translate3d(-50%, -6px, 0);
@@ -244,7 +268,7 @@
   color: rgba(255, 244, 240, 0.94);
   text-shadow:
     0 2px 12px rgba(8, 2, 16, 0.92),
-    0 0 18px var(--v3-glow);
+    0 0 18px var(--v2-glow, var(--v3-glow));
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
@@ -260,11 +284,11 @@
   line-height: 1.62;
 }
 
-/* On desktop sit gently above the bottom edge clear of the docks */
+/* On desktop sit gently above the bottom progress dots clear of the docks */
 @media (min-width: 760px) {
   .v3-lyrics {
     top: auto;
-    bottom: calc(16px + var(--v3-safe-bottom));
+    bottom: calc(46px + var(--v3-safe-bottom));
     max-width: min(56vw, 560px);
   }
 }
@@ -286,8 +310,23 @@ body:has(#scene-4.is-active.is-reading) .v3-lyrics {
   font-size: 0.64rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.25s ease, opacity 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease, transform 0.2s ease;
+}
+
+.v3-cc-btn:hover {
+  background: rgba(255, 224, 236, 0.16);
+  border-color: rgba(255, 228, 238, 0.44);
+}
+
+.v3-cc-btn:active {
+  transform: scale(0.95);
+}
+
+.v3-cc-btn:focus-visible {
+  outline: 2px solid var(--v2-accent, var(--v3-accent));
+  outline-offset: 2px;
 }
 
 .v3-cc-btn.is-off {

@@ -1305,7 +1305,7 @@
     function build() {
       if (built || !stage) return;
       built = true;
-      if (recipientEl) recipientEl.textContent = CONFIG.recipient;
+      // if (recipientEl) recipientEl.textContent = CONFIG.recipient;
       if (whisperEl) whisperEl.textContent = "Tap any flower to wake its glow";
       injectExtraDefs();
       injectPondSheen();
@@ -2379,7 +2379,7 @@
             : `${count} saved wishes floating above`
         );
       } else {
-        setStatus("Tap a wish or write your own to light a lantern");
+        setStatus("ইচ্ছা গুলা এইখানে লিখে আকাশে উড়াতে পারবে।");
       }
     }
 
@@ -2487,7 +2487,7 @@
     }
 
     function releaseWish(rawText, evt) {
-      const clean = String(rawText || "").trim().slice(0, 56);
+      const clean = String(rawText || "").trim().slice(0, 120);
       if (!clean) {
         setStatus("Write a word or two first");
         if (inputEl) inputEl.focus();
@@ -2523,7 +2523,7 @@
       if (built || !sceneEl) return;
       built = true;
 
-      if (recipientEl) recipientEl.textContent = CONFIG.recipient;
+      // if (recipientEl) recipientEl.textContent = CONFIG.recipient;
       if (senderEl) senderEl.textContent = CONFIG.sender;
 
       loadWishes();

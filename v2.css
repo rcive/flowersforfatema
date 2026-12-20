@@ -85,20 +85,24 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 }
 
 /* --------------------------------------------------------------------------
-   Chapter Peek Toast (Top-Center)
+   Chapter Peek Toast (Top-Center, clear of mobile top HUD)
    -------------------------------------------------------------------------- */
 
 .v2-toast {
   position: fixed;
-  top: calc(14px + var(--v2-safe-top));
+  top: calc(56px + env(safe-area-inset-top, 0px));
   left: 50%;
   z-index: 65;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
   padding: 6px 14px;
   border-radius: 999px;
   font-size: 0.68rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: rgba(255, 245, 238, 0.94);
   background: rgba(18, 10, 28, 0.72);
   border: 1px solid rgba(255, 224, 236, 0.24);
@@ -183,12 +187,13 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 }
 
 /* --------------------------------------------------------------------------
-   Spinning Vinyl Mini Player (Bottom-Right, lifted above Netlify badge)
+   Spinning Vinyl Mini Player (Bottom-Right, aligned with mood pill)
+   Note: If hosting on Netlify free tier with badge, change 12px->58px & 68px->114px
    -------------------------------------------------------------------------- */
 
 .v2-vinyl-dock {
   position: fixed;
-  bottom: calc(58px + var(--v2-safe-bottom));
+  bottom: calc(12px + var(--v2-safe-bottom));
   right: calc(12px + var(--v2-safe-right));
   z-index: 60;
   display: flex;
@@ -317,7 +322,7 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 
 .v2-player-card {
   position: fixed;
-  bottom: calc(114px + var(--v2-safe-bottom));
+  bottom: calc(68px + var(--v2-safe-bottom));
   right: calc(12px + var(--v2-safe-right));
   width: min(276px, calc(100vw - 24px));
   padding: 13px 14px 12px;
@@ -450,6 +455,11 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   cursor: pointer;
 }
 
+.v2-seek:focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 4px;
+}
+
 .v2-seek::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -482,14 +492,16 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 
 .v2-card-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   margin-top: 10px;
 }
 
 .v2-play-btn {
   flex: 1 1 auto;
+  min-width: 84px;
   min-height: 36px;
   padding: 6px 14px;
   border-radius: 999px;
@@ -498,6 +510,7 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: #211020;
   background: linear-gradient(135deg, #fff2e6 0%, var(--v2-accent) 100%);
   cursor: pointer;
@@ -516,6 +529,11 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   transform: scale(0.96);
 }
 
+.v2-play-btn:focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 2px;
+}
+
 .v2-rain-btn {
   min-height: 36px;
   padding: 6px 11px;
@@ -526,8 +544,23 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   font-size: 0.64rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.25s ease, border-color 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+}
+
+.v2-rain-btn:hover {
+  background: rgba(138, 190, 240, 0.22);
+  border-color: rgba(176, 214, 248, 0.56);
+}
+
+.v2-rain-btn:active {
+  transform: scale(0.95);
+}
+
+.v2-rain-btn:focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 2px;
 }
 
 .v2-rain-btn[hidden] {
