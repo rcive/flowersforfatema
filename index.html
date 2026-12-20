@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="v2.css?v=4" />
   <link rel="stylesheet" href="v3.css?v=3" />
   <link rel="stylesheet" href="v4.css?v=2" />
-  <link rel="stylesheet" href="garden3d.css?v=2" />
+  <link rel="stylesheet" href="garden3d.css?v=3" />
   <link rel="stylesheet" href="bouquet3d.css?v=2" />
 </head>
 <body>
@@ -737,7 +737,32 @@
   <script src="v3.js?v=4"></script>
   <script src="v4.js?v=2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="garden3d.js?v=2"></script>
-  <script src="bouquet3d.js?v=2"></script>
+  <script src="garden3d.js?v=3"></script>
+  <script>
+    /* Ensure Garden3D scene jumps match #progress-nav [data-go-scene] */
+    (function () {
+      if (!window.Garden3D) return;
+      var origGo = window.Garden3D.goScene;
+      window.Garden3D.goScene = function (sceneNum) {
+        if (window.Garden3D.isExploring && window.Garden3D.isExploring()) {
+          window.Garden3D.setExploring(false);
+        }
+        var sm = window.SceneManager;
+        if (sm && (typeof sm.goTo === "function" || typeof sm.go === "function" || typeof sm.setScene === "function")) {
+          origGo(sceneNum);
+          return;
+        }
+        var dot = document.querySelector('#progress-nav [data-go-scene="' + sceneNum + '"], [data-go-scene="' + sceneNum + '"]');
+        if (dot) {
+          dot.click();
+          return;
+        }
+        origGo(sceneNum);
+      };
+    })();
+  </script>
+  <script src="character3d.js?v=1"></script>
+  <script src="interactions3d.js?v=1"></script>
+  <script src="bouquet3d.js?v=3"></script>
 </body>
 </html>
