@@ -1,302 +1,183 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — 3D MULTI-COLOR BOUQUET (bouquet3d.css) v1
-   Full Three.js r128 interactive upgrade for Scene 03 · Zero conflicts
+   3D MULTI-COLOR BOUQUET — bouquet3d.css
+   Premium interactive WebGL Three.js bouquet overlay for Scene 03
    ========================================================================== */
 
-#scene-3.b3d-active {
-  overflow: hidden;
-  isolation: isolate;
-  touch-action: none;
-  overscroll-behavior: none;
-}
-
 #b3d-canvas {
-  position: absolute;
+  position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
-  z-index: 2;
-  touch-action: none;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-#b3d-canvas:active {
+body.b3d-active #b3d-canvas {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+body.b3d-active #b3d-canvas.is-dragging {
   cursor: grabbing;
 }
 
-/* Safely hide only the old static bouquet illustration, never buttons/text */
-.b3d-old-art {
+/* Hide legacy 2D bouquet stage while 3D bouquet is active */
+body.b3d-active #scene-3 .bouquet-stage,
+body.b3d-active #scene-3 .bouquet-showcase,
+body.b3d-active #scene-3 .bouquet-whisper {
   opacity: 0 !important;
-  visibility: hidden !important;
   pointer-events: none !important;
+  visibility: hidden !important;
 }
 
-/* Gentle readability lift for existing title & whisper copy over the 3D scene */
-#scene-3.b3d-active h1,
-#scene-3.b3d-active h2,
-#scene-3.b3d-active h3,
-#scene-3.b3d-active p {
-  text-shadow: 0 2px 16px rgba(10, 4, 20, 0.72), 0 1px 4px rgba(10, 4, 20, 0.85);
-}
-
-/* Soft top/bottom readability scrims so existing text stays crisp */
-#scene-3.b3d-active::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 28%;
-  z-index: 6;
+/* Keep Scene 03 header & footer nav crisp above/below the 3D bouquet */
+body.b3d-active #scene-3 .bouquet-header-copy {
+  position: relative;
+  z-index: 12;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(12, 6, 22, 0.56) 0%, rgba(12, 6, 22, 0.14) 68%, transparent 100%);
+  text-shadow: 0 4px 24px rgba(10, 4, 18, 0.85);
 }
 
-#scene-3.b3d-active::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 26%;
-  z-index: 6;
-  pointer-events: none;
-  background: linear-gradient(0deg, rgba(12, 6, 22, 0.62) 0%, rgba(12, 6, 22, 0.16) 65%, transparent 100%);
+body.b3d-active #scene-3 .bouquet-footer-nav {
+  position: relative;
+  z-index: 12;
+  pointer-events: auto;
 }
 
-/* --------------------------------------------------------------------------
-   Compact Floating Control Bar & Flower Meaning Card
-   -------------------------------------------------------------------------- */
+/* Floating 3D Controls HUD */
 .b3d-ui {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 24;
+  z-index: 11;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.36s ease, visibility 0.36s ease;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 
-#scene-3.is-active.b3d-active .b3d-ui {
+body.b3d-active .b3d-ui {
   opacity: 1;
   visibility: visible;
 }
 
-.b3d-bar-wrap {
-  position: absolute;
+.b3d-pill {
+  pointer-events: auto;
+  position: fixed;
   left: 50%;
-  bottom: calc(134px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  bottom: clamp(78px, 12.5vh, 114px);
   transform: translateX(-50%);
-  width: min(calc(100% - 20px), 520px);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  pointer-events: none;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(24, 12, 36, 0.72);
+  border: 1px solid rgba(255, 224, 238, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(6, 2, 12, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-.b3d-bar {
-  pointer-events: auto;
-  display: flex;
+.b3d-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 244, 249, 0.86);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
-  max-width: 100%;
-  padding: 5px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 232, 242, 0.26);
-  background: rgba(18, 10, 28, 0.64);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 10px 26px rgba(6, 2, 14, 0.42);
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
-  touch-action: pan-x;
-}
-
-.b3d-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.b3d-chip {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 232, 242, 0.16);
-  background: rgba(255, 246, 250, 0.08);
-  color: rgba(255, 246, 244, 0.92);
-  font-family: "Hind Siliguri", "Plus Jakarta Sans", sans-serif;
-  font-size: 0.72rem;
-  font-weight: 500;
+  transition: background 0.22s ease, color 0.22s ease, transform 0.18s ease;
   white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s ease;
 }
 
-.b3d-chip:hover,
-.b3d-chip.is-active {
-  background: linear-gradient(135deg, rgba(244, 154, 191, 0.92), rgba(201, 167, 245, 0.9));
-  border-color: rgba(255, 246, 250, 0.7);
-  color: #1c0c22;
+.b3d-btn:hover {
+  background: rgba(244, 154, 191, 0.18);
+  color: #fff;
 }
 
-.b3d-chip:active {
-  transform: scale(0.94);
+.b3d-btn.is-on {
+  background: linear-gradient(135deg, rgba(244, 154, 191, 0.34), rgba(201, 167, 245, 0.28));
+  color: #fff6fa;
+  box-shadow: inset 0 0 0 1px rgba(255, 216, 231, 0.35);
 }
 
-.b3d-divider {
-  flex: 0 0 auto;
+.b3d-btn:active {
+  transform: scale(0.95);
+}
+
+.b3d-sep {
   width: 1px;
-  height: 18px;
-  background: rgba(255, 232, 242, 0.22);
-  margin: 0 2px;
-}
-
-/* Wrapping paper color swatch dots */
-.b3d-swatches {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 3px;
-}
-
-.b3d-swatch {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 248, 250, 0.45);
-  cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.b3d-swatch:active {
-  transform: scale(0.88);
-}
-
-.b3d-swatch.is-active {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 2px rgba(244, 154, 191, 0.72), 0 2px 8px rgba(0, 0, 0, 0.4);
-  transform: scale(1.1);
-}
-
-.b3d-swatch--blush    { background: linear-gradient(135deg, #f7d1de, #cf5c86); }
-.b3d-swatch--ivory    { background: linear-gradient(135deg, #f6eee2, #c98f6d); }
-.b3d-swatch--lavender { background: linear-gradient(135deg, #dfd4f8, #7c5cc4); }
-
-/* Frosted Flower Guide Popover */
-.b3d-legend {
-  pointer-events: auto;
-  width: min(100%, 360px);
-  max-height: 210px;
-  overflow-y: auto;
-  padding: 12px 14px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 232, 242, 0.28);
-  background: rgba(18, 10, 28, 0.84);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 16px 38px rgba(4, 1, 14, 0.6);
-  color: #fff6f4;
-  font-family: "Hind Siliguri", "Plus Jakarta Sans", sans-serif;
-  opacity: 0;
-  transform: translateY(10px) scale(0.96);
-  visibility: hidden;
-  transition: opacity 0.26s ease, transform 0.26s ease, visibility 0.26s ease;
-}
-
-.b3d-legend.is-open {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  visibility: visible;
-}
-
-.b3d-legend-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(255, 232, 242, 0.16);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: #ffd6e6;
-}
-
-.b3d-legend-close {
-  border: none;
-  background: rgba(255, 246, 250, 0.12);
-  color: #fff6f4;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  cursor: pointer;
-  line-height: 1;
-  font-size: 0.9rem;
-}
-
-.b3d-legend-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 10px;
-}
-
-.b3d-legend-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font-size: 0.69rem;
-  line-height: 1.3;
-}
-
-.b3d-dot {
-  flex: 0 0 8px;
-  width: 8px;
-  height: 8px;
-  margin-top: 4px;
-  border-radius: 50%;
-  box-shadow: 0 0 8px currentColor;
-}
-
-.b3d-legend-name {
-  font-weight: 600;
-  color: #fff6f4;
-  display: block;
-}
-
-.b3d-legend-note {
-  color: rgba(255, 236, 242, 0.74);
-  font-size: 0.64rem;
+  height: 16px;
+  background: rgba(255, 224, 238, 0.16);
 }
 
 .b3d-hint {
-  font-family: "Hind Siliguri", sans-serif;
-  font-size: 0.66rem;
-  color: rgba(255, 242, 238, 0.78);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
-  letter-spacing: 0.03em;
+  position: fixed;
+  left: 50%;
+  bottom: clamp(122px, 18.5vh, 162px);
+  transform: translateX(-50%);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(13px, 1.9vw, 15.5px);
+  color: rgba(255, 232, 242, 0.72);
+  text-shadow: 0 2px 12px rgba(10, 4, 18, 0.85);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+.b3d-hint.is-faded {
+  opacity: 0;
+}
+
+/* Flower Inspector Toast */
+.b3d-toast {
+  position: fixed;
+  left: 50%;
+  top: clamp(74px, 11vh, 108px);
+  transform: translateX(-50%) translateY(-8px);
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(28, 13, 42, 0.82);
+  border: 1px solid rgba(255, 214, 232, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffeaf3;
+  font-family: "Hind Siliguri", "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 26px rgba(6, 2, 12, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
   white-space: nowrap;
 }
 
-@media (max-width: 420px) {
-  .b3d-bar-wrap {
-    bottom: calc(122px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-  }
+.b3d-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
 
-  .b3d-chip {
-    padding: 4px 9px;
-    font-size: 0.7rem;
+@media (max-width: 520px) {
+  .b3d-pill {
+    gap: 3px;
+    padding: 5px 6px;
+    max-width: calc(100vw - 20px);
+    overflow-x: auto;
   }
-
-  .b3d-legend-grid {
-    grid-template-columns: 1fr;
+  .b3d-btn {
+    font-size: 10.5px;
+    padding: 5px 8px;
   }
 }

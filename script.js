@@ -5,7 +5,7 @@
    - Step 2: Lush 118-Flower Garden (20 Tulips, 10 Lilies, 20 Roses,
              8 Sunflowers, 6 Lotus, 14 Lavender, 16 Daisies, 14 Cosmos,
              10 Baby's Breath)
-   - Step 3: Interactive Layered Bouquet (Peonies, Garden Roses, Tulips, Buds)
+   - Step 3: Handled by bouquet3d.js (Three.js 3D Multi-Color Bouquet)
    - Step 4: 3D Envelope, Breaking Wax Seal & Typewriter Love Letter
    - Step 5: Floating Glass Memory Orbs, Constellation Lines & Keepsake Modal
    - Step 6: Grand Finale, Interactive Sky Wish Lanterns, Petal Shower & Replay
@@ -402,7 +402,7 @@
       document.addEventListener("pointerdown", (e) => {
         if (
           e.target.closest(
-            "button, input, .volume-popover, .tulip-hit-box, .bq-flower, .wax-seal-btn, .env-flap, .letter-card, .memory-orb, .memory-modal, .finale-wish-card, .finale-lantern"
+            "button, input, .volume-popover, .tulip-hit-box, .wax-seal-btn, .env-flap, .letter-card, .memory-orb, .memory-modal, .finale-wish-card, .finale-lantern, #b3d-canvas, .b3d-ui"
           )
         ) {
           return;
@@ -1305,7 +1305,6 @@
     function build() {
       if (built || !stage) return;
       built = true;
-      // if (recipientEl) recipientEl.textContent = CONFIG.recipient;
       if (whisperEl) whisperEl.textContent = "Tap any flower to wake its glow";
       injectExtraDefs();
       injectPondSheen();
@@ -1351,271 +1350,11 @@
   })();
 
   /* ==========================================================================
-     4. SCENE 03 — THE PERSONAL FLOWER BOUQUET (Lush Peonies, Roses & Tulips)
+     4. SCENE 03 — OLD SVG BOUQUET REMOVED (Handled by bouquet3d.js)
      ========================================================================== */
 
-  /* Scene 03 — BouquetScene (Replace ONLY inside script_3.js) */
-  const BouquetScene = (() => {
-    const stage = $("#bouquet-stage");
-    const showcase = $("#bouquet-showcase");
-    const wrap = $("#bouquet-svg-wrap");
-    const motesLayer = $("#bouquet-motes");
-    const whisper = $("#bouquet-whisper");
+  const BouquetScene = { build() {}, enter() {}, reset() {} };
 
-    let built = false;
-    let revealTimer = null;
-    let swapTimer = null;
-    let activeFlower = null;
-    const defaultWhisper = whisper ? whisper.textContent : "Tap any flower to wake its glow";
-
-    function buildPeonyCluster(cx, cy, scale, colors, delay, msg, note, auraId) {
-      const m = escapeAttr(msg);
-      return `
-        <g class="bq-bloom-reveal" style="--bq-delay:${delay};" transform="translate(${cx} ${cy}) scale(${scale})">
-          <g class="bq-flower" role="button" tabindex="0" data-message="${m}" data-spark="${colors.spark}" data-note="${note}" aria-label="${m}">
-            <circle class="bq-bloom-aura" cx="0" cy="0" r="56" fill="url(#${auraId})" />
-            <circle class="bq-tap-ring" cx="0" cy="0" r="34" />
-            <g class="bq-bloom-bounce">
-              <ellipse cx="0" cy="6" rx="40" ry="30" fill="${colors.outer}" />
-              <ellipse cx="-24" cy="-6" rx="22" ry="18" transform="rotate(-22 -24 -6)" fill="${colors.mid}" />
-              <ellipse cx="24" cy="-6" rx="22" ry="18" transform="rotate(22 24 -6)" fill="${colors.mid}" />
-              <ellipse cx="0" cy="-14" rx="24" ry="17" fill="${colors.light}" />
-              <ellipse cx="0" cy="4" rx="25" ry="18" fill="${colors.mid}" />
-              <path d="M-16 0 C-10 -14 10 -14 16 0 C12 13 -12 13 -16 0 Z" fill="${colors.inner}" />
-              <circle cx="0" cy="0" r="6.5" fill="${colors.core}" />
-              <circle cx="-2" cy="-2" r="2.2" fill="#fff6eb" opacity="0.85" />
-            </g>
-          </g>
-        </g>
-      `;
-    }
-
-    function buildSwirlRose(cx, cy, rot, scale, colors, delay, msg, note, auraId) {
-      const m = escapeAttr(msg);
-      return `
-        <g class="bq-bloom-reveal" style="--bq-delay:${delay};" transform="translate(${cx} ${cy}) rotate(${rot}) scale(${scale})">
-          <g class="bq-flower" role="button" tabindex="0" data-message="${m}" data-spark="${colors.spark}" data-note="${note}" aria-label="${m}">
-            <circle class="bq-bloom-aura" cx="0" cy="0" r="46" fill="url(#${auraId})" />
-            <circle class="bq-tap-ring" cx="0" cy="0" r="27" />
-            <g class="bq-bloom-bounce">
-              <circle cx="0" cy="0" r="28" fill="${colors.outer}" />
-              <path d="M-24 -4 C-22 16 -6 27 12 22 C-2 14 -8 2 -24 -4 Z" fill="${colors.mid}" />
-              <path d="M24 -4 C22 16 6 27 -12 22 C2 14 8 2 24 -4 Z" fill="${colors.mid}" />
-              <path d="M-15 -14 C-4 -26 16 -22 20 -6 C8 -10 -4 -8 -15 -14 Z" fill="${colors.light}" />
-              <path d="M-12 2 C-12 14 2 18 12 11 C15 3 8 -8 -2 -9 C-9 -10 -12 -4 -12 2 Z" fill="${colors.inner}" />
-              <circle cx="1" cy="1" r="5" fill="${colors.core}" />
-            </g>
-          </g>
-        </g>
-      `;
-    }
-
-    function buildStemTulip(cx, cy, rot, scale, gradPrefix, delay, msg, spark, note, auraId) {
-      const m = escapeAttr(msg);
-      return `
-        <g class="bq-bloom-reveal" style="--bq-delay:${delay};" transform="translate(${cx} ${cy}) rotate(${rot}) scale(${scale})">
-          <g class="bq-flower" role="button" tabindex="0" data-message="${m}" data-spark="${spark}" data-note="${note}" aria-label="${m}">
-            <circle class="bq-bloom-aura" cx="0" cy="-10" r="42" fill="url(#${auraId})" />
-            <circle class="bq-tap-ring" cx="0" cy="-10" r="24" />
-            <g class="bq-bloom-bounce">
-              <path d="M0 24 C-26 10 -26 -30 0 -52 C26 -30 26 10 0 24 Z" fill="url(#${gradPrefix}-back)" />
-              <path d="M-4 24 C-34 14 -42 -22 -22 -44 C-10 -26 -6 6 -4 24 Z" fill="url(#${gradPrefix}-side)" />
-              <path d="M4 24 C34 14 42 -22 22 -44 C10 -26 6 6 4 24 Z" fill="url(#${gradPrefix}-side)" />
-              <path d="M0 25 C-18 14 -16 -24 0 -46 C16 -24 18 14 0 25 Z" fill="url(#${gradPrefix}-front)" />
-            </g>
-          </g>
-        </g>
-      `;
-    }
-
-    function buildSprig(points, color) {
-      return `
-        <g fill="${color}" opacity="0.88">
-          ${points.map(([x, y, rx, ry, r]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${r} ${x} ${y})" />`).join("")}
-        </g>
-      `;
-    }
-
-    function buildBouquetSVG() {
-      if (!wrap) return;
-      wrap.innerHTML = `
-        <svg class="bouquet-svg" viewBox="0 0 420 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Redesigned bouquet with angled stems, layered peonies, roses, and satin bow">
-          <defs>
-            <linearGradient id="bq2-wrap-back" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f3d8e6" />
-              <stop offset="100%" stop-color="#8b5571" />
-            </linearGradient>
-            <linearGradient id="bq2-wrap-left" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#fff1f7" />
-              <stop offset="60%" stop-color="#dca6c0" />
-              <stop offset="100%" stop-color="#8e5673" />
-            </linearGradient>
-            <linearGradient id="bq2-wrap-right" x1="1" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#f7dce9" />
-              <stop offset="65%" stop-color="#c98ba9" />
-              <stop offset="100%" stop-color="#76435e" />
-            </linearGradient>
-            <linearGradient id="bq2-bow" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#fff5ee" />
-              <stop offset="55%" stop-color="#e8b8a2" />
-              <stop offset="100%" stop-color="#a2646b" />
-            </linearGradient>
-            <linearGradient id="bq2-tulip-pink-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#8c2754" /><stop offset="100%" stop-color="#ffbcd6" /></linearGradient>
-            <linearGradient id="bq2-tulip-pink-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#a83568" /><stop offset="100%" stop-color="#ffdce9" /></linearGradient>
-            <linearGradient id="bq2-tulip-pink-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#d45c91" /><stop offset="100%" stop-color="#fff3f8" /></linearGradient>
-            <linearGradient id="bq2-tulip-lilac-back" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#532b85" /><stop offset="100%" stop-color="#d9b9ff" /></linearGradient>
-            <linearGradient id="bq2-tulip-lilac-side" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#6c3fa3" /><stop offset="100%" stop-color="#ecd8ff" /></linearGradient>
-            <linearGradient id="bq2-tulip-lilac-front" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#9a6ad4" /><stop offset="100%" stop-color="#faf3ff" /></linearGradient>
-            <radialGradient id="bq2-aura-rose" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff2f7" stop-opacity="0.95" /><stop offset="100%" stop-color="#f49abf" stop-opacity="0" /></radialGradient>
-            <radialGradient id="bq2-aura-plum" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f7ecff" stop-opacity="0.92" /><stop offset="100%" stop-color="#c9a7f5" stop-opacity="0" /></radialGradient>
-          </defs>
-
-          <!-- Angled stems visible below the wrap -->
-          <g stroke="#2c6b50" stroke-linecap="round" fill="none">
-            <path d="M198 338 L138 468" stroke-width="6" />
-            <path d="M210 342 L182 478" stroke-width="6.8" />
-            <path d="M222 342 L238 478" stroke-width="6.5" />
-            <path d="M234 338 L286 464" stroke-width="5.6" />
-          </g>
-
-          <!-- Back fan & foliage -->
-          <path d="M82 232 Q210 56 338 232 L274 358 L146 358 Z" fill="url(#bq2-wrap-back)" />
-          <g stroke="#397c5e" stroke-width="2.4" fill="none">
-            <path d="M210 310 Q120 220 74 146" />
-            <path d="M210 310 Q300 220 346 146" />
-            <path d="M210 305 Q172 175 154 96" />
-            <path d="M210 305 Q248 175 266 96" />
-          </g>
-          ${buildSprig([
-            [114, 194, 14, 7, -38], [94, 166, 12, 6, -52], [134, 214, 11, 6, -20],
-            [306, 194, 14, 7, 38], [326, 166, 12, 6, 52], [286, 214, 11, 6, 20]
-          ], "#5c9d80")}
-
-          <!-- Blooms: asymmetrical lush arrangement -->
-          <g class="bq-layer-blooms">
-            ${buildStemTulip(126, 184, -28, 0.94, "bq2-tulip-lilac", "0.28s", "Quiet lavender grace, always by your side.", "#dec7ff", 523.25, "bq2-aura-plum")}
-            ${buildStemTulip(296, 182, 28, 0.94, "bq2-tulip-pink", "0.36s", "Soft blush petals for your calmest days.", "#ffd8e7", 659.25, "bq2-aura-rose")}
-            ${buildPeonyCluster(164, 164, 0.92, { outer: "#c85b8e", mid: "#f099bf", light: "#ffe6f0", inner: "#9e2d62", core: "#ffe49e", spark: "#ffd8e7" }, "0.46s", `Full of warmth and softness, just like you, ${CONFIG.recipient}.`, 587.33, "bq2-aura-rose")}
-            ${buildPeonyCluster(258, 166, 0.9, { outer: "#7f47ab", mid: "#be8ef0", light: "#f4e6ff", inner: "#5a2782", core: "#fff0c2", spark: "#e4d2ff" }, "0.54s", "A royal lilac bloom for every quiet victory.", 698.46, "bq2-aura-plum")}
-            ${buildSwirlRose(210, 128, -8, 1.04, { outer: "#8b1d4e", mid: "#d8598e", light: "#ffc8de", inner: "#691038", core: "#ffdce9", spark: "#f49abf" }, "0.62s", "The centerpiece of this little midnight garden.", 783.99, "bq2-aura-rose")}
-            ${buildSwirlRose(148, 250, -24, 0.92, { outer: "#a63b69", mid: "#f29ab9", light: "#fff0f5", inner: "#7c1f49", core: "#ffe8f0", spark: "#f9bfd6" }, "0.70s", "For the small moments that stay in memory.", 554.37, "bq2-aura-rose")}
-            ${buildSwirlRose(274, 248, 22, 0.92, { outer: "#9b5575", mid: "#e8b4c8", light: "#fff7fa", inner: "#6f334f", core: "#fff2e6", spark: "#f7dce9" }, "0.78s", "Gentle enough for a quiet night, bright enough for dawn.", 622.25, "bq2-aura-rose")}
-            ${buildPeonyCluster(210, 232, 0.98, { outer: "#b53f74", mid: "#f5a5c6", light: "#fff4f8", inner: "#87204f", core: "#ffe9a8", spark: "#ffd8e7" }, "0.86s", "Every layer here is cheering for your smile.", 880.0, "bq2-aura-rose")}
-          </g>
-
-          <!-- Crescent/cone wrap -->
-          <g class="bq-layer-wrap-front">
-            <path d="M58 214 L164 360 L214 342 L134 252 Z" fill="url(#bq2-wrap-left)" />
-            <path d="M362 214 L256 360 L206 342 L286 252 Z" fill="url(#bq2-wrap-right)" />
-            <path d="M158 346 L262 346 L248 386 L172 386 Z" fill="#6f3e59" />
-          </g>
-
-          <!-- Cross-tied ribbon & bow -->
-          <g class="bq-layer-ribbon">
-            <path d="M158 344 L264 378 L258 390 L152 356 Z" fill="url(#bq2-bow)" opacity="0.92" />
-            <path d="M262 344 L156 378 L162 390 L268 356 Z" fill="url(#bq2-bow)" opacity="0.92" />
-            <path d="M210 364 C178 332, 134 338, 142 368 C149 390, 188 382, 210 368 Z" fill="url(#bq2-bow)" />
-            <path d="M210 364 C242 332, 286 338, 278 368 C271 390, 232 382, 210 368 Z" fill="url(#bq2-bow)" />
-            <path d="M204 374 L172 436 L190 430 L214 378 Z" fill="url(#bq2-bow)" />
-            <path d="M216 374 L248 436 L230 430 L206 378 Z" fill="url(#bq2-bow)" />
-            <rect x="198" y="356" width="24" height="22" rx="8" fill="#fff2ea" />
-          </g>
-        </svg>
-      `;
-    }
-
-    function buildMotes() {
-      if (!motesLayer) return;
-      const colors = ["rgba(255, 224, 236, 0.88)", "rgba(244, 154, 191, 0.82)", "rgba(201, 167, 245, 0.8)"];
-      let html = "";
-      for (let i = 0; i < 18; i++) {
-        const mx = (12 + Math.random() * 76).toFixed(1) + "%";
-        const my = (28 + Math.random() * 58).toFixed(1) + "%";
-        const ms = (2.6 + Math.random() * 3.2).toFixed(1) + "px";
-        const mc = colors[i % colors.length];
-        const mdur = (6.2 + Math.random() * 5.2).toFixed(1) + "s";
-        const mdelay = (-Math.random() * 6).toFixed(1) + "s";
-        const mdx = ((Math.random() - 0.5) * 32).toFixed(0) + "px";
-        html += `<span class="bq-mote" style="--mx:${mx};--my:${my};--ms:${ms};--mc:${mc};--mdur:${mdur};--mdelay:${mdelay};--mdx:${mdx};"></span>`;
-      }
-      motesLayer.innerHTML = html;
-    }
-
-    function showWhisper(msg) {
-      if (!whisper || !msg) return;
-      window.clearTimeout(swapTimer);
-      whisper.classList.add("is-swapping");
-      swapTimer = window.setTimeout(() => {
-        whisper.textContent = msg;
-        whisper.classList.add("is-message");
-        whisper.classList.remove("is-swapping");
-      }, 220);
-    }
-
-    function popFlower(el, evt) {
-      if (!el) return;
-      if (activeFlower && activeFlower !== el) activeFlower.classList.remove("is-selected");
-      activeFlower = el;
-      el.classList.remove("is-popping");
-      void el.offsetWidth;
-      el.classList.add("is-popping", "is-selected");
-      const rect = el.getBoundingClientRect();
-      const cx = evt && typeof evt.clientX === "number" && evt.clientX > 0 ? evt.clientX : rect.left + rect.width * 0.5;
-      const cy = evt && typeof evt.clientY === "number" && evt.clientY > 0 ? evt.clientY : rect.top + rect.height * 0.45;
-      Atmosphere.burstAt(cx, cy, el.dataset.spark || "#ffd8e7", 14);
-      AudioEngine.playChime(Number(el.dataset.note) || 783.99);
-      showWhisper(el.dataset.message);
-      window.clearTimeout(el._popTimer);
-      el._popTimer = window.setTimeout(() => el.classList.remove("is-popping"), 880);
-    }
-
-    function build() {
-      if (built || !wrap) return;
-      built = true;
-      buildBouquetSVG();
-      buildMotes();
-      wrap.addEventListener("click", (e) => {
-        const flower = e.target.closest(".bq-flower");
-        if (!flower) return;
-        e.stopPropagation();
-        popFlower(flower, e);
-      });
-      wrap.addEventListener("keydown", (e) => {
-        if (e.key !== "Enter" && e.key !== " ") return;
-        const flower = e.target.closest(".bq-flower");
-        if (!flower) return;
-        e.preventDefault();
-        popFlower(flower, null);
-      });
-    }
-
-    function enter() {
-      build();
-      if (!stage || !showcase) return;
-      window.clearTimeout(revealTimer);
-      stage.classList.remove("is-revealed");
-      showcase.classList.remove("is-revealed");
-      window.requestAnimationFrame(() => {
-        revealTimer = window.setTimeout(() => {
-          stage.classList.add("is-revealed");
-          showcase.classList.add("is-revealed");
-        }, 60);
-      });
-    }
-
-    function reset() {
-      activeFlower = null;
-      if (stage) stage.classList.remove("is-revealed");
-      if (showcase) showcase.classList.remove("is-revealed");
-      if (wrap) wrap.querySelectorAll(".bq-flower.is-selected").forEach((el) => el.classList.remove("is-selected"));
-      if (whisper) {
-        whisper.classList.remove("is-message", "is-swapping");
-        whisper.textContent = defaultWhisper;
-      }
-    }
-
-    return { build, enter, reset };
-  })();
   /* ==========================================================================
      5. SCENE 04 — 3D ENVELOPE, BREAKING WAX SEAL & TYPEWRITER LOVE LETTER
      ========================================================================== */
@@ -2308,7 +2047,6 @@
     const embersLayer = $("#finale-embers");
     const lanternsLayer = $("#finale-lanterns");
     const crestEl = $("#finale-crest");
-    const recipientEl = $("#finale-recipient");
     const senderEl = $("#finale-sender");
     const formEl = $("#finale-wish-form");
     const inputEl = $("#finale-wish-input");
@@ -2523,7 +2261,6 @@
       if (built || !sceneEl) return;
       built = true;
 
-      // if (recipientEl) recipientEl.textContent = CONFIG.recipient;
       if (senderEl) senderEl.textContent = CONFIG.sender;
 
       loadWishes();
