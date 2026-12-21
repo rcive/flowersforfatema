@@ -1,7 +1,8 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — 3D LIVING GARDEN (garden3d.js) v3
-   Three.js r128 · Lazy WebGL · sRGB ACES · Animated Pond · Fairy Lights
-   Shared InstancedMesh · Wall-Sliding Collision · Third-Person Ready API
+   A GARDEN MADE OF YOU — 3D LIVING GARDEN (garden3d.js) v4
+   Three.js r128 · True 360° Spherical Orbit + Fling Inertia · Camera Collision
+   Camera-Relative Movement (Front/Back/Left/Right) · Soft Shadows · sRGB ACES
+   Full backward compatibility with character3d.js, interactions3d.js, bouquet3d.js
    ========================================================================== */
 (function () {
   "use strict";
@@ -75,17 +76,17 @@
       starStrength: 1.0,
       cloudStrength: 0.14,
       fogColor: 0x161228,
-      fogDensity: 0.0115,
-      hemiSky: 0x6f7eb8,
-      hemiGround: 0x241d29,
-      hemiInt: 0.72,
-      dirColor: 0xcbd4ff,
-      dirInt: 0.88,
+      fogDensity: 0.011,
+      hemiSky: 0x7686c2,
+      hemiGround: 0x261f2b,
+      hemiInt: 0.78,
+      dirColor: 0xcfd7ff,
+      dirInt: 0.94,
       fillColor: 0xf4a8c4,
-      fillInt: 0.34,
+      fillInt: 0.36,
       exposure: 1.06,
       flowerGlow: 0.28,
-      lanternGlow: 1.0,
+      lanternGlow: 1.05,
       fireflyAlpha: 1.0,
       rainAlpha: 0.0,
       windStrength: 0.85,
@@ -106,17 +107,17 @@
       starStrength: 0.1,
       cloudStrength: 0.88,
       fogColor: 0x2a3544,
-      fogDensity: 0.0155,
+      fogDensity: 0.015,
       hemiSky: 0x9ab0c8,
       hemiGround: 0x2a3034,
-      hemiInt: 0.92,
+      hemiInt: 0.94,
       dirColor: 0xbdd0e6,
-      dirInt: 0.72,
+      dirInt: 0.76,
       fillColor: 0x8ea4be,
       fillInt: 0.38,
       exposure: 1.02,
       flowerGlow: 0.16,
-      lanternGlow: 1.15,
+      lanternGlow: 1.18,
       fireflyAlpha: 0.28,
       rainAlpha: 0.9,
       windStrength: 1.6,
@@ -137,14 +138,14 @@
       starStrength: 0.12,
       cloudStrength: 0.32,
       fogColor: 0x9b6e68,
-      fogDensity: 0.009,
+      fogDensity: 0.0085,
       hemiSky: 0xffcfa0,
       hemiGround: 0x5b3b34,
-      hemiInt: 0.86,
+      hemiInt: 0.88,
       dirColor: 0xffca8b,
-      dirInt: 1.48,
+      dirInt: 1.5,
       fillColor: 0xf4a8c0,
-      fillInt: 0.42,
+      fillInt: 0.44,
       exposure: 1.0,
       flowerGlow: 0.12,
       lanternGlow: 0.62,
@@ -221,20 +222,27 @@
     isGrounded: true
   };
 
-  // Camera state (used in both 1st-person fallback & 3rd-person orbit mode)
+  // Unwrapped Spherical 360° Orbit Camera State
   var cam = {
     yaw: 0,
-    pitch: 0.22,
-    dist: 4.5,
-    targetDist: 4.5,
-    lookAtY: 1.48,
-    smoothX: 0,
-    smoothY: 2.8,
-    smoothZ: 40.2,
-    introYaw: 0
+    targetYaw: 0,
+    pitch: 0.2,
+    targetPitch: 0.2,
+    dist: 4.35,
+    targetDist: 4.35,
+    actualDist: 4.35,
+    velYaw: 0,
+    velPitch: 0,
+    lastDragTime: 0,
+    lookAtY: 1.24,
+    focusX: LAYOUT.spawn.x,
+    focusY: 1.24,
+    focusZ: LAYOUT.spawn.z,
+    introYaw: 0,
+    shownOrbitHint: false
   };
 
-  var glide = null; // { fromX, fromZ, fromYaw, fromPitch, toX, toZ, toYaw, toPitch, t, dur, afterExplore }
+  var glide = null; // { fromX, fromZ, fromYaw, fromPitch, toX, toZ, toYaw, toPitch, t, dur }
   var joy = { x: 0, y: 0, active: false, pointerId: null };
   var keys = Object.create(null);
   var activePointers = new Map();
@@ -268,9 +276,11 @@
   var birdData = [];
   var birdMesh;
   var wishLanterns = [];
+  var wishPadGeo, wishPadMat, wishGlowGeo, wishGlowMat;
   var disposables = [];
   var collidersCircle = [];
   var collidersSegment = [];
+  var cameraObstacles = [];
   var moodCur = null;
   var moodTargetKey = getActiveMoodKey();
   var moodObserver = null;
@@ -290,7 +300,7 @@
   var runBtn, autoBtn, toastEl, loaderEl, loaderFillEl, loaderSubEl;
 
   /* ------------------------------------------------------------------------
-     Terrain Height & Collision Solver
+     Terrain Height & Collision Solver (Player + Camera Ray Occlusion)
      ------------------------------------------------------------------------ */
   function getGroundY(x, z) {
     var g = LAYOUT.gazebo;
@@ -298,7 +308,6 @@
     var dz = z - g.z;
     var dist = Math.hypot(dx, dz);
     if (dist <= g.radius - 0.12) return g.floorY;
-    // Wide South-facing front steps
     if (Math.abs(x - g.x) <= g.stepsHalfW + 0.18 && z >= g.stepsZEnd && z <= g.stepsZStart) {
       var t = clamp((g.stepsZStart - z) / (g.stepsZStart - g.stepsZEnd), 0, 1);
       return t * g.floorY;
@@ -309,13 +318,19 @@
   function buildCollisionMap() {
     collidersCircle = [];
     collidersSegment = [];
+    cameraObstacles = [];
 
-    // Lotus pond rim
+    // Lotus pond rim (camera may orbit freely over water for cinematic views)
     collidersCircle.push({ x: LAYOUT.pond.x, z: LAYOUT.pond.z, r: LAYOUT.pond.collideRadius });
 
-    // Entrance arch posts
-    collidersCircle.push({ x: LAYOUT.arch.x - LAYOUT.arch.postHalfSpan, z: LAYOUT.arch.z, r: 0.48 });
-    collidersCircle.push({ x: LAYOUT.arch.x + LAYOUT.arch.postHalfSpan, z: LAYOUT.arch.z, r: 0.48 });
+    // Entrance arch posts (both player & camera collision)
+    var archL = { x: LAYOUT.arch.x - LAYOUT.arch.postHalfSpan, z: LAYOUT.arch.z, r: 0.48 };
+    var archR = { x: LAYOUT.arch.x + LAYOUT.arch.postHalfSpan, z: LAYOUT.arch.z, r: 0.48 };
+    collidersCircle.push(archL, archR);
+    cameraObstacles.push(
+      { x: archL.x, z: archL.z, r: 0.56, maxY: 5.8 },
+      { x: archR.x, z: archR.z, r: 0.56, maxY: 5.8 }
+    );
 
     // Gazebo octagon pillars + side/back railing segments (front South bay WIDE OPEN)
     var g = LAYOUT.gazebo;
@@ -326,6 +341,7 @@
       var pz = g.z + Math.cos(ang) * g.pillarRadius;
       pillars.push({ x: px, z: pz });
       collidersCircle.push({ x: px, z: pz, r: 0.3 });
+      cameraObstacles.push({ x: px, z: pz, r: 0.48, maxY: g.floorY + 3.9 });
     }
     for (var j = 0; j < 7; j++) {
       collidersSegment.push({
@@ -338,7 +354,7 @@
     // Centerpiece candle table inside gazebo
     collidersCircle.push({ x: g.table.x, z: g.table.z, r: g.table.radius });
 
-    // Benches (approximated as 2 overlapping circles along seat length for smooth sliding)
+    // Benches (approximated as 3 overlapping circles for smooth sliding)
     LAYOUT.benches.forEach(function (b) {
       var sx = Math.cos(b.rotY) * 0.62;
       var sz = -Math.sin(b.rotY) * 0.62;
@@ -351,7 +367,6 @@
   function resolveCollisions(x, z, radius) {
     var r = radius || PLAYER_RADIUS;
     for (var pass = 0; pass < 2; pass++) {
-      // Circles
       for (var i = 0; i < collidersCircle.length; i++) {
         var c = collidersCircle[i];
         var dx = x - c.x;
@@ -365,7 +380,6 @@
           z += (dz / d) * push;
         }
       }
-      // Line segments (gazebo rails)
       for (var s = 0; s < collidersSegment.length; s++) {
         var seg = collidersSegment[s];
         var abx = seg.bx - seg.ax;
@@ -384,11 +398,44 @@
           z += (sz / sd) * (minS - sd);
         }
       }
-      // Outer garden fence boundary
       x = clamp(x, -WORLD_LIMIT, WORLD_LIMIT);
       z = clamp(z, -WORLD_LIMIT, WORLD_LIMIT);
     }
     return { x: x, z: z };
+  }
+
+  function solveCameraDistance(fx, fy, fz, dirX, dirY, dirZ, maxDist) {
+    var safeDist = maxDist;
+    var bound = FENCE_POS - 0.85;
+
+    // 1. Outer white fence walls
+    if (dirX > 0.0001) safeDist = Math.min(safeDist, (bound - fx) / dirX);
+    else if (dirX < -0.0001) safeDist = Math.min(safeDist, (-bound - fx) / dirX);
+    if (dirZ > 0.0001) safeDist = Math.min(safeDist, (bound - fz) / dirZ);
+    else if (dirZ < -0.0001) safeDist = Math.min(safeDist, (-bound - fz) / dirZ);
+
+    // 2. Solid pillar obstacles (gazebo & arch posts) — ray-circle on XZ plane
+    var a = dirX * dirX + dirZ * dirZ;
+    if (a > 0.0001) {
+      for (var i = 0; i < cameraObstacles.length; i++) {
+        var obs = cameraObstacles[i];
+        var ox = fx - obs.x;
+        var oz = fz - obs.z;
+        var b = 2 * (ox * dirX + oz * dirZ);
+        var c = ox * ox + oz * oz - obs.r * obs.r;
+        var disc = b * b - 4 * a * c;
+        if (disc <= 0) continue;
+        var tHit = (-b - Math.sqrt(disc)) / (2 * a);
+        if (tHit > 0.15 && tHit < safeDist) {
+          var hitY = fy + dirY * tHit;
+          if (hitY <= obs.maxY) {
+            safeDist = Math.min(safeDist, Math.max(1.25, tHit - 0.16));
+          }
+        }
+      }
+    }
+
+    return clamp(safeDist, 1.35, maxDist);
   }
 
   /* ------------------------------------------------------------------------
@@ -412,8 +459,7 @@
     g.addColorStop(1.0, "rgba(255,200,170,0.0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
-    var tex = new THREE.CanvasTexture(c);
-    return track(tex);
+    return track(new THREE.CanvasTexture(c));
   }
 
   function makePetalTexture() {
@@ -514,7 +560,7 @@
   };
 
   /* ------------------------------------------------------------------------
-     Build HUD DOM (100% matched to Step 1 garden3d.css)
+     Build HUD DOM (Matched to garden3d.css v3)
      ------------------------------------------------------------------------ */
   function buildUI() {
     if (uiRoot) return;
@@ -522,7 +568,6 @@
     uiRoot = document.createElement("div");
     uiRoot.className = "g3d-ui";
 
-    // Intro CTA
     var enterWrap = document.createElement("div");
     enterWrap.className = "g3d-enter-wrap";
     enterBtn = document.createElement("button");
@@ -532,11 +577,9 @@
     enterWrap.appendChild(enterBtn);
     uiRoot.appendChild(enterWrap);
 
-    // Explore HUD
     var hud = document.createElement("div");
     hud.className = "g3d-hud";
 
-    // Top bar
     var topbar = document.createElement("div");
     topbar.className = "g3d-topbar";
 
@@ -555,7 +598,7 @@
     dressBtn.title = "Switch Dress Color";
     dressBtn.innerHTML = '<span class="g3d-swatch-dot"></span><span class="g3d-hide-xs">Dress</span>';
     dressDot = dressBtn.querySelector(".g3d-swatch-dot");
-    dressBtn.style.display = "none"; // shown automatically when character3d.js mounts
+    dressBtn.style.display = "none";
     topLeft.appendChild(dressBtn);
 
     var topRight = document.createElement("div");
@@ -572,7 +615,6 @@
     topbar.appendChild(topRight);
     hud.appendChild(topbar);
 
-    // Quick teleport spots
     spotWrap = document.createElement("div");
     spotWrap.className = "g3d-spots";
     spotButtons = SPOTS.map(function (s) {
@@ -590,13 +632,11 @@
     });
     hud.appendChild(spotWrap);
 
-    // Progress counter strip (shown when interactions3d.js updates stats)
     statsEl = document.createElement("div");
     statsEl.className = "g3d-stats";
     statsEl.style.display = "none";
     hud.appendChild(statsEl);
 
-    // Glass 360° analog thumb joystick
     dpadEl = document.createElement("div");
     dpadEl.className = "g3d-dpad";
     dpadEl.setAttribute("aria-label", "Move around garden");
@@ -616,7 +656,6 @@
     dpadArrows.right = dpadEl.querySelector(".g3d-dpad-arrow--right");
     hud.appendChild(dpadEl);
 
-    // Contextual interact button
     interactWrap = document.createElement("div");
     interactWrap.className = "g3d-interact-wrap";
     interactBtn = document.createElement("button");
@@ -632,7 +671,6 @@
     interactWrap.appendChild(interactBtn);
     hud.appendChild(interactWrap);
 
-    // Side actions (Run + Auto Walk + Keyboard hint)
     var side = document.createElement("div");
     side.className = "g3d-side-actions";
     var sideRow = document.createElement("div");
@@ -654,19 +692,17 @@
 
     var kbHint = document.createElement("div");
     kbHint.className = "g3d-kb-hint";
-    kbHint.textContent = "WASD Walk · Shift Run · Drag Rotate · E Interact";
+    kbHint.textContent = "WASD Walk · Shift Run · Drag 360° Rotate · Scroll Zoom · E Interact";
     side.appendChild(kbHint);
     hud.appendChild(side);
 
     uiRoot.appendChild(hud);
     sceneEl.appendChild(uiRoot);
 
-    // Toast (appended to body so z-index always stays crisp)
     toastEl = document.createElement("div");
     toastEl.className = "g3d-toast";
     document.body.appendChild(toastEl);
 
-    // Optional Character Loader Overlay
     loaderEl = document.createElement("div");
     loaderEl.className = "g3d-loader";
     loaderEl.innerHTML =
@@ -679,10 +715,8 @@
     loaderSubEl = loaderEl.querySelector(".g3d-loader-sub");
     sceneEl.appendChild(loaderEl);
 
-    // Stop propagation on all interactive HUD containers so v2.js never swipes scenes
     [topbar, spotWrap, interactWrap, side].forEach(isolateElementEvents);
 
-    // Button bindings
     enterBtn.addEventListener("click", function (e) {
       e.stopPropagation();
       setExploring(true);
@@ -805,13 +839,21 @@
   }
 
   /* ------------------------------------------------------------------------
-     Canvas Orbit / Pinch / Tap & Keyboard Controls
+     Smooth 360° Orbit Drag / Pinch / Tap / Keyboard Controls
      ------------------------------------------------------------------------ */
   function bindInputs() {
+    canvas.addEventListener("contextmenu", function (e) {
+      if (exploring) e.preventDefault();
+    });
+
     canvas.addEventListener("pointerdown", function (e) {
       if (!exploring) return;
       e.stopPropagation();
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      glide = null;
+      cam.velYaw = 0;
+      cam.velPitch = 0;
+
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
       canvas.classList.add("is-dragging");
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 
@@ -828,30 +870,47 @@
 
     canvas.addEventListener("pointermove", function (e) {
       if (!exploring || !activePointers.has(e.pointerId)) return;
+      if (e.pointerType === "mouse" && e.buttons === 0) {
+        onPointerEnd(e);
+        return;
+      }
+
       e.stopPropagation();
       e.preventDefault();
+
+      var now = performance.now();
       var prev = activePointers.get(e.pointerId);
       var dx = e.clientX - prev.x;
       var dy = e.clientY - prev.y;
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      var moveDt = Math.max(0.008, (now - prev.t) * 0.001);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now });
 
       if (activePointers.size === 1) {
         if (tapCandidate && Math.hypot(e.clientX - tapCandidate.x, e.clientY - tapCandidate.y) > 8) {
           tapCandidate = null;
         }
-        var sens = isMobileDevice() ? 0.0056 : 0.0048;
-        cam.yaw = wrapAngle(cam.yaw - dx * sens);
+        var sens = isMobileDevice() ? 0.0086 : 0.0072;
+        var dYaw = -dx * sens;
+        var dPitch = externalChar ? (dy * sens * 0.72) : (-dy * sens * 0.72);
+
+        // Unwrapped continuous yaw lets you spin past 360° effortlessly
+        cam.targetYaw += dYaw;
         if (externalChar) {
-          cam.pitch = clamp(cam.pitch + dy * sens * 0.72, -0.08, 0.72);
+          cam.targetPitch = clamp(cam.targetPitch + dPitch, -0.18, 1.18);
         } else {
-          cam.pitch = clamp(cam.pitch - dy * sens * 0.72, -0.42, 0.58);
+          cam.targetPitch = clamp(cam.targetPitch + dPitch, -0.42, 0.58);
         }
+
+        // Smooth throw inertia estimate
+        cam.velYaw = lerp(cam.velYaw, clamp(dYaw / moveDt, -7.2, 7.2), 0.55);
+        cam.velPitch = lerp(cam.velPitch, clamp(dPitch / moveDt, -4.0, 4.0), 0.55);
+        cam.lastDragTime = now;
         glide = null;
       } else if (activePointers.size === 2) {
         var pts = Array.from(activePointers.values());
         var pd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (lastPinchDist > 0 && externalChar) {
-          cam.targetDist = clamp(cam.targetDist - (pd - lastPinchDist) * 0.015, 2.35, 8.2);
+          cam.targetDist = clamp(cam.targetDist - (pd - lastPinchDist) * 0.017, 1.9, 9.8);
         }
         lastPinchDist = pd;
       }
@@ -862,7 +921,13 @@
       if (exploring) e.stopPropagation();
       activePointers.delete(e.pointerId);
       if (activePointers.size < 2) lastPinchDist = 0;
-      if (activePointers.size === 0) canvas.classList.remove("is-dragging");
+      if (activePointers.size === 0) {
+        canvas.classList.remove("is-dragging");
+        if (performance.now() - cam.lastDragTime > 95) {
+          cam.velYaw = 0;
+          cam.velPitch = 0;
+        }
+      }
 
       if (tapCandidate && tapCandidate.id === e.pointerId && exploring) {
         var dtTap = performance.now() - tapCandidate.t;
@@ -887,7 +952,7 @@
       if (!exploring) return;
       e.preventDefault();
       if (externalChar) {
-        cam.targetDist = clamp(cam.targetDist + e.deltaY * 0.0042, 2.35, 8.2);
+        cam.targetDist = clamp(cam.targetDist + e.deltaY * 0.0046, 1.9, 9.8);
       } else {
         camera.fov = clamp(camera.fov + e.deltaY * 0.02, 42, 70);
         camera.updateProjectionMatrix();
@@ -937,7 +1002,6 @@
       if (interactionHandler.onTapWorld(raycaster)) return;
     }
 
-    // Default tap reaction: tap lotus pond to create a glowing ripple
     var plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.06);
     var hit = new THREE.Vector3();
     if (raycaster.ray.intersectPlane(plane, hit)) {
@@ -957,7 +1021,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Build 3D Scene Geometry & Shaders
+     Build 3D Scene Geometry, Soft Shadows & Shaders
      ------------------------------------------------------------------------ */
   function initThree() {
     if (initialized || failedInit) return;
@@ -982,6 +1046,8 @@
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = MOODS[moodTargetKey].exposure;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileDevice() ? 1.45 : 1.75));
       renderer.setSize(stageEl.clientWidth || window.innerWidth, stageEl.clientHeight || window.innerHeight, false);
 
@@ -1039,6 +1105,12 @@
       buildFallingPetals(petalTex);
       buildRain();
 
+      // Shared wish lantern resources (prevents GPU leaks)
+      wishPadGeo = track(new THREE.CylinderGeometry(0.16, 0.14, 0.04, 8));
+      wishPadMat = track(new THREE.MeshBasicMaterial({ color: 0xf0d2be }));
+      wishGlowGeo = track(new THREE.CylinderGeometry(0.08, 0.09, 0.18, 8));
+      wishGlowMat = track(new THREE.MeshBasicMaterial({ color: 0xffd280 }));
+
       bindInputs();
       stageEl.classList.add("g3d-ready");
       sceneEl.classList.add("g3d-active");
@@ -1048,7 +1120,6 @@
       lastTime = performance.now();
       if (sceneActive) loop(lastTime);
 
-      // Notify listeners (character3d.js / interactions3d.js)
       document.dispatchEvent(new CustomEvent("garden3d:ready", { detail: window.Garden3D }));
     } catch (err) {
       failedInit = true;
@@ -1098,6 +1169,17 @@
 
     dirLight = new THREE.DirectionalLight(moodCur.dirColor, moodCur.dirInt);
     dirLight.position.set(-22, 34, 18);
+    dirLight.castShadow = true;
+    var sSize = isMobileDevice() ? 1024 : 2048;
+    dirLight.shadow.mapSize.set(sSize, sSize);
+    dirLight.shadow.camera.left = -40;
+    dirLight.shadow.camera.right = 40;
+    dirLight.shadow.camera.top = 40;
+    dirLight.shadow.camera.bottom = -40;
+    dirLight.shadow.camera.near = 4;
+    dirLight.shadow.camera.far = 115;
+    dirLight.shadow.bias = -0.0005;
+    dirLight.shadow.normalBias = 0.03;
     scene.add(dirLight);
 
     fillLight = new THREE.DirectionalLight(moodCur.fillColor, moodCur.fillInt);
@@ -1153,7 +1235,6 @@
         "  vec3 col = mix(uHorizonColor, uTopColor, pow(max(h, 0.0001), 0.52));",
         "  float band = exp(-abs(d.y - 0.02) * 5.2);",
         "  col = mix(col, uGlowColor, band * 0.42);",
-        "  // Twinkling stars",
         "  if (uStarStrength > 0.02 && d.y > 0.06) {",
         "    vec2 suv = d.xz / (d.y + 0.14) * 28.0;",
         "    vec2 cell = floor(suv);",
@@ -1165,19 +1246,16 @@
         "      col += vec3(0.95, 0.93, 1.0) * star * uStarStrength * smoothstep(0.06, 0.35, d.y);",
         "    }",
         "  }",
-        "  // Moon halo",
         "  float md = max(dot(d, normalize(uMoonDir)), 0.0);",
         "  float moonDisk = smoothstep(0.9965, 0.9985, md);",
         "  float moonHalo = pow(md, 14.0) * 0.24 + pow(md, 90.0) * 0.4;",
         "  col += vec3(0.84, 0.88, 1.0) * (moonDisk + moonHalo) * uStarStrength;",
-        "  // Golden sun glow",
         "  if (uSunSize > 0.01) {",
         "    float sd = max(dot(d, normalize(uSunDir)), 0.0);",
         "    float sunDisk = smoothstep(0.996, 0.9985, sd);",
         "    float sunHalo = pow(sd, 7.0) * 0.38 + pow(sd, 64.0) * 0.55;",
         "    col += uSunColor * (sunDisk + sunHalo) * uSunSize;",
         "  }",
-        "  // Soft clouds",
         "  if (uCloudStrength > 0.02 && d.y > 0.02) {",
         "    vec2 cuv = d.xz / (d.y + 0.25) * 2.2 + vec2(uTime * 0.012, uTime * 0.005);",
         "    float n = vnoise(cuv) * 0.6 + vnoise(cuv * 2.1) * 0.4;",
@@ -1202,11 +1280,10 @@
     var ground = new THREE.Mesh(track(new THREE.CircleGeometry(108, 48)), groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
+    ground.receiveShadow = true;
     scene.add(ground);
 
-    // Cobble stepping stones (single InstancedMesh draw call!)
     var stonePos = [];
-    // North-South spine (Arch -> Pond -> Gazebo)
     for (var z = 42; z >= 10.6; z -= 1.35) {
       stonePos.push([0, z, 1.65, 1.05, 0]);
       stonePos.push([-1.2, z + 0.5, 0.92, 0.76, 0.2]);
@@ -1217,17 +1294,14 @@
       stonePos.push([-1.25, zg + 0.45, 0.88, 0.74, -0.15]);
       stonePos.push([1.25, zg + 0.45, 0.88, 0.74, 0.15]);
     }
-    // Pond promenade ring
     for (var a = 0; a < 36; a++) {
       var ang = (a / 36) * Math.PI * 2;
       stonePos.push([Math.cos(ang) * 11.4, Math.sin(ang) * 11.4, 1.35, 1.05, ang]);
     }
-    // East-West branch paths
     for (var xw = 13.0; xw <= 20.5; xw += 1.45) {
       stonePos.push([-xw, 1.0, 1.15, 0.95, 0.1]);
       stonePos.push([xw, 1.0, 1.15, 0.95, -0.1]);
     }
-    // Flower lane access paths
     LAYOUT.lanes.forEach(function (l) {
       var mx = (l.xMin + l.xMax) * 0.5;
       if (l.id === "tulip" || l.id === "rose") {
@@ -1244,6 +1318,7 @@
       metalness: 0.02
     }));
     var stones = new THREE.InstancedMesh(stoneGeo, stoneMat, stonePos.length);
+    stones.receiveShadow = true;
     var rng = createRng(3312);
     stonePos.forEach(function (s, idx) {
       tempVec.set(s[0] + (rng() - 0.5) * 0.14, 0.015, s[1] + (rng() - 0.5) * 0.14);
@@ -1261,7 +1336,6 @@
     stones.frustumCulled = false;
     scene.add(stones);
 
-    // Subtle timber bed edging curbs around all 6 flower lanes
     var curbMat = track(new THREE.MeshStandardMaterial({
       color: 0x4b342b,
       roughness: 0.92,
@@ -1272,21 +1346,24 @@
       var d = l.zMax - l.zMin;
       var cx = (l.xMin + l.xMax) * 0.5;
       var cz = (l.zMin + l.zMax) * 0.5;
-      var bed = new THREE.Mesh(track(new THREE.PlaneGeometry(w, d)), track(new THREE.MeshStandardMaterial({
-        color: 0x2b201c, roughness: 0.98
-      })));
+      var bed = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(w, d)),
+        track(new THREE.MeshStandardMaterial({ color: 0x2b201c, roughness: 0.98 }))
+      );
       bed.rotation.x = -Math.PI / 2;
       bed.position.set(cx, 0.004, cz);
+      bed.receiveShadow = true;
       scene.add(bed);
 
-      // Four low curb rails
       var h = 0.12, t = 0.18;
       var north = new THREE.Mesh(track(new THREE.BoxGeometry(w + t, h, t)), curbMat);
       north.position.set(cx, h * 0.5, l.zMin);
+      north.receiveShadow = true;
       var south = north.clone();
       south.position.z = l.zMax;
       var west = new THREE.Mesh(track(new THREE.BoxGeometry(t, h, d + t)), curbMat);
       west.position.set(l.xMin, h * 0.5, cz);
+      west.receiveShadow = true;
       var east = west.clone();
       east.position.x = l.xMax;
       scene.add(north, south, west, east);
@@ -1295,7 +1372,6 @@
 
   function buildPond() {
     var p = LAYOUT.pond;
-    // Recessed basin
     var basin = new THREE.Mesh(
       track(new THREE.CircleGeometry(p.waterRadius + 0.1, 48)),
       track(new THREE.MeshStandardMaterial({ color: 0x0a111c, roughness: 1.0 }))
@@ -1304,7 +1380,6 @@
     basin.position.set(p.x, -0.25, p.z);
     scene.add(basin);
 
-    // Animated custom water surface with dynamic tap ripples
     var rippleArr = [];
     for (var i = 0; i < 6; i++) rippleArr.push(new THREE.Vector4(999, 999, -20, 0));
 
@@ -1343,11 +1418,9 @@
         "  vec2 p = vWorldPos.xz;",
         "  float dist = length(p);",
         "  float edge = smoothstep(5.4, 8.85, dist);",
-        "  // Gentle layered waves",
         "  float w1 = sin(p.x * 1.4 + uTime * 1.1) * cos(p.y * 1.2 - uTime * 0.85);",
         "  float w2 = sin(length(p - vec2(1.2, -1.0)) * 2.1 - uTime * 1.6);",
         "  vec2 grad = vec2(cos(p.x * 1.4 + uTime * 1.1), -sin(p.y * 1.2 - uTime * 0.85)) * 0.04 + vec2(w2) * 0.018;",
-        "  // Dynamic wish/rain ripples",
         "  float ripSum = 0.0;",
         "  for (int i = 0; i < 6; i++) {",
         "    vec4 rp = uRipples[i];",
@@ -1381,11 +1454,11 @@
     water.position.set(p.x, 0.05, p.z);
     scene.add(water);
 
-    // Smooth pond rim pebbles (single InstancedMesh)
     var pebbleCount = 72;
     var pebbleGeo = track(new THREE.DodecahedronGeometry(0.46, 1));
     var pebbleMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }));
     var pebbles = new THREE.InstancedMesh(pebbleGeo, pebbleMat, pebbleCount);
+    pebbles.receiveShadow = true;
     var rng = createRng(771);
     for (var pb = 0; pb < pebbleCount; pb++) {
       var ang = (pb / pebbleCount) * Math.PI * 2 + (rng() - 0.5) * 0.05;
@@ -1403,7 +1476,6 @@
     if (pebbles.instanceColor) pebbles.instanceColor.needsUpdate = true;
     scene.add(pebbles);
 
-    // 42 Lotus lily pads (single InstancedMesh)
     var padGeo = track(new THREE.CircleGeometry(0.46, 18, 0.25, Math.PI * 2 - 0.5));
     padGeo.rotateX(-Math.PI / 2);
     var padMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65, side: THREE.DoubleSide }));
@@ -1429,7 +1501,6 @@
     if (pads.instanceColor) pads.instanceColor.needsUpdate = true;
     scene.add(pads);
 
-    // 24 Multi-petal Lotus blossoms (only 2 draw calls total!)
     var lotusPetalGeo = track(new THREE.ConeGeometry(0.14, 0.34, 5));
     lotusPetalGeo.translate(0, 0.15, 0);
     var lotusPetalMat = track(new THREE.MeshStandardMaterial({
@@ -1461,11 +1532,7 @@
         var psc = outer ? lc.sc : lc.sc * 0.8;
         tempMat.compose(tempVec, tempQuat, new THREE.Vector3(psc, psc, psc));
         lotusPetals.setMatrixAt(pIdx, tempMat);
-        if (lc.pink) {
-          tempColor.setHex(outer ? 0xf6a6c2 : 0xfce0eb);
-        } else {
-          tempColor.setHex(outer ? 0xfdf2ea : 0xfffaf6);
-        }
+        tempColor.setHex(lc.pink ? (outer ? 0xf6a6c2 : 0xfce0eb) : (outer ? 0xfdf2ea : 0xfffaf6));
         lotusPetals.setColorAt(pIdx, tempColor);
         pIdx++;
       }
@@ -1482,8 +1549,10 @@
     var postGeo = track(new THREE.CylinderGeometry(0.14, 0.17, 3.6, 10));
     var leftP = new THREE.Mesh(postGeo, woodMat);
     leftP.position.set(a.x - a.postHalfSpan, 1.8, a.z);
+    leftP.castShadow = true; leftP.receiveShadow = true;
     var rightP = new THREE.Mesh(postGeo, woodMat);
     rightP.position.set(a.x + a.postHalfSpan, 1.8, a.z);
+    rightP.castShadow = true; rightP.receiveShadow = true;
     scene.add(leftP, rightP);
 
     var archCurve = new THREE.CatmullRomCurve3([
@@ -1494,13 +1563,11 @@
       new THREE.Vector3(a.x + a.postHalfSpan, 3.4, a.z)
     ]);
     var archBeam1 = new THREE.Mesh(track(new THREE.TubeGeometry(archCurve, 28, 0.11, 8, false)), woodMat);
-    var archBeam2 = archBeam1.clone();
-    archBeam2.position.z = 0.55;
-    var archBeam3 = archBeam1.clone();
-    archBeam3.position.z = -0.55;
+    archBeam1.castShadow = true;
+    var archBeam2 = archBeam1.clone(); archBeam2.position.z = 0.55;
+    var archBeam3 = archBeam1.clone(); archBeam3.position.z = -0.55;
     scene.add(archBeam1, archBeam2, archBeam3);
 
-    // 84 Instanced arch blooms (1 draw call instead of 82!)
     var bloomGeo = track(new THREE.IcosahedronGeometry(0.22, 0));
     var bloomMat = track(new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -1528,7 +1595,6 @@
     if (blooms.instanceColor) blooms.instanceColor.needsUpdate = true;
     scene.add(blooms);
 
-    // Fairy-light festoon bulbs across the arch
     fairyBulbMat = track(new THREE.MeshBasicMaterial({ color: 0xffe4b8 }));
     var bulbGeo = track(new THREE.SphereGeometry(0.055, 8, 8));
     var bulbPts = [];
@@ -1549,7 +1615,6 @@
     scene.add(archLight);
     lanternLights.push(archLight);
 
-    // Warm halo glow sprite under arch crown
     var sp = new THREE.Sprite(track(new THREE.SpriteMaterial({
       map: bokehTex, color: 0xffd2a0, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false
     })));
@@ -1564,13 +1629,12 @@
     var floorMat = track(new THREE.MeshStandardMaterial({ color: 0xded2c8, roughness: 0.78 }));
     var roofMat = track(new THREE.MeshStandardMaterial({ color: 0x2f2538, roughness: 0.62, metalness: 0.12 }));
 
-    // Octagonal raised deck
     var deck = new THREE.Mesh(track(new THREE.CylinderGeometry(g.radius, g.radius + 0.18, g.floorY, 8)), floorMat);
     deck.position.set(g.x, g.floorY * 0.5, g.z);
     deck.rotation.y = Math.PI / 8;
+    deck.castShadow = true; deck.receiveShadow = true;
     scene.add(deck);
 
-    // Soft ground contact shadow ring
     var gShadow = new THREE.Mesh(
       track(new THREE.CircleGeometry(g.radius + 1.4, 32)),
       track(new THREE.MeshBasicMaterial({ color: 0x05020a, transparent: true, opacity: 0.34, depthWrite: false }))
@@ -1579,15 +1643,14 @@
     gShadow.position.set(g.x, 0.008, g.z);
     scene.add(gShadow);
 
-    // 3 Wide South-facing front steps
     for (var st = 0; st < 3; st++) {
       var stepH = (3 - st) * (g.floorY / 3);
       var step = new THREE.Mesh(track(new THREE.BoxGeometry(g.stepsHalfW * 2, stepH, 0.85)), floorMat);
       step.position.set(g.x, stepH * 0.5, g.stepsZEnd + 0.45 + st * 0.8);
+      step.castShadow = true; step.receiveShadow = true;
       scene.add(step);
     }
 
-    // 8 Pillars & 7 Railings (South front bay open!)
     var pillars = [];
     var pillarGeo = track(new THREE.CylinderGeometry(0.14, 0.16, 3.65, 10));
     var railPostGeo = track(new THREE.CylinderGeometry(0.032, 0.032, 0.88, 6));
@@ -1598,6 +1661,7 @@
       pillars.push(new THREE.Vector3(px, g.floorY + 3.45, pz));
       var pil = new THREE.Mesh(pillarGeo, ivoryMat);
       pil.position.set(px, g.floorY + 1.825, pz);
+      pil.castShadow = true; pil.receiveShadow = true;
       scene.add(pil);
     }
 
@@ -1611,6 +1675,7 @@
       var rail = new THREE.Mesh(track(new THREE.BoxGeometry(0.11, 0.09, len)), ivoryMat);
       rail.position.set(midX, g.floorY + 0.9, midZ);
       rail.rotation.y = ry;
+      rail.castShadow = true;
       scene.add(rail);
 
       var railBot = rail.clone();
@@ -1625,10 +1690,10 @@
       }
     }
 
-    // Tiered octagonal roof + glowing gold finial
     var lowerRoof = new THREE.Mesh(track(new THREE.ConeGeometry(g.radius + 0.85, 2.2, 8)), roofMat);
     lowerRoof.position.set(g.x, g.floorY + 4.72, g.z);
     lowerRoof.rotation.y = Math.PI / 8;
+    lowerRoof.castShadow = true;
     scene.add(lowerRoof);
 
     var eaveTrim = new THREE.Mesh(track(new THREE.TorusGeometry(g.radius + 0.45, 0.08, 6, 8)), ivoryMat);
@@ -1644,7 +1709,6 @@
     finial.position.set(g.x, g.floorY + 5.9, g.z);
     scene.add(finial);
 
-    // Draped warm fairy lights around all 8 gazebo bays
     var cableMat = track(new THREE.MeshBasicMaterial({ color: 0x3b2d2a }));
     var bulbPts = [];
     for (var b = 0; b < 8; b++) {
@@ -1664,15 +1728,18 @@
     gzBulbs.instanceMatrix.needsUpdate = true;
     scene.add(gzBulbs);
 
-    // Romantic Centerpiece Table + Candles + Rose Vase + Floating Love Letter
     var tb = g.table;
     var ped = new THREE.Mesh(track(new THREE.CylinderGeometry(0.28, 0.36, 0.78, 12)), ivoryMat);
     ped.position.set(tb.x, g.floorY + 0.39, tb.z);
-    var tableTop = new THREE.Mesh(track(new THREE.CylinderGeometry(0.72, 0.66, 0.09, 18)), track(new THREE.MeshStandardMaterial({ color: 0xf9eee6, roughness: 0.7 })));
+    ped.castShadow = true;
+    var tableTop = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(0.72, 0.66, 0.09, 18)),
+      track(new THREE.MeshStandardMaterial({ color: 0xf9eee6, roughness: 0.7 }))
+    );
     tableTop.position.set(tb.x, g.floorY + 0.8, tb.z);
+    tableTop.castShadow = true; tableTop.receiveShadow = true;
     scene.add(ped, tableTop);
 
-    // Rose vase
     var vase = new THREE.Mesh(
       track(new THREE.CylinderGeometry(0.08, 0.12, 0.24, 12)),
       track(new THREE.MeshStandardMaterial({ color: 0xf3e8e2, roughness: 0.25, metalness: 0.1 }))
@@ -1688,7 +1755,6 @@
       scene.add(roseTop);
     }
 
-    // 3 Glowing pillar candles
     var candleOffsets = [[0.24, 0.14, 0.2], [0.36, -0.06, 0.14], [0.16, -0.22, 0.17]];
     var waxMat = track(new THREE.MeshStandardMaterial({ color: 0xfff3e0, roughness: 0.6, emissive: 0x6b3a12, emissiveIntensity: 0.2 }));
     candleOffsets.forEach(function (co) {
@@ -1704,7 +1770,6 @@
       candleLights.push(flame);
     });
 
-    // Floating sealed love-letter envelope (tapped/interacted with in Step 4!)
     envelopeGroup = new THREE.Group();
     var envBody = new THREE.Mesh(
       track(new THREE.BoxGeometry(0.36, 0.24, 0.025)),
@@ -1820,7 +1885,6 @@
     }));
     flowerMaterials.push(stemMat);
 
-    // Build shared geometries tailored per flower silhouette
     var stemGeo = track(new THREE.CylinderGeometry(0.016, 0.024, 1.0, 5));
     stemGeo.translate(0, 0.5, 0);
 
@@ -1885,7 +1949,6 @@
       scene.add(instMesh);
     });
 
-    // Single InstancedMesh for all 3,000+ flower stems!
     var allStems = new THREE.InstancedMesh(stemGeo, stemMat, totalStems);
     stemTransforms.forEach(function (st, idx) {
       tempVec.set(st[0], 0, st[1]);
@@ -1980,12 +2043,11 @@
     LAYOUT.benches.forEach(function (b) {
       var grp = new THREE.Group();
       var seat = new THREE.Mesh(seatGeo, woodMat);
-      seat.position.y = 0.48;
+      seat.position.y = 0.48; seat.castShadow = true; seat.receiveShadow = true;
       var back = new THREE.Mesh(backGeo, woodMat);
-      back.position.set(0, 0.78, -0.25);
-      back.rotation.x = -0.15;
+      back.position.set(0, 0.78, -0.25); back.rotation.x = -0.15; back.castShadow = true;
       var legL = new THREE.Mesh(legGeo, ironMat);
-      legL.position.set(-0.7, 0.25, 0);
+      legL.position.set(-0.7, 0.25, 0); legL.castShadow = true;
       var legR = legL.clone();
       legR.position.x = 0.7;
       grp.add(seat, back, legL, legR);
@@ -2015,6 +2077,7 @@
     pts.forEach(function (pt, idx) {
       var pole = new THREE.Mesh(poleGeo, ironMat);
       pole.position.set(pt[0], 1.375, pt[1]);
+      pole.castShadow = true;
       var globe = new THREE.Mesh(globeGeo, glassMat);
       globe.position.set(pt[0], 2.86, pt[1]);
       var cap = new THREE.Mesh(capGeo, ironMat);
@@ -2024,7 +2087,6 @@
       halo.position.set(pt[0], 2.86, pt[1]);
       scene.add(pole, globe, cap, halo);
 
-      // Pool real point lights sparingly on hero path lanterns for smooth mobile framerate
       if (idx === 0 || idx === 4 || idx === 7 || idx === 9) {
         var pl = new THREE.PointLight(0xffcb8c, 0.95, 13, 1.8);
         pl.position.set(pt[0], 2.85, pt[1]);
@@ -2040,6 +2102,7 @@
     trunkGeo.translate(0, 2.2, 0);
     var trunkMat = track(new THREE.MeshStandardMaterial({ color: 0x3b2a26, roughness: 0.94 }));
     var trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
+    trunks.castShadow = true;
 
     var crownGeo = track(new THREE.IcosahedronGeometry(1.9, 1));
     var crownMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }));
@@ -2054,7 +2117,6 @@
       var rad = 36 + rng() * 24;
       var x = Math.cos(ang) * rad;
       var z = Math.sin(ang) * rad;
-      // Keep entrance avenue clear
       if (z > 24 && Math.abs(x) < 7.5) x += x >= 0 ? 9 : -9;
 
       var sc = 0.82 + rng() * 0.72;
@@ -2119,12 +2181,14 @@
       track(new THREE.MeshStandardMaterial({ color: 0x4b342b, roughness: 0.85 }))
     );
     pole.position.set(3.2, 1.0, 30.0);
+    pole.castShadow = true;
     var board = new THREE.Mesh(
       track(new THREE.BoxGeometry(1.72, 0.68, 0.08)),
       track(new THREE.MeshStandardMaterial({ map: makeSignTexture("A Garden Made of You", "ফাতেমার জন্য"), roughness: 0.65 }))
     );
     board.position.set(3.2, 1.66, 30.0);
     board.rotation.y = -0.35;
+    board.castShadow = true;
     scene.add(pole, board);
   }
 
@@ -2306,20 +2370,14 @@
   }
 
   function spawnWishLantern(x, z) {
-    if (!scene) return;
+    if (!scene || !wishPadGeo) return;
     if (wishLanterns.length > 8) {
       var oldest = wishLanterns.shift();
       scene.remove(oldest.mesh);
     }
     var grp = new THREE.Group();
-    var pad = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(0.16, 0.14, 0.04, 8)),
-      track(new THREE.MeshBasicMaterial({ color: 0xf0d2be }))
-    );
-    var glow = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(0.08, 0.09, 0.18, 8)),
-      track(new THREE.MeshBasicMaterial({ color: 0xffd280 }))
-    );
+    var pad = new THREE.Mesh(wishPadGeo, wishPadMat);
+    var glow = new THREE.Mesh(wishGlowGeo, wishGlowMat);
     glow.position.y = 0.1;
     grp.add(pad, glow);
     grp.position.set(x, 0.08, z);
@@ -2472,21 +2530,42 @@
     document.body.classList.toggle("g3d-is-exploring", exploring);
 
     if (exploring) {
+      cam.velYaw = 0;
+      cam.velPitch = 0;
+      cam.focusX = player.x;
+      cam.focusY = player.y + cam.lookAtY;
+      cam.focusZ = player.z;
+      cam.actualDist = cam.dist;
+
       glide = {
-        fromX: player.x, fromZ: player.z, fromYaw: cam.yaw, fromPitch: cam.pitch,
-        toX: player.x, toZ: player.z, toYaw: player.yaw, toPitch: externalChar ? 0.22 : 0.0,
-        t: 0, dur: 0.72
+        fromX: player.x, fromZ: player.z,
+        fromYaw: cam.yaw, fromPitch: cam.pitch,
+        toX: player.x, toZ: player.z,
+        toYaw: cam.yaw + wrapAngle(player.yaw - cam.yaw),
+        toPitch: externalChar ? 0.2 : 0.0,
+        t: 0, dur: 0.68
       };
       if (externalChar && externalChar.setVisible) externalChar.setVisible(true);
+
+      if (!cam.shownOrbitHint) {
+        cam.shownOrbitHint = true;
+        setTimeout(function () {
+          if (exploring) {
+            showToast("স্ক্রিন ড্র্যাগ করে ৩৬০° ঘোরাও · যেদিকে তাকাবে সেদিকেই হাঁটবে", 3200);
+          }
+        }, 850);
+      }
     } else {
       setAutoWalk(false);
       glide = null;
       joy.x = 0; joy.y = 0; joy.active = false;
       activePointers.clear();
+      cam.velYaw = 0;
+      cam.velPitch = 0;
       Object.keys(keys).forEach(function (k) { keys[k] = false; });
       setInteractPrompt({ visible: false });
-      // Reset camera yaw smoothly to shortest-angle intro view
       cam.yaw = cam.yaw + wrapAngle(0 - cam.yaw);
+      cam.targetYaw = cam.yaw;
     }
   }
 
@@ -2502,9 +2581,14 @@
     if (!spot) return;
     setAutoWalk(false);
     setActiveSpot(spot.id);
+    cam.velYaw = 0;
+    cam.velPitch = 0;
     glide = {
-      fromX: player.x, fromZ: player.z, fromYaw: cam.yaw, fromPitch: cam.pitch,
-      toX: spot.x, toZ: spot.z, toYaw: spot.yaw, toPitch: externalChar ? 0.22 : 0.02,
+      fromX: player.x, fromZ: player.z,
+      fromYaw: cam.yaw, fromPitch: cam.pitch,
+      toX: spot.x, toZ: spot.z,
+      toYaw: cam.yaw + wrapAngle(spot.yaw - cam.yaw),
+      toPitch: externalChar ? 0.2 : 0.02,
       t: 0, dur: 0.85
     };
   }
@@ -2532,7 +2616,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Main Animation Loop
+     Main Animation Loop (Camera-Relative Movement + Spherical Orbit)
      ------------------------------------------------------------------------ */
   function updateMovement(dt) {
     if (!exploring) return;
@@ -2543,9 +2627,11 @@
       var ease = 1 - Math.pow(1 - u, 3);
       player.x = lerp(glide.fromX, glide.toX, ease);
       player.z = lerp(glide.fromZ, glide.toZ, ease);
-      cam.yaw = glide.fromYaw + wrapAngle(glide.toYaw - glide.fromYaw) * ease;
-      cam.pitch = lerp(glide.fromPitch, glide.toPitch, ease);
-      player.yaw = cam.yaw;
+      var gYaw = lerp(glide.fromYaw, glide.toYaw, ease);
+      var gPitch = lerp(glide.fromPitch, glide.toPitch, ease);
+      cam.yaw = cam.targetYaw = gYaw;
+      cam.pitch = cam.targetPitch = gPitch;
+      player.yaw = gYaw;
       player.y = getGroundY(player.x, player.z);
       player.speed = 0;
       player.isMoving = false;
@@ -2573,7 +2659,7 @@
 
     if (mag > 0.08) {
       if (mag > 1) { fwd /= mag; strafe /= mag; mag = 1; }
-      // Camera-relative ground basis (yaw=0 looks toward -Z)
+      // Camera-relative ground basis: W / Up moves into camera view, S / Down walks toward camera
       var fx = -Math.sin(cam.yaw);
       var fz = -Math.cos(cam.yaw);
       var rx = Math.cos(cam.yaw);
@@ -2589,7 +2675,7 @@
       player.vz = lerp(player.vz, targetVz, Math.min(1, dt * 10));
 
       var desiredYaw = Math.atan2(-mx, -mz);
-      player.yaw += wrapAngle(desiredYaw - player.yaw) * Math.min(1, dt * 10);
+      player.yaw += wrapAngle(desiredYaw - player.yaw) * Math.min(1, dt * 11);
 
       if (activeSpotId) setActiveSpot("");
     } else {
@@ -2610,7 +2696,6 @@
 
   function updateCamera(dt) {
     if (!exploring) {
-      // Gentle cinematic sweeping intro facing Arch -> Pond -> Gazebo
       cam.introYaw += dt * 0.085;
       var ix = Math.sin(cam.introYaw) * 10.5;
       var iz = 29.8 + Math.cos(cam.introYaw) * 4.5;
@@ -2619,27 +2704,67 @@
       return;
     }
 
+    // Apply smooth fling inertia when user releases drag
+    if (activePointers.size === 0 && !glide) {
+      if (Math.abs(cam.velYaw) > 0.005 || Math.abs(cam.velPitch) > 0.005) {
+        cam.targetYaw += cam.velYaw * dt;
+        cam.targetPitch = clamp(
+          cam.targetPitch + cam.velPitch * dt,
+          externalChar ? -0.18 : -0.42,
+          externalChar ? 1.18 : 0.58
+        );
+        var decay = Math.exp(-5.0 * dt);
+        cam.velYaw *= decay;
+        cam.velPitch *= decay;
+      } else {
+        cam.velYaw = 0;
+        cam.velPitch = 0;
+      }
+    }
+
     if (externalChar) {
-      // Smooth 360° Third-Person Follow Camera
-      cam.dist = lerp(cam.dist, cam.targetDist, Math.min(1, dt * 8));
-      var backX = Math.sin(cam.yaw);
-      var backZ = Math.cos(cam.yaw);
-      var horiz = Math.cos(cam.pitch) * cam.dist;
-      var desiredX = player.x + backX * horiz;
-      var desiredZ = player.z + backZ * horiz;
-      var desiredY = player.y + cam.lookAtY + Math.sin(cam.pitch) * cam.dist;
-      var minCamY = getGroundY(desiredX, desiredZ) + 0.55;
-      desiredY = Math.max(desiredY, minCamY);
+      // Smooth Spherical 360° Third-Person Orbit Camera (never clips through character)
+      var kOrb = 1 - Math.exp(-14 * dt);
+      var kDist = 1 - Math.exp(-10 * dt);
+      var kFoc = 1 - Math.exp(-12 * dt);
 
-      var k = Math.min(1, dt * 10);
-      cam.smoothX = lerp(cam.smoothX, desiredX, k);
-      cam.smoothY = lerp(cam.smoothY, desiredY, k);
-      cam.smoothZ = lerp(cam.smoothZ, desiredZ, k);
+      cam.yaw = lerp(cam.yaw, cam.targetYaw, kOrb);
+      cam.pitch = lerp(cam.pitch, cam.targetPitch, kOrb);
+      cam.dist = lerp(cam.dist, cam.targetDist, kDist);
 
-      camera.position.set(cam.smoothX, cam.smoothY, cam.smoothZ);
-      camera.lookAt(player.x, player.y + 1.32, player.z);
+      cam.focusX = lerp(cam.focusX, player.x, kFoc);
+      cam.focusY = lerp(cam.focusY, player.y + cam.lookAtY, kFoc);
+      cam.focusZ = lerp(cam.focusZ, player.z, kFoc);
+
+      var cosP = Math.cos(cam.pitch);
+      var dirX = Math.sin(cam.yaw) * cosP;
+      var dirY = Math.sin(cam.pitch);
+      var dirZ = Math.cos(cam.yaw) * cosP;
+
+      var safeDist = solveCameraDistance(cam.focusX, cam.focusY, cam.focusZ, dirX, dirY, dirZ, cam.dist);
+      var kCol = safeDist < cam.actualDist ? (1 - Math.exp(-22 * dt)) : (1 - Math.exp(-7 * dt));
+      cam.actualDist = lerp(cam.actualDist, safeDist, kCol);
+
+      var finalX = cam.focusX + dirX * cam.actualDist;
+      var finalZ = cam.focusZ + dirZ * cam.actualDist;
+      var finalY = cam.focusY + dirY * cam.actualDist;
+
+      var minCamY = getGroundY(finalX, finalZ) + 0.42;
+      if (finalY < minCamY) finalY = minCamY;
+
+      // Stay beneath gazebo roof eaves when viewing character inside gazebo
+      if (Math.hypot(cam.focusX - LAYOUT.gazebo.x, cam.focusZ - LAYOUT.gazebo.z) < LAYOUT.gazebo.radius - 0.3 &&
+          Math.hypot(finalX - LAYOUT.gazebo.x, finalZ - LAYOUT.gazebo.z) < LAYOUT.gazebo.radius + 0.8) {
+        finalY = Math.min(finalY, LAYOUT.gazebo.floorY + 3.25);
+      }
+
+      camera.position.set(finalX, finalY, finalZ);
+      camera.lookAt(cam.focusX, cam.focusY + 0.08, cam.focusZ);
     } else {
       // First-Person Eye-Level Fallback before character3d.js mounts
+      var kFp = 1 - Math.exp(-14 * dt);
+      cam.yaw = lerp(cam.yaw, cam.targetYaw, kFp);
+      cam.pitch = lerp(cam.pitch, cam.targetPitch, kFp);
       camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
       var fx = -Math.sin(cam.yaw) * Math.cos(cam.pitch);
       var fy = Math.sin(cam.pitch);
@@ -2657,7 +2782,6 @@
       if (m.uniforms.uTime) m.uniforms.uTime.value = windTime;
     });
 
-    // Subtle candle flicker & floating love letter envelope bobbing
     candleLights.forEach(function (fl, idx) {
       var flick = 0.88 + Math.sin(elapsed * 9.5 + idx * 2.3) * 0.14 + Math.cos(elapsed * 15.1 + idx) * 0.06;
       fl.scale.set(0.24 * flick, 0.34 * flick, 1);
@@ -2667,7 +2791,6 @@
       envelopeGroup.rotation.y = Math.sin(elapsed * 0.7) * 0.32;
     }
 
-    // Rain ripples on pond
     if (moodCur.rainAlpha > 0.25) {
       rainRippleTimer -= dt;
       if (rainRippleTimer <= 0) {
@@ -2689,7 +2812,6 @@
       }
     }
 
-    // Butterflies
     if (butterflyLeftWingMesh && butterflyRightWingMesh) {
       for (var i = 0; i < butterflyData.length; i++) {
         var b = butterflyData[i];
@@ -2718,7 +2840,6 @@
       butterflyRightWingMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Distant circling birds
     if (birdMesh) {
       for (var bd = 0; bd < birdData.length; bd++) {
         var bird = birdData[bd];
@@ -2735,7 +2856,6 @@
       birdMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Falling petals
     if (petalMesh) {
       var ws = moodCur.windStrength;
       for (var p = 0; p < petalData.length; p++) {
@@ -2757,7 +2877,6 @@
       petalMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Floating wish lanterns on pond
     for (var w = wishLanterns.length - 1; w >= 0; w--) {
       var wl = wishLanterns[w];
       wl.age += dt;
@@ -2862,7 +2981,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Scene Lifecycle & Mood Observers (Lazy Init!)
+     Scene Lifecycle & Mood Observers (Lazy Init)
      ------------------------------------------------------------------------ */
   function syncSceneVisibility() {
     var active = sceneEl.classList.contains("is-active");
@@ -2921,15 +3040,25 @@
     teleportTo: function (x, z, yaw) {
       player.x = x; player.z = z;
       player.y = getGroundY(x, z);
-      if (typeof yaw === "number") { player.yaw = yaw; cam.yaw = yaw; }
+      cam.focusX = x; cam.focusY = player.y + cam.lookAtY; cam.focusZ = z;
+      if (typeof yaw === "number") {
+        player.yaw = yaw;
+        cam.yaw = cam.targetYaw = yaw;
+      }
+      cam.velYaw = 0; cam.velPitch = 0;
       glide = null;
     },
     setExternalCharacter: function (charApi) {
       externalChar = charApi;
       if (dressBtn) dressBtn.style.display = "inline-flex";
-      cam.smoothX = player.x + Math.sin(cam.yaw) * cam.dist;
-      cam.smoothZ = player.z + Math.cos(cam.yaw) * cam.dist;
-      cam.smoothY = player.y + cam.lookAtY + Math.sin(cam.pitch) * cam.dist;
+      cam.focusX = player.x;
+      cam.focusY = player.y + cam.lookAtY;
+      cam.focusZ = player.z;
+      cam.targetYaw = cam.yaw;
+      cam.targetPitch = cam.pitch;
+      cam.actualDist = cam.dist;
+      cam.velYaw = 0;
+      cam.velPitch = 0;
     },
     setInteractionHandler: function (handler) {
       interactionHandler = handler;
@@ -2953,7 +3082,6 @@
     goScene: goScene
   };
 
-  // Boot safely without eagerly creating WebGL during Scene 01
   buildUI();
   watchObservers();
   syncSceneVisibility();
