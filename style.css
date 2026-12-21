@@ -4282,3 +4282,17 @@ input:focus-visible {
     display: none;
   }
 }
+/* মোবাইলে ডানে-বামে টানলে ব্রাউজার বা পেজ যেন স্লাইড না করে */
+html,
+body,
+.scene,
+#scene-2 {
+  overscroll-behavior-x: none !important;
+  scroll-snap-type: none !important;
+}
+
+/* শুধু মাঝের ডট বার হাইড (বাঁদিকের মুড ও ডানদিকের গোল বাটনের class এখনও দেখিনি) */
+#progress-nav {
+  display: none !important;
+  pointer-events: none !important;
+}

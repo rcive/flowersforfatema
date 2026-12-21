@@ -767,5 +767,45 @@
   <script src="character3d.js?v=2"></script>
   <script src="interactions3d.js?v=2"></script>
   <script src="bouquet3d.js?v=3"></script>
+  <script>
+  /* স্ক্রিনে ডানে-বামে সোয়াইপ করলে যেন অন্য পেজ/সিনে না যায় (শুধু বাটন ক্লিক কাজ করবে) */
+  (function () {
+    function stopBubble(e) {
+      e.stopPropagation();
+    }
+
+    function lockCanvas() {
+      var c = document.getElementById("g3d-canvas");
+      if (!c || c.dataset.swipeLocked) return;
+      c.dataset.swipeLocked = "1";
+      ["touchstart", "touchmove", "touchend", "touchcancel", "pointerdown", "pointermove", "pointerup"].forEach(function (evName) {
+        c.addEventListener(evName, stopBubble, { passive: true });
+      });
+    }
+
+    document.querySelectorAll("#scene-2, .scene").forEach(function (el) {
+      ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (evName) {
+        el.addEventListener(evName, stopBubble, { passive: true });
+      });
+    });
+
+    var s2 = document.getElementById("scene-2");
+    if (s2) {
+      ["pointerdown", "pointermove", "pointerup"].forEach(function (evName) {
+        s2.addEventListener(evName, function (e) {
+          if (!e.target || !e.target.closest || !e.target.closest("button, a, input, select, textarea, .g3d-ui")) {
+            e.stopPropagation();
+          }
+        }, { passive: true });
+      });
+    }
+
+    lockCanvas();
+    var stage = document.getElementById("garden-stage");
+    if (stage) {
+      new MutationObserver(lockCanvas).observe(stage, { childList: true });
+    }
+  })();
+</script>
 </body>
 </html>
