@@ -1220,3 +1220,22 @@ body.g3d-is-exploring {
     transition-duration: 0.01ms !important;
   }
 }
+/* নিচের scene-switching dot bar হাইড (Back/Next বাটন ঠিকভাবে কাজ করবে) */
+#progress-nav {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* Scene 2-এ শুরু থেকেই 3D বাগান ড্র্যাগ করে ঘোরানো নিশ্চিত করা */
+#g3d-canvas {
+  pointer-events: auto !important;
+  touch-action: none !important;
+}
+
+/* উপরের spot বাটনের ফাঁকা জায়গা দিয়েও স্ক্রিন ড্র্যাগ পাস হবে */
+#scene-2 .g3d-spots {
+  pointer-events: none !important;
+}
+#scene-2 .g3d-spot-chip {
+  pointer-events: auto !important;
+}

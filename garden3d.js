@@ -1,7 +1,7 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — 3D LIVING GARDEN (garden3d.js) v4
-   Three.js r128 · True 360° Spherical Orbit + Fling Inertia · Camera Collision
-   Camera-Relative Movement (Front/Back/Left/Right) · Soft Shadows · sRGB ACES
+   A GARDEN MADE OF YOU — 3D LIVING GARDEN (garden3d.js) v5
+   Three.js r128 · Always-On 360° Garden Drag + Explore Orbit + Fling Inertia
+   Camera-Relative Joystick Movement · Character Stands Still During Camera Drag
    Full backward compatibility with character3d.js, interactions3d.js, bouquet3d.js
    ========================================================================== */
 (function () {
@@ -222,7 +222,7 @@
     isGrounded: true
   };
 
-  // Unwrapped Spherical 360° Orbit Camera State
+  // Unwrapped Spherical 360° Orbit Camera State (intro preview + explore mode)
   var cam = {
     yaw: 0,
     targetYaw: 0,
@@ -239,6 +239,14 @@
     focusY: 1.24,
     focusZ: LAYOUT.spawn.z,
     introYaw: 0,
+    introTargetYaw: 0,
+    introPitch: 0.16,
+    introTargetPitch: 0.16,
+    introDist: 35.0,
+    introTargetDist: 35.0,
+    introVelYaw: 0,
+    introVelPitch: 0,
+    introUserControlled: false,
     shownOrbitHint: false
   };
 
@@ -293,7 +301,7 @@
   var tempColor = null;
 
   // UI refs
-  var uiRoot, enterBtn, exitBtn, dressBtn, dressDot, bouquetBtn, bouquetBadge, statsEl;
+  var uiRoot, enterWrap, enterBtn, exitBtn, dressBtn, dressDot, bouquetBtn, bouquetBadge, statsEl;
   var spotWrap, spotButtons = [];
   var dpadEl, dpadCore, dpadArrows = {}, joyHintEl;
   var interactWrap, interactBtn, interactIconEl, interactLabelEl, interactKeyEl;
@@ -320,10 +328,8 @@
     collidersSegment = [];
     cameraObstacles = [];
 
-    // Lotus pond rim (camera may orbit freely over water for cinematic views)
     collidersCircle.push({ x: LAYOUT.pond.x, z: LAYOUT.pond.z, r: LAYOUT.pond.collideRadius });
 
-    // Entrance arch posts (both player & camera collision)
     var archL = { x: LAYOUT.arch.x - LAYOUT.arch.postHalfSpan, z: LAYOUT.arch.z, r: 0.48 };
     var archR = { x: LAYOUT.arch.x + LAYOUT.arch.postHalfSpan, z: LAYOUT.arch.z, r: 0.48 };
     collidersCircle.push(archL, archR);
@@ -332,7 +338,6 @@
       { x: archR.x, z: archR.z, r: 0.56, maxY: 5.8 }
     );
 
-    // Gazebo octagon pillars + side/back railing segments (front South bay WIDE OPEN)
     var g = LAYOUT.gazebo;
     var pillars = [];
     for (var i = 0; i < 8; i++) {
@@ -351,10 +356,8 @@
       });
     }
 
-    // Centerpiece candle table inside gazebo
     collidersCircle.push({ x: g.table.x, z: g.table.z, r: g.table.radius });
 
-    // Benches (approximated as 3 overlapping circles for smooth sliding)
     LAYOUT.benches.forEach(function (b) {
       var sx = Math.cos(b.rotY) * 0.62;
       var sz = -Math.sin(b.rotY) * 0.62;
@@ -408,13 +411,11 @@
     var safeDist = maxDist;
     var bound = FENCE_POS - 0.85;
 
-    // 1. Outer white fence walls
     if (dirX > 0.0001) safeDist = Math.min(safeDist, (bound - fx) / dirX);
     else if (dirX < -0.0001) safeDist = Math.min(safeDist, (-bound - fx) / dirX);
     if (dirZ > 0.0001) safeDist = Math.min(safeDist, (bound - fz) / dirZ);
     else if (dirZ < -0.0001) safeDist = Math.min(safeDist, (-bound - fz) / dirZ);
 
-    // 2. Solid pillar obstacles (gazebo & arch posts) — ray-circle on XZ plane
     var a = dirX * dirX + dirZ * dirZ;
     if (a > 0.0001) {
       for (var i = 0; i < cameraObstacles.length; i++) {
@@ -560,7 +561,7 @@
   };
 
   /* ------------------------------------------------------------------------
-     Build HUD DOM (Matched to garden3d.css v3)
+     Build HUD DOM
      ------------------------------------------------------------------------ */
   function buildUI() {
     if (uiRoot) return;
@@ -568,7 +569,7 @@
     uiRoot = document.createElement("div");
     uiRoot.className = "g3d-ui";
 
-    var enterWrap = document.createElement("div");
+    enterWrap = document.createElement("div");
     enterWrap.className = "g3d-enter-wrap";
     enterBtn = document.createElement("button");
     enterBtn.type = "button";
@@ -692,7 +693,7 @@
 
     var kbHint = document.createElement("div");
     kbHint.className = "g3d-kb-hint";
-    kbHint.textContent = "WASD Walk · Shift Run · Drag 360° Rotate · Scroll Zoom · E Interact";
+    kbHint.textContent = "Drag 360° Rotate · WASD / Joystick Walk · Scroll Zoom · E Interact";
     side.appendChild(kbHint);
     hud.appendChild(side);
 
@@ -715,7 +716,7 @@
     loaderSubEl = loaderEl.querySelector(".g3d-loader-sub");
     sceneEl.appendChild(loaderEl);
 
-    [topbar, spotWrap, interactWrap, side].forEach(isolateElementEvents);
+    [enterWrap, topbar, spotWrap, interactWrap, side].forEach(isolateElementEvents);
 
     enterBtn.addEventListener("click", function (e) {
       e.stopPropagation();
@@ -840,18 +841,29 @@
 
   /* ------------------------------------------------------------------------
      Smooth 360° Orbit Drag / Pinch / Tap / Keyboard Controls
+     Works immediately on Scene 2 preview AND inside Explore mode.
+     Character always stays completely still while dragging the screen.
      ------------------------------------------------------------------------ */
   function bindInputs() {
     canvas.addEventListener("contextmenu", function (e) {
-      if (exploring) e.preventDefault();
+      if (sceneActive) e.preventDefault();
     });
 
     canvas.addEventListener("pointerdown", function (e) {
-      if (!exploring) return;
+      if (!sceneActive) return;
       e.stopPropagation();
-      glide = null;
-      cam.velYaw = 0;
-      cam.velPitch = 0;
+
+      if (!exploring) {
+        cam.introUserControlled = true;
+        cam.introTargetYaw = cam.introYaw;
+        cam.introTargetPitch = cam.introPitch;
+        cam.introVelYaw = 0;
+        cam.introVelPitch = 0;
+      } else {
+        glide = null;
+        cam.velYaw = 0;
+        cam.velPitch = 0;
+      }
 
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
       canvas.classList.add("is-dragging");
@@ -869,7 +881,7 @@
     }, { passive: false });
 
     canvas.addEventListener("pointermove", function (e) {
-      if (!exploring || !activePointers.has(e.pointerId)) return;
+      if (!sceneActive || !activePointers.has(e.pointerId)) return;
       if (e.pointerType === "mouse" && e.buttons === 0) {
         onPointerEnd(e);
         return;
@@ -891,26 +903,36 @@
         }
         var sens = isMobileDevice() ? 0.0086 : 0.0072;
         var dYaw = -dx * sens;
-        var dPitch = externalChar ? (dy * sens * 0.72) : (-dy * sens * 0.72);
 
-        // Unwrapped continuous yaw lets you spin past 360° effortlessly
-        cam.targetYaw += dYaw;
-        if (externalChar) {
-          cam.targetPitch = clamp(cam.targetPitch + dPitch, -0.18, 1.18);
+        if (!exploring) {
+          var dIntroPitch = dy * sens * 0.65;
+          cam.introTargetYaw += dYaw;
+          cam.introTargetPitch = clamp(cam.introTargetPitch + dIntroPitch, 0.08, 0.95);
+          cam.introVelYaw = lerp(cam.introVelYaw, clamp(dYaw / moveDt, -6.5, 6.5), 0.55);
+          cam.introVelPitch = lerp(cam.introVelPitch, clamp(dIntroPitch / moveDt, -3.5, 3.5), 0.55);
+          cam.lastDragTime = now;
         } else {
-          cam.targetPitch = clamp(cam.targetPitch + dPitch, -0.42, 0.58);
+          var dPitch = externalChar ? (dy * sens * 0.72) : (-dy * sens * 0.72);
+          cam.targetYaw += dYaw;
+          if (externalChar) {
+            cam.targetPitch = clamp(cam.targetPitch + dPitch, -0.18, 1.18);
+          } else {
+            cam.targetPitch = clamp(cam.targetPitch + dPitch, -0.42, 0.58);
+          }
+          cam.velYaw = lerp(cam.velYaw, clamp(dYaw / moveDt, -7.2, 7.2), 0.55);
+          cam.velPitch = lerp(cam.velPitch, clamp(dPitch / moveDt, -4.0, 4.0), 0.55);
+          cam.lastDragTime = now;
+          glide = null;
         }
-
-        // Smooth throw inertia estimate
-        cam.velYaw = lerp(cam.velYaw, clamp(dYaw / moveDt, -7.2, 7.2), 0.55);
-        cam.velPitch = lerp(cam.velPitch, clamp(dPitch / moveDt, -4.0, 4.0), 0.55);
-        cam.lastDragTime = now;
-        glide = null;
       } else if (activePointers.size === 2) {
         var pts = Array.from(activePointers.values());
         var pd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        if (lastPinchDist > 0 && externalChar) {
-          cam.targetDist = clamp(cam.targetDist - (pd - lastPinchDist) * 0.017, 1.9, 9.8);
+        if (lastPinchDist > 0) {
+          if (!exploring) {
+            cam.introTargetDist = clamp(cam.introTargetDist - (pd - lastPinchDist) * 0.048, 14.0, 48.0);
+          } else if (externalChar) {
+            cam.targetDist = clamp(cam.targetDist - (pd - lastPinchDist) * 0.017, 1.9, 9.8);
+          }
         }
         lastPinchDist = pd;
       }
@@ -918,7 +940,7 @@
 
     function onPointerEnd(e) {
       if (!activePointers.has(e.pointerId)) return;
-      if (exploring) e.stopPropagation();
+      if (sceneActive) e.stopPropagation();
       activePointers.delete(e.pointerId);
       if (activePointers.size < 2) lastPinchDist = 0;
       if (activePointers.size === 0) {
@@ -926,10 +948,12 @@
         if (performance.now() - cam.lastDragTime > 95) {
           cam.velYaw = 0;
           cam.velPitch = 0;
+          cam.introVelYaw = 0;
+          cam.introVelPitch = 0;
         }
       }
 
-      if (tapCandidate && tapCandidate.id === e.pointerId && exploring) {
+      if (tapCandidate && tapCandidate.id === e.pointerId && sceneActive) {
         var dtTap = performance.now() - tapCandidate.t;
         if (dtTap < 330) handleWorldTap(e.clientX, e.clientY);
         tapCandidate = null;
@@ -942,16 +966,19 @@
 
     ["touchstart", "touchmove"].forEach(function (ev) {
       canvas.addEventListener(ev, function (e) {
-        if (!exploring) return;
+        if (!sceneActive) return;
         e.stopPropagation();
         if (e.cancelable) e.preventDefault();
       }, { passive: false });
     });
 
     canvas.addEventListener("wheel", function (e) {
-      if (!exploring) return;
+      if (!sceneActive) return;
       e.preventDefault();
-      if (externalChar) {
+      if (!exploring) {
+        cam.introUserControlled = true;
+        cam.introTargetDist = clamp(cam.introTargetDist + e.deltaY * 0.018, 14.0, 48.0);
+      } else if (externalChar) {
         cam.targetDist = clamp(cam.targetDist + e.deltaY * 0.0046, 1.9, 9.8);
       } else {
         camera.fov = clamp(camera.fov + e.deltaY * 0.02, 42, 70);
@@ -998,7 +1025,7 @@
     var ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
 
-    if (interactionHandler && typeof interactionHandler.onTapWorld === "function") {
+    if (exploring && interactionHandler && typeof interactionHandler.onTapWorld === "function") {
       if (interactionHandler.onTapWorld(raycaster)) return;
     }
 
@@ -1035,6 +1062,8 @@
       canvas = document.createElement("canvas");
       canvas.id = "g3d-canvas";
       canvas.setAttribute("aria-label", "Interactive 3D romantic garden");
+      canvas.style.pointerEvents = "auto";
+      canvas.style.touchAction = "none";
       stageEl.appendChild(canvas);
 
       renderer = new THREE.WebGLRenderer({
@@ -1105,7 +1134,6 @@
       buildFallingPetals(petalTex);
       buildRain();
 
-      // Shared wish lantern resources (prevents GPU leaks)
       wishPadGeo = track(new THREE.CylinderGeometry(0.16, 0.14, 0.04, 8));
       wishPadMat = track(new THREE.MeshBasicMaterial({ color: 0xf0d2be }));
       wishGlowGeo = track(new THREE.CylinderGeometry(0.08, 0.09, 0.18, 8));
@@ -2532,6 +2560,8 @@
     if (exploring) {
       cam.velYaw = 0;
       cam.velPitch = 0;
+      cam.introVelYaw = 0;
+      cam.introVelPitch = 0;
       cam.focusX = player.x;
       cam.focusY = player.y + cam.lookAtY;
       cam.focusZ = player.z;
@@ -2551,7 +2581,7 @@
         cam.shownOrbitHint = true;
         setTimeout(function () {
           if (exploring) {
-            showToast("স্ক্রিন ড্র্যাগ করে ৩৬০° ঘোরাও · যেদিকে তাকাবে সেদিকেই হাঁটবে", 3200);
+            showToast("স্ক্রিন ড্র্যাগ করে ৩৬০° ঘোরাও · জয়স্টিক টানলে ক্যারেক্টার হাঁটবে", 3400);
           }
         }, 850);
       }
@@ -2562,6 +2592,11 @@
       activePointers.clear();
       cam.velYaw = 0;
       cam.velPitch = 0;
+      cam.introVelYaw = 0;
+      cam.introVelPitch = 0;
+      cam.introTargetYaw = cam.introYaw;
+      cam.introTargetPitch = cam.introPitch;
+      cam.introUserControlled = false;
       Object.keys(keys).forEach(function (k) { keys[k] = false; });
       setInteractPrompt({ visible: false });
       cam.yaw = cam.yaw + wrapAngle(0 - cam.yaw);
@@ -2659,7 +2694,7 @@
 
     if (mag > 0.08) {
       if (mag > 1) { fwd /= mag; strafe /= mag; mag = 1; }
-      // Camera-relative ground basis: W / Up moves into camera view, S / Down walks toward camera
+      // Camera-relative ground basis: drag joystick UP to walk into view, DOWN toward camera
       var fx = -Math.sin(cam.yaw);
       var fz = -Math.cos(cam.yaw);
       var rx = Math.cos(cam.yaw);
@@ -2696,15 +2731,35 @@
 
   function updateCamera(dt) {
     if (!exploring) {
-      cam.introYaw += dt * 0.085;
-      var ix = Math.sin(cam.introYaw) * 10.5;
-      var iz = 29.8 + Math.cos(cam.introYaw) * 4.5;
-      camera.position.set(ix, 5.4 + Math.sin(elapsed * 0.35) * 0.4, iz);
-      camera.lookAt(0, 1.8, -6);
+      if (!cam.introUserControlled) {
+        cam.introTargetYaw += dt * 0.06;
+      } else if (activePointers.size === 0) {
+        if (Math.abs(cam.introVelYaw) > 0.005 || Math.abs(cam.introVelPitch) > 0.005) {
+          cam.introTargetYaw += cam.introVelYaw * dt;
+          cam.introTargetPitch = clamp(cam.introTargetPitch + cam.introVelPitch * dt, 0.08, 0.95);
+          var iDecay = Math.exp(-5.0 * dt);
+          cam.introVelYaw *= iDecay;
+          cam.introVelPitch *= iDecay;
+        } else {
+          cam.introVelYaw = 0;
+          cam.introVelPitch = 0;
+        }
+      }
+
+      var kIntro = 1 - Math.exp(-12 * dt);
+      cam.introYaw = lerp(cam.introYaw, cam.introTargetYaw, kIntro);
+      cam.introPitch = lerp(cam.introPitch, cam.introTargetPitch, kIntro);
+      cam.introDist = lerp(cam.introDist, cam.introTargetDist, kIntro);
+
+      var cp = Math.cos(cam.introPitch);
+      var ix = Math.sin(cam.introYaw) * cp * cam.introDist;
+      var iy = 1.5 + Math.sin(cam.introPitch) * cam.introDist;
+      var iz = -2.0 + Math.cos(cam.introYaw) * cp * cam.introDist;
+      camera.position.set(ix, Math.max(1.2, iy), iz);
+      camera.lookAt(0, 1.5, -2.0);
       return;
     }
 
-    // Apply smooth fling inertia when user releases drag
     if (activePointers.size === 0 && !glide) {
       if (Math.abs(cam.velYaw) > 0.005 || Math.abs(cam.velPitch) > 0.005) {
         cam.targetYaw += cam.velYaw * dt;
@@ -2723,7 +2778,6 @@
     }
 
     if (externalChar) {
-      // Smooth Spherical 360° Third-Person Orbit Camera (never clips through character)
       var kOrb = 1 - Math.exp(-14 * dt);
       var kDist = 1 - Math.exp(-10 * dt);
       var kFoc = 1 - Math.exp(-12 * dt);
@@ -2752,7 +2806,6 @@
       var minCamY = getGroundY(finalX, finalZ) + 0.42;
       if (finalY < minCamY) finalY = minCamY;
 
-      // Stay beneath gazebo roof eaves when viewing character inside gazebo
       if (Math.hypot(cam.focusX - LAYOUT.gazebo.x, cam.focusZ - LAYOUT.gazebo.z) < LAYOUT.gazebo.radius - 0.3 &&
           Math.hypot(finalX - LAYOUT.gazebo.x, finalZ - LAYOUT.gazebo.z) < LAYOUT.gazebo.radius + 0.8) {
         finalY = Math.min(finalY, LAYOUT.gazebo.floorY + 3.25);
@@ -2761,7 +2814,6 @@
       camera.position.set(finalX, finalY, finalZ);
       camera.lookAt(cam.focusX, cam.focusY + 0.08, cam.focusZ);
     } else {
-      // First-Person Eye-Level Fallback before character3d.js mounts
       var kFp = 1 - Math.exp(-14 * dt);
       cam.yaw = lerp(cam.yaw, cam.targetYaw, kFp);
       cam.pitch = lerp(cam.pitch, cam.targetPitch, kFp);
