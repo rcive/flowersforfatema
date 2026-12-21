@@ -1,15 +1,14 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — 3D LIVING GARDEN & CHARACTER (garden3d.css) v3
+   A GARDEN MADE OF YOU — 3D LIVING GARDEN & CHARACTER (garden3d.css) v4
    Luxury Editorial Smoked-Glass HUD · 360° Thumb Joystick · Mobile Safe
-   Full backward compatibility + Character / Interaction / Modal styles
+   Cleaned: removed legacy .g3d-note-modal & .g3d-return-garden duplicates
+   Step 1: consolidated pointer-events & removed bottom !important overrides
    ========================================================================== */
 
 #scene-2.g3d-active,
 .g3d-ui,
 .g3d-toast,
-.g3d-loader,
-.g3d-note-modal,
-.g3d-return-garden {
+.g3d-loader {
   --g3d-glass: rgba(16, 10, 22, 0.66);
   --g3d-glass-strong: rgba(14, 9, 20, 0.84);
   --g3d-glass-soft: rgba(20, 13, 28, 0.5);
@@ -47,6 +46,7 @@ body.g3d-is-exploring {
   height: 100%;
   display: block;
   z-index: 2;
+  pointer-events: auto;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -158,10 +158,14 @@ body.g3d-is-exploring {
   visibility: visible;
 }
 
-.g3d-ui button:focus-visible,
-.g3d-note-modal button:focus-visible,
-.g3d-return-garden:focus-visible {
+.g3d-ui button:focus-visible {
   outline: 1.5px solid var(--g3d-champagne);
+  outline-offset: 2px;
+}
+
+.g3d-note-modal button:focus-visible,
+.g3d-return-pill:focus-visible {
+  outline: 1.5px solid #f2d5ba;
   outline-offset: 2px;
 }
 
@@ -453,7 +457,7 @@ body.g3d-is-exploring {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
   touch-action: pan-x;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .g3d-spots::-webkit-scrollbar {
@@ -481,6 +485,7 @@ body.g3d-is-exploring {
   letter-spacing: 0.015em;
   white-space: nowrap;
   cursor: pointer;
+  pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -887,12 +892,13 @@ body.g3d-is-exploring {
 
 /* --------------------------------------------------------------------------
    Floating Champagne Toast Notification
+   (z-index 980 keeps toasts visible above 3D Bouquet & Note modals)
    -------------------------------------------------------------------------- */
 .g3d-toast {
   position: fixed;
   left: 50%;
   top: calc(168px + var(--safe-top, env(safe-area-inset-top, 0px)));
-  z-index: 42;
+  z-index: 980;
   max-width: min(88vw, 380px);
   padding: 8px 18px;
   border-radius: 999px;
@@ -915,188 +921,6 @@ body.g3d-is-exploring {
 .g3d-toast.is-visible {
   opacity: 1;
   transform: translate3d(-50%, 0, 0);
-}
-
-/* --------------------------------------------------------------------------
-   Hidden Romantic Message Modal (Bilingual EN | বাংলা)
-   -------------------------------------------------------------------------- */
-.g3d-note-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(8, 4, 14, 0.68);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.34s var(--g3d-ease), visibility 0.34s ease;
-}
-
-.g3d-note-modal.is-open {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
-
-.g3d-note-card {
-  position: relative;
-  width: min(410px, 92vw);
-  padding: 28px 26px 22px;
-  border-radius: 22px;
-  border: 1px solid rgba(246, 226, 214, 0.32);
-  background:
-    radial-gradient(circle at 50% 0%, rgba(240, 174, 196, 0.16) 0%, transparent 56%),
-    linear-gradient(165deg, rgba(24, 14, 30, 0.94) 0%, rgba(14, 9, 20, 0.96) 100%);
-  box-shadow:
-    0 24px 60px rgba(3, 1, 8, 0.68),
-    inset 0 1px 0 rgba(255, 248, 240, 0.2);
-  color: var(--g3d-ivory);
-  transform: translate3d(0, 14px, 0) scale(0.96);
-  transition: transform 0.36s var(--g3d-ease);
-}
-
-.g3d-note-modal.is-open .g3d-note-card {
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-.g3d-note-card::before {
-  content: "";
-  position: absolute;
-  inset: 8px;
-  border-radius: 15px;
-  border: 1px solid rgba(242, 213, 186, 0.12);
-  pointer-events: none;
-}
-
-.g3d-note-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.g3d-note-meta {
-  font-family: var(--g3d-font-ui);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--g3d-champagne);
-}
-
-.g3d-note-lang {
-  appearance: none;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(246, 226, 214, 0.26);
-  background: rgba(255, 248, 240, 0.06);
-  color: var(--g3d-ivory);
-  font-family: var(--g3d-font-bn);
-  font-size: 0.68rem;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.g3d-note-lang:hover {
-  border-color: rgba(242, 213, 186, 0.56);
-  background: rgba(242, 213, 186, 0.14);
-}
-
-.g3d-note-title {
-  margin: 0 0 10px;
-  font-family: var(--g3d-font-serif);
-  font-size: 1.48rem;
-  font-weight: 600;
-  color: var(--g3d-ivory);
-  line-height: 1.25;
-}
-
-.g3d-note-text {
-  margin: 0 0 22px;
-  font-family: var(--g3d-font-serif);
-  font-size: 1.08rem;
-  line-height: 1.65;
-  color: rgba(253, 244, 238, 0.92);
-}
-
-.g3d-note-text.is-bn {
-  font-family: var(--g3d-font-bn);
-  font-size: 0.96rem;
-  line-height: 1.75;
-}
-
-.g3d-note-foot {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.g3d-note-close {
-  appearance: none;
-  padding: 8px 20px;
-  border-radius: 999px;
-  border: 1px solid rgba(246, 226, 214, 0.42);
-  background: linear-gradient(135deg, rgba(242, 213, 186, 0.92), rgba(240, 174, 196, 0.88));
-  color: var(--g3d-ink);
-  font-family: var(--g3d-font-bn);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.18s ease, opacity 0.2s ease;
-}
-
-.g3d-note-close:active {
-  transform: scale(0.95);
-}
-
-/* --------------------------------------------------------------------------
-   Return to Garden Floating Pill (shown when visiting Letter from Gazebo)
-   -------------------------------------------------------------------------- */
-.g3d-return-garden {
-  position: fixed;
-  left: 50%;
-  bottom: calc(20px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-  z-index: 55;
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border-radius: 999px;
-  border: 1px solid rgba(246, 226, 214, 0.46);
-  background: var(--g3d-glass-strong);
-  color: var(--g3d-ivory);
-  font-family: var(--g3d-font-bn);
-  font-size: 0.8rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: var(--g3d-shadow);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translate3d(-50%, 10px, 0);
-  transition: opacity 0.3s var(--g3d-ease), transform 0.3s var(--g3d-ease), visibility 0.3s ease;
-}
-
-.g3d-return-garden.is-visible {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translate3d(-50%, 0, 0);
-}
-
-.g3d-return-garden svg {
-  width: 14px;
-  height: 14px;
-  color: var(--g3d-champagne);
 }
 
 /* --------------------------------------------------------------------------
@@ -1213,29 +1037,10 @@ body.g3d-is-exploring {
   .g3d-hud,
   .g3d-interact-wrap,
   .g3d-note-modal,
-  .g3d-note-card,
+  .g3d-nt-card,
   .g3d-toast,
   .g3d-loader,
-  .g3d-return-garden {
+  .g3d-return-pill {
     transition-duration: 0.01ms !important;
   }
-}
-/* নিচের scene-switching dot bar হাইড (Back/Next বাটন ঠিকভাবে কাজ করবে) */
-#progress-nav {
-  display: none !important;
-  pointer-events: none !important;
-}
-
-/* Scene 2-এ শুরু থেকেই 3D বাগান ড্র্যাগ করে ঘোরানো নিশ্চিত করা */
-#g3d-canvas {
-  pointer-events: auto !important;
-  touch-action: none !important;
-}
-
-/* উপরের spot বাটনের ফাঁকা জায়গা দিয়েও স্ক্রিন ড্র্যাগ পাস হবে */
-#scene-2 .g3d-spots {
-  pointer-events: none !important;
-}
-#scene-2 .g3d-spot-chip {
-  pointer-events: auto !important;
 }

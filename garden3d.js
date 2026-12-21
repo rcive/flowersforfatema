@@ -837,6 +837,8 @@
         if (e.cancelable) e.preventDefault();
       }, { passive: false });
     });
+
+    window.addEventListener("blur", resetJoy);
   }
 
   /* ------------------------------------------------------------------------
@@ -1013,6 +1015,18 @@
       var k = e.key.toLowerCase();
       keys[k] = false;
       if (k === "shift") keys.shift = false;
+    });
+
+    window.addEventListener("blur", function () {
+      Object.keys(keys).forEach(function (k) { keys[k] = false; });
+      activePointers.clear();
+      lastPinchDist = 0;
+      tapCandidate = null;
+      if (canvas) canvas.classList.remove("is-dragging");
+      cam.velYaw = 0;
+      cam.velPitch = 0;
+      cam.introVelYaw = 0;
+      cam.introVelPitch = 0;
     });
 
     window.addEventListener("resize", handleResize);
@@ -1276,12 +1290,12 @@
         "  }",
         "  float md = max(dot(d, normalize(uMoonDir)), 0.0);",
         "  float moonDisk = smoothstep(0.9965, 0.9985, md);",
-        "  float moonHalo = pow(md, 14.0) * 0.24 + pow(md, 90.0) * 0.4;",
+        "  float moonHalo = pow(max(md, 0.0001), 14.0) * 0.24 + pow(max(md, 0.0001), 90.0) * 0.4;",
         "  col += vec3(0.84, 0.88, 1.0) * (moonDisk + moonHalo) * uStarStrength;",
         "  if (uSunSize > 0.01) {",
         "    float sd = max(dot(d, normalize(uSunDir)), 0.0);",
         "    float sunDisk = smoothstep(0.996, 0.9985, sd);",
-        "    float sunHalo = pow(sd, 7.0) * 0.38 + pow(sd, 64.0) * 0.55;",
+        "    float sunHalo = pow(max(sd, 0.0001), 7.0) * 0.38 + pow(max(sd, 0.0001), 64.0) * 0.55;",
         "    col += uSunColor * (sunDisk + sunHalo) * uSunSize;",
         "  }",
         "  if (uCloudStrength > 0.02 && d.y > 0.02) {",
@@ -1466,7 +1480,7 @@
         "  vec3 base = mix(uDeepColor, uShallowColor, clamp(0.28 + w1 * 0.12 + edge * 0.45, 0.0, 1.0));",
         "  base = mix(base, uReflectColor, clamp(fres * 0.58 + edge * 0.16, 0.0, 0.85));",
         "  vec3 halfV = normalize(normalize(uSunDir) + viewDir);",
-        "  float spec = pow(max(dot(n, halfV), 0.0), 56.0);",
+        "  float spec = pow(max(dot(n, halfV), 0.0001), 56.0);",
         "  base += uSunColor * spec * 0.85;",
         "  base += vec3(0.95, 0.86, 0.92) * max(ripSum, 0.0) * 0.34;",
         "  base = mix(base, uRimColor, smoothstep(8.2, 8.85, dist) * 0.35);",
@@ -1825,6 +1839,7 @@
 
   function makeFlowerShaderMaterial(glowBoost) {
     var mat = track(new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
       uniforms: {
         uTime: { value: 0 },
         uWindStrength: { value: moodCur.windStrength },
@@ -1860,7 +1875,7 @@
         "uniform float uFogDensity, uGlowStrength;",
         "varying vec3 vColor, vNormalW, vWorldPos;",
         "void main() {",
-        "  vec3 n = normalize(vNormalW);",
+        "  vec3 n = normalize(gl_FrontFacing ? vNormalW : -vNormalW);",
         "  vec3 l = normalize(uLightDir);",
         "  float ndl = max(dot(n, l) * 0.65 + 0.35, 0.0);",
         "  vec3 lit = vColor * (uAmbientColor * 0.58 + uLightColor * ndl * 0.66 + vec3(uGlowStrength));",
@@ -2311,7 +2326,7 @@
         "  p.x += sin(uTime * 0.45 + aPhase) * 0.65;",
         "  p.y += cos(uTime * 0.62 + aPhase * 1.4) * 0.42;",
         "  p.z += sin(uTime * 0.38 + aPhase * 0.9) * 0.65;",
-        "  vTwinkle = 0.25 + 0.75 * pow(max(0.5 + 0.5 * sin(uTime * 1.8 + aPhase * 3.1), 0.0), 2.2);",
+        "  vTwinkle = 0.25 + 0.75 * pow(max(0.5 + 0.5 * sin(uTime * 1.8 + aPhase * 3.1), 0.0001), 2.2);",
         "  vec4 mv = modelViewMatrix * vec4(p, 1.0);",
         "  gl_PointSize = clamp((19.0 * uPixelRatio) / max(-mv.z, 1.0), 4.0, 26.0);",
         "  gl_Position = projectionMatrix * mv;",
@@ -2383,7 +2398,7 @@
       color: 0xc8daf0, transparent: true, opacity: moodCur.rainAlpha * 0.45, depthWrite: false
     }));
     rainLines = new THREE.LineSegments(geo, rainMat);
-    rainLines.visible = moodCur.rainAlpha > 0.02;
+    rainLines.visible = moodCur.rainAlpha > 0.03;
     rainLines.frustumCulled = false;
     scene.add(rainLines);
   }
@@ -2851,17 +2866,17 @@
         var rr = Math.sqrt(Math.random()) * 7.8;
         spawnRipple(Math.cos(ra) * rr, Math.sin(ra) * rr, 0.55);
       }
-      if (rainLines && rainLines.visible) {
-        for (var r = 0; r < rainPositions.length; r += 6) {
-          rainPositions[r + 1] -= dt * 21.0;
+    }
+    if (rainLines && rainLines.visible && moodCur.rainAlpha > 0.03) {
+      for (var r = 0; r < rainPositions.length; r += 6) {
+        rainPositions[r + 1] -= dt * 21.0;
+        rainPositions[r + 4] = rainPositions[r + 1] - 0.75;
+        if (rainPositions[r + 1] < 0) {
+          rainPositions[r + 1] = 18 + Math.random() * 4;
           rainPositions[r + 4] = rainPositions[r + 1] - 0.75;
-          if (rainPositions[r + 1] < 0) {
-            rainPositions[r + 1] = 18 + Math.random() * 4;
-            rainPositions[r + 4] = rainPositions[r + 1] - 0.75;
-          }
         }
-        rainLines.geometry.attributes.position.needsUpdate = true;
       }
+      rainLines.geometry.attributes.position.needsUpdate = true;
     }
 
     if (butterflyLeftWingMesh && butterflyRightWingMesh) {

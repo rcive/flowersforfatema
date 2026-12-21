@@ -2067,6 +2067,7 @@ input:focus-visible {
     opacity: 0.38 !important;
   }
 }
+
 /* ==========================================================================
    LUSH 118-FLOWER GARDEN UPGRADE (PERFORMANCE, DEPTH & LOTUS POND)
    ========================================================================== */
@@ -2128,6 +2129,7 @@ input:focus-visible {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
+
 /* ==========================================================================
    SCENE 04 — THE 3D LOVE LETTER (STEP 4)
    Warm desk halo, 3D hinged envelope, splitting wax seal & parchment letter
@@ -3002,6 +3004,7 @@ input:focus-visible {
     transition-delay: 0s !important;
   }
 }
+
 /* ==========================================================================
    SCENE 05 — FLOATING GLASS MEMORY ORBS (STEP 5)
    Nebula halo, dynamic constellation threads, frosted orbs & keepsake modal
@@ -3706,6 +3709,7 @@ input:focus-visible {
     transition-delay: 0s !important;
   }
 }
+
 /* ==========================================================================
    SCENE 06 — GRAND FINALE, WISH LANTERNS & REPLAY (STEP 6)
    Aurora sky, orbital crest, rising embers, floating sky lanterns & replay
@@ -4282,17 +4286,19 @@ input:focus-visible {
     display: none;
   }
 }
-/* মোবাইলে ডানে-বামে টানলে ব্রাউজার বা পেজ যেন স্লাইড না করে */
+
+/* ==========================================================================
+   GLOBAL OVERLAY & GESTURE LOCK (STEP 1)
+   ========================================================================== */
 html,
 body,
 .scene,
 #scene-2 {
-  overscroll-behavior-x: none !important;
-  scroll-snap-type: none !important;
+  overscroll-behavior-x: none;
+  scroll-snap-type: none;
 }
 
-/* শুধু মাঝের ডট বার হাইড (বাঁদিকের মুড ও ডানদিকের গোল বাটনের class এখনও দেখিনি) */
 #progress-nav {
-  display: none !important;
-  pointer-events: none !important;
+  display: none;
+  pointer-events: none;
 }

@@ -1,20 +1,16 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — 3D INTERACTIONS (interactions3d.js) v2
-   Three.js r128 · 21 Collectible Flowers · 8 Bilingual Notes · Wish Pond
-   Butterfly Scatter · Gazebo Letter -> Scene 04 · Bouquet Drawer · LocalStorage
+   A GARDEN MADE OF YOU — 3D INTERACTIONS (interactions3d.js) v2.2
+   Three.js r128 · Single Source of Truth (window.GardenCatalog)
+   21 Collectible Flowers · 8 Bilingual Notes · Wish Pond · Butterfly Scatter
+   Gazebo Letter -> Scene 04 · Bouquet Drawer · LocalStorage Sync
    ========================================================================== */
 (function () {
   "use strict";
 
-  var THREE = window.THREE;
-  if (!THREE) return;
-
   var STORAGE_KEY = "garden_made_of_you_progress_v1";
-  var TOTAL_FLOWERS = 21;
-  var TOTAL_NOTES = 8;
 
   /* ------------------------------------------------------------------------
-     21 Collectible Hero Flowers (Across all 6 garden zones)
+     21 Collectible Hero Flowers — Single Source of Truth (All 6 Garden Zones)
      ------------------------------------------------------------------------ */
   var FLOWER_ITEMS = [
     // Tulip (4)
@@ -50,6 +46,12 @@
     { id: "dm-3", species: "daisy", label: "Butter Daisy", labelBn: "হলুদ ডেইজি", color: 0xf7cf6e, x: 21.0, z: -22.6, h: 0.72 },
     { id: "dm-4", species: "marigold", label: "Saffron Marigold", labelBn: "গাঁদা ফুল", color: 0xe98224, x: 16.0, z: -22.9, h: 0.78 }
   ];
+
+  // Derived ID lookup map (zero manual duplication)
+  var FLOWER_CATALOG = {};
+  for (var ci = 0; ci < FLOWER_ITEMS.length; ci++) {
+    FLOWER_CATALOG[FLOWER_ITEMS[ci].id] = FLOWER_ITEMS[ci];
+  }
 
   /* ------------------------------------------------------------------------
      8 Hidden Bilingual Romantic Notes (EN + বাংলা)
@@ -121,6 +123,25 @@
     }
   ];
 
+  var TOTAL_FLOWERS = FLOWER_ITEMS.length;
+  var TOTAL_NOTES = NOTE_ITEMS.length;
+  var SAMPLE_PREVIEW_IDS = ["rose-1", "tulip-1", "sun-1", "lily-1", "lav-1", "dm-1", "dm-2"];
+
+  // Exposed immediately so bouquet3d.js always reads this single catalog
+  window.GardenCatalog = {
+    storageKey: STORAGE_KEY,
+    flowers: FLOWER_ITEMS,
+    flowerCatalog: FLOWER_CATALOG,
+    notes: NOTE_ITEMS,
+    totalFlowers: TOTAL_FLOWERS,
+    totalNotes: TOTAL_NOTES,
+    samplePreviewIds: SAMPLE_PREVIEW_IDS,
+    getFlower: function (id) { return FLOWER_CATALOG[id] || null; }
+  };
+
+  var THREE = window.THREE;
+  if (!THREE) return;
+
   var WISH_LINES = [
     "একটা নীরব ইচ্ছে জলে ভাসিয়ে দিলে ✨ · A quiet wish drifts on the pond",
     "তোমার প্রতিটি সকাল শান্ত ও সুন্দর হোক · May your mornings stay gentle",
@@ -140,6 +161,7 @@
   var noteEntries = [];
   var flyingPickups = [];
   var progress = loadProgress();
+  syncSharedProgress();
   var activeTarget = null; // { type, item, entry, dist }
   var wishIndex = 0;
   var scatterCooldown = 0;
@@ -178,17 +200,16 @@
   function getCollectedColors() {
     var cols = [];
     progress.flowers.forEach(function (id) {
-      for (var i = 0; i < FLOWER_ITEMS.length; i++) {
-        if (FLOWER_ITEMS[i].id === id) { cols.push(FLOWER_ITEMS[i].color); break; }
-      }
+      var item = FLOWER_CATALOG[id];
+      if (item) cols.push(item.color);
     });
     return cols;
   }
 
   function syncSharedProgress() {
-    var pickedList = FLOWER_ITEMS.filter(function (f) {
-      return progress.flowers.indexOf(f.id) !== -1;
-    });
+    var pickedList = progress.flowers.map(function (id) {
+      return FLOWER_CATALOG[id];
+    }).filter(Boolean);
     window.GardenProgress = {
       flowers: progress.flowers.slice(),
       flowerDetails: pickedList,
@@ -201,6 +222,21 @@
 
   function isTouchLike() {
     return window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  }
+
+  function isAnyOverlayOpen() {
+    if (noteModalEl && noteModalEl.classList.contains("is-open")) return true;
+    if (bouquetDrawerEl && bouquetDrawerEl.classList.contains("is-open")) return true;
+    if (window.Bouquet3D && typeof window.Bouquet3D.isOpen === "function" && window.Bouquet3D.isOpen()) return true;
+    return false;
+  }
+
+  function sampleGroundY(x, z) {
+    if (g3d && typeof g3d.getGroundY === "function") {
+      var gy = g3d.getGroundY(x, z);
+      if (typeof gy === "number" && isFinite(gy)) return gy;
+    }
+    return 0;
   }
 
   /* ------------------------------------------------------------------------
@@ -385,6 +421,8 @@
   }
 
   function openNoteModal(item) {
+    activeTarget = null;
+    if (g3d && g3d.setInteractPrompt) g3d.setInteractPrompt({ visible: false });
     noteTitleEl.textContent = item.title;
     noteTitleBnEl.textContent = item.titleBn;
     noteEnEl.textContent = item.en;
@@ -402,6 +440,8 @@
   }
 
   function openBouquetDrawer() {
+    activeTarget = null;
+    if (g3d && g3d.setInteractPrompt) g3d.setInteractPrompt({ visible: false });
     var html = "";
     html += '<p style="margin:0 0 6px;font-size:13px;color:#f2d5ba;font-family:\'Hind Siliguri\',sans-serif;">' +
             'ফুল সংগ্রহ: <b>' + progress.flowers.length + '/' + TOTAL_FLOWERS + '</b> · ' +
@@ -414,10 +454,7 @@
     } else {
       html += '<div class="g3d-bq-grid">';
       progress.flowers.forEach(function (id) {
-        var found = null;
-        for (var i = 0; i < FLOWER_ITEMS.length; i++) {
-          if (FLOWER_ITEMS[i].id === id) { found = FLOWER_ITEMS[i]; break; }
-        }
+        var found = FLOWER_CATALOG[id];
         if (!found) return;
         html += '<span class="g3d-bq-pill"><span class="g3d-bq-dot" style="background:' + hexCss(found.color) + '"></span>' + found.labelBn + '</span>';
       });
@@ -508,10 +545,11 @@
     var leafGeo = new THREE.SphereGeometry(0.1, 6, 5);
     leafGeo.scale(1.6, 0.3, 0.65);
 
-    // Build 21 hero flowers
+    // Build hero flowers from FLOWER_ITEMS
     FLOWER_ITEMS.forEach(function (item, idx) {
+      var groundY = sampleGroundY(item.x, item.z);
       var grp = new THREE.Group();
-      grp.position.set(item.x, 0, item.z);
+      grp.position.set(item.x, groundY, item.z);
 
       var stem = new THREE.Mesh(stemGeo, stemMat);
       stem.scale.y = item.h;
@@ -582,6 +620,7 @@
       scene.add(grp);
       flowerEntries.push({
         item: item,
+        baseY: groundY,
         group: grp,
         head: head,
         halo: halo,
@@ -592,15 +631,16 @@
       });
     });
 
-    // Build 8 Hidden Bilingual Note Pedestals
+    // Build Hidden Bilingual Note Pedestals from NOTE_ITEMS
     var pedGeo = new THREE.CylinderGeometry(0.14, 0.2, 0.92, 8);
     var pedMat = new THREE.MeshStandardMaterial({ color: 0xe6dbd2, roughness: 0.65 });
     var envGeo = new THREE.BoxGeometry(0.42, 0.28, 0.036);
     var sealGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.044, 12);
 
     NOTE_ITEMS.forEach(function (item, idx) {
+      var groundY = sampleGroundY(item.x, item.z);
       var grp = new THREE.Group();
-      grp.position.set(item.x, 0, item.z);
+      grp.position.set(item.x, groundY, item.z);
 
       var ped = new THREE.Mesh(pedGeo, pedMat);
       ped.position.y = 0.46;
@@ -661,6 +701,7 @@
       scene.add(grp);
       noteEntries.push({
         item: item,
+        baseY: groundY,
         group: grp,
         cardGroup: cardGroup,
         seal: seal,
@@ -703,14 +744,16 @@
     }
 
     // Spawn flying pickup animation from flower spot to character hand
+    var baseY = typeof entry.baseY === "number" ? entry.baseY : sampleGroundY(entry.item.x, entry.item.z);
+    var startY = baseY + entry.item.h + 0.1;
     var flyMat = new THREE.MeshBasicMaterial({ color: entry.item.color });
     var flyOrb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), flyMat);
-    flyOrb.position.set(entry.item.x, entry.item.h + 0.1, entry.item.z);
+    flyOrb.position.set(entry.item.x, startY, entry.item.z);
     scene.add(flyOrb);
-    flyingPickups.push({ mesh: flyOrb, t: 0, dur: 0.56, sx: entry.item.x, sy: entry.item.h + 0.1, sz: entry.item.z });
+    flyingPickups.push({ mesh: flyOrb, t: 0, dur: 0.56, sx: entry.item.x, sy: startY, sz: entry.item.z });
 
     entry.group.visible = false;
-    g3d.spawnPetalBurst(entry.item.x, entry.item.h, entry.item.z, 18);
+    g3d.spawnPetalBurst(entry.item.x, baseY + entry.item.h, entry.item.z, 18);
     g3d.setStats({
       flowers: progress.flowers.length,
       totalFlowers: TOTAL_FLOWERS,
@@ -725,7 +768,7 @@
     }, 340);
 
     if (isAllDone) {
-      g3d.showToast("সব ২১টি ফুল সংগ্রহ সম্পূর্ণ! ✨ Full Bouquet ready", 3200);
+      g3d.showToast("সব " + TOTAL_FLOWERS + "টি ফুল সংগ্রহ সম্পূর্ণ! ✨ Full Bouquet ready", 3200);
     } else {
       g3d.showToast(entry.item.labelBn + " সংগ্রহ করলে (" + progress.flowers.length + "/" + TOTAL_FLOWERS + ")", 2100);
     }
@@ -757,9 +800,13 @@
 
   function dropPondWish() {
     var p = g3d.getPlayerState();
-    var pLen = Math.hypot(p.x, p.z) || 1;
-    var wx = (p.x / pLen) * 7.15;
-    var wz = (p.z / pLen) * 7.15;
+    var layout = g3d.getLayout ? g3d.getLayout() : null;
+    var pond = (layout && layout.pond) ? layout.pond : { x: 0, z: 0 };
+    var dx = p.x - pond.x;
+    var dz = p.z - pond.z;
+    var dLen = Math.hypot(dx, dz) || 1;
+    var wx = pond.x + (dx / dLen) * 7.15;
+    var wz = pond.z + (dz / dLen) * 7.15;
 
     progress.wishes += 1;
     saveProgress();
@@ -856,9 +903,9 @@
       }
     }
 
-    // Skip updating prompt while modal/drawer is open
-    if ((noteModalEl && noteModalEl.classList.contains("is-open")) ||
-        (bouquetDrawerEl && bouquetDrawerEl.classList.contains("is-open"))) {
+    // Clear target & hide prompt while any modal, drawer, or 3D bouquet overlay is open
+    if (isAnyOverlayOpen()) {
+      activeTarget = null;
       g3d.setInteractPrompt({ visible: false });
       return;
     }
@@ -939,7 +986,7 @@
   }
 
   function onInteract() {
-    if (!activeTarget) return;
+    if (isAnyOverlayOpen() || !activeTarget) return;
     if (activeTarget.type === "flower") collectFlower(activeTarget.entry);
     else if (activeTarget.type === "note") readNote(activeTarget.entry);
     else if (activeTarget.type === "gazebo-letter") openGazeboLetter();
@@ -947,7 +994,7 @@
   }
 
   function onTapWorld(raycaster) {
-    if (!built || !raycaster) return false;
+    if (!built || !raycaster || isAnyOverlayOpen()) return false;
 
     // 1. Check flower hit spheres
     var flowerHits = flowerEntries.filter(function (e) { return !e.collected; }).map(function (e) { return e.hit; });
@@ -1000,6 +1047,7 @@
   }
 
   function onSceneChange(isGardenActive) {
+    if (!isGardenActive) activeTarget = null;
     if (!returnBtnEl) return;
     if (isGardenActive) {
       returnBtnEl.classList.remove("is-visible");

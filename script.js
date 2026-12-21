@@ -1,7 +1,7 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — COMPLETE SCRIPT (STEPS 1–6 MERGED)
+   A GARDEN MADE OF YOU — COMPLETE SCRIPT (STEPS 1–6 MERGED, V6 OPTIMIZED)
    Recipient: Fatema | Created by: Rifat
-   - Step 1: Atmospheric Canvas, Ambient Audio Engine & Scene Manager
+   - Step 1: Atmospheric Canvas (DPR-capped, pause-on-hidden), Audio Engine & Scene Manager
    - Step 2: Lush 118-Flower Garden (20 Tulips, 10 Lilies, 20 Roses,
              8 Sunflowers, 6 Lotus, 14 Lavender, 16 Daisies, 14 Cosmos,
              10 Baby's Breath)
@@ -147,6 +147,9 @@
 
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isFinePointer =
+    window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const isLowEndView = () => window.innerWidth <= 640 || !isFinePointer;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -170,7 +173,7 @@
       return { init() {}, burstAt() {} };
     }
 
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -179,6 +182,8 @@
     let dust = [];
     let bursts = [];
     let lastTime = 0;
+    let rafId = 0;
+    let resizeTimer = null;
 
     const rand = (min, max) => min + Math.random() * (max - min);
 
@@ -189,23 +194,35 @@
       "rgba(232, 166, 200, 0.52)"
     ];
 
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
+    function resize(force) {
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      if (!force && nextW === width && nextH === height) return;
+
+      dpr = Math.min(window.devicePixelRatio || 1, isLowEndView() ? 1.25 : 1.5);
+      width = nextW;
+      height = nextH;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = width + "px";
       canvas.style.height = height + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       seed();
+      if (prefersReducedMotion) render(performance.now());
     }
 
     function seed() {
       const area = width * height;
-      const starCount = Math.min(115, Math.max(48, Math.floor(area / 12000)));
-      const petalCount = Math.min(20, Math.max(10, Math.floor(width / 82)));
-      const dustCount = Math.min(28, Math.max(12, Math.floor(area / 45000)));
+      const low = isLowEndView();
+      const starCount = low
+        ? Math.min(72, Math.max(40, Math.floor(area / 10000)))
+        : Math.min(110, Math.max(48, Math.floor(area / 12500)));
+      const petalCount = low
+        ? Math.min(12, Math.max(7, Math.floor(width / 56)))
+        : Math.min(18, Math.max(10, Math.floor(width / 86)));
+      const dustCount = low
+        ? Math.min(16, Math.max(9, Math.floor(area / 36000)))
+        : Math.min(26, Math.max(12, Math.floor(area / 46000)));
 
       stars = Array.from({ length: starCount }, () => ({
         x: Math.random() * width,
@@ -272,6 +289,7 @@
 
     function burstAt(x, y, color = "#ffd8e7", count = 9) {
       if (prefersReducedMotion) return;
+      const maxBursts = isLowEndView() ? 96 : 160;
       const palette = [color, "#ffe6f0", "#f49abf", "#e2cbff", "#fff6ee"];
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + rand(-0.28, 0.28);
@@ -288,12 +306,17 @@
           color: palette[Math.floor(Math.random() * palette.length)]
         });
       }
-      if (bursts.length > 160) {
-        bursts.splice(0, bursts.length - 160);
+      if (bursts.length > maxBursts) {
+        bursts.splice(0, bursts.length - maxBursts);
       }
     }
 
     function render(now) {
+      if (document.hidden && !prefersReducedMotion) {
+        rafId = 0;
+        return;
+      }
+
       const dt = Math.min(0.05, lastTime ? (now - lastTime) / 1000 : 0.016);
       lastTime = now;
       const t = now * 0.001;
@@ -390,19 +413,51 @@
       }
 
       if (!prefersReducedMotion) {
-        window.requestAnimationFrame(render);
+        rafId = window.requestAnimationFrame(render);
       }
     }
 
+    function startLoop() {
+      if (prefersReducedMotion || rafId || document.hidden) return;
+      lastTime = 0;
+      rafId = window.requestAnimationFrame(render);
+    }
+
     function init() {
-      resize();
-      window.addEventListener("resize", resize, { passive: true });
-      render(performance.now());
+      resize(true);
+      window.addEventListener(
+        "resize",
+        () => {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(() => resize(false), 140);
+        },
+        { passive: true }
+      );
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        } else {
+          startLoop();
+        }
+      });
+
+      if (prefersReducedMotion) {
+        render(performance.now());
+      } else {
+        startLoop();
+      }
 
       document.addEventListener("pointerdown", (e) => {
+        const target = e.target;
         if (
-          e.target.closest(
-            "button, input, .volume-popover, .tulip-hit-box, .wax-seal-btn, .env-flap, .letter-card, .memory-orb, .memory-modal, .finale-wish-card, .finale-lantern, #b3d-canvas, .b3d-ui"
+          target &&
+          target.closest &&
+          target.closest(
+            "button, input, textarea, select, .volume-popover, .tulip-hit-box, .wax-seal-btn, .env-flap, .letter-card, .memory-orb, .memory-modal, .finale-wish-card, .finale-lantern, #g3d-canvas, .g3d-ui, #b3d-canvas, .b3d-ui, .v2-mood-pill, .v2-vinyl-dock, .v2-player-card"
           )
         ) {
           return;
@@ -415,7 +470,7 @@
   })();
 
   /* ==========================================================================
-     2. AMBIENT AUDIO ENGINE (Web Audio API — Zero External Audio Files)
+     2. AMBIENT AUDIO ENGINE (song.mp3 + Web Audio Synth Fallback)
      ========================================================================== */
 
   const AudioEngine = (() => {
@@ -426,6 +481,7 @@
     const volPopover = $("#volume-popover");
     const volSlider = $("#volume-slider");
     const volValue = $("#volume-value");
+    const volNote = $("#volume-note");
 
     let audioCtx = null;
     let masterGain = null;
@@ -515,6 +571,8 @@
         clearFade();
         if (isPlaying && !usingFallback) {
           startSynthFallback();
+        } else {
+          syncUI();
         }
       });
 
@@ -559,6 +617,7 @@
 
     function startSynthFallback() {
       usingFallback = true;
+      syncUI();
       if (!ensureContext()) return;
       masterGain.gain.setTargetAtTime(Math.max(0.0001, volume * 0.65), audioCtx.currentTime, 0.35);
       playPadChord();
@@ -590,6 +649,9 @@
         toggleBtn.setAttribute("aria-label", isPlaying ? "Pause song" : "Play song");
       }
       if (stateText) stateText.textContent = isPlaying ? "ON" : "Sound";
+      if (volNote) {
+        volNote.textContent = (usingFallback || songFailed) ? "Ambient piano pad" : "Our Song";
+      }
     }
 
     function setVolume(val) {
@@ -698,7 +760,7 @@
         });
 
         document.addEventListener("click", (e) => {
-          if (!volPopover.hidden && !e.target.closest("#audio-control")) {
+          if (!volPopover.hidden && (!e.target || !e.target.closest || !e.target.closest("#audio-control"))) {
             volPopover.hidden = true;
             volToggle.setAttribute("aria-expanded", "false");
           }
@@ -734,7 +796,6 @@
     const frontLayer = $("#tulips-front");
     const bladesLayer = $("#garden-blades");
     const firefliesLayer = $("#garden-fireflies");
-    const recipientEl = $("#scene-2-recipient");
     const whisperEl = $(".garden-whisper");
 
     let built = false;
@@ -866,7 +927,7 @@
             <path d="M51 35 C55 27, 65 27, 69 35" fill="none" stroke="rgba(255,248,252,0.52)" stroke-width="1.4" stroke-linecap="round" />
             <path d="M51 104 Q60 112 69 104 Q65 98 60 98 Q55 98 51 104 Z" fill="url(#g2-calyx)" />
           </g>
-          <ellipse class="tulip-hit-box" cx="60" cy="68" rx="36" ry="48" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+          <ellipse class="tulip-hit-box" cx="60" cy="68" rx="36" ry="48" role="button" tabindex="0" aria-label="Tap ${escapeAttr(p.label)} to wake its glow" />
         </svg>
       `;
     }
@@ -893,7 +954,7 @@
             <path d="M-4 -2 C-6 2 -2 6 2 5 C6 4 6 -1 2 -4" fill="none" stroke="rgba(255,248,252,0.58)" stroke-width="1.3" stroke-linecap="round" />
             <path d="M-15 -14 C-6 -22 8 -22 15 -13" fill="none" stroke="rgba(255,246,248,0.4)" stroke-width="1.2" stroke-linecap="round" />
           </g>
-          <ellipse class="tulip-hit-box" cx="60" cy="72" rx="38" ry="38" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+          <ellipse class="tulip-hit-box" cx="60" cy="72" rx="38" ry="38" role="button" tabindex="0" aria-label="Tap ${escapeAttr(p.label)} to wake its glow" />
         </svg>
       `;
     }
@@ -927,7 +988,7 @@
             <ellipse cx="-8" cy="24" rx="3.2" ry="1.7" transform="rotate(60 -8 24)" fill="#e89a38" />
             <circle cx="0" cy="0" r="4.2" fill="#e8f3c6" />
           </g>
-          <ellipse class="tulip-hit-box" cx="70" cy="72" rx="50" ry="50" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+          <ellipse class="tulip-hit-box" cx="70" cy="72" rx="50" ry="50" role="button" tabindex="0" aria-label="Tap ${escapeAttr(p.label)} to wake its glow" />
         </svg>
       `;
     }
@@ -955,7 +1016,7 @@
             <circle cx="0" cy="0" r="11" fill="none" stroke="rgba(168,108,38,0.45)" stroke-width="1.8" stroke-dasharray="2 3" />
             <circle cx="-4" cy="-5" r="2.2" fill="rgba(255,212,120,0.22)" />
           </g>
-          <ellipse class="tulip-hit-box" cx="70" cy="74" rx="52" ry="52" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+          <ellipse class="tulip-hit-box" cx="70" cy="74" rx="52" ry="52" role="button" tabindex="0" aria-label="Tap ${escapeAttr(p.label)} to wake its glow" />
         </svg>
       `;
     }
@@ -977,7 +1038,7 @@
             <ellipse cx="0" cy="-4" rx="9" ry="4" fill="#f7c86b" opacity="0.9" />
             <circle cx="0" cy="-5" r="2.2" fill="#fff6cf" />
           </g>
-          <ellipse class="tulip-hit-box" cx="75" cy="58" rx="50" ry="38" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+          <ellipse class="tulip-hit-box" cx="75" cy="58" rx="50" ry="38" role="button" tabindex="0" aria-label="Tap ${escapeAttr(p.label)} to wake its glow" />
         </svg>
       `;
     }
@@ -1003,7 +1064,7 @@
             ${florets}
             <ellipse cx="35" cy="18" rx="4.2" ry="7.2" fill="#e5d1ff" />
           </g>
-          <ellipse class="tulip-hit-box" cx="35" cy="60" rx="22" ry="48" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+          <ellipse class="tulip-hit-box" cx="35" cy="60" rx="22" ry="48" role="button" tabindex="0" aria-label="Tap ${escapeAttr(p.label)} to wake its glow" />
         </svg>
       `;
     }
@@ -1024,7 +1085,7 @@
             <circle cx="0" cy="0" r="10.5" fill="#f3be49" />
             <circle cx="-2.5" cy="-2.5" r="5" fill="#ffe48c" opacity="0.58" />
           </g>
-          <ellipse class="tulip-hit-box" cx="50" cy="64" rx="34" ry="34" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+          <ellipse class="tulip-hit-box" cx="50" cy="64" rx="34" ry="34" role="button" tabindex="0" aria-label="Tap ${escapeAttr(p.label)} to wake its glow" />
         </svg>
       `;
     }
@@ -1044,7 +1105,7 @@
             <circle cx="0" cy="0" r="8.2" fill="#e8aa32" />
             <circle cx="-2" cy="-2" r="3.4" fill="#ffe794" opacity="0.7" />
           </g>
-          <ellipse class="tulip-hit-box" cx="55" cy="68" rx="38" ry="38" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+          <ellipse class="tulip-hit-box" cx="55" cy="68" rx="38" ry="38" role="button" tabindex="0" aria-label="Tap ${escapeAttr(p.label)} to wake its glow" />
         </svg>
       `;
     }
@@ -1070,7 +1131,7 @@
               )
               .join("")}
           </g>
-          <ellipse class="tulip-hit-box" cx="60" cy="60" rx="38" ry="38" role="button" tabindex="0" aria-label="Tap ${p.label} to wake its glow" />
+          <ellipse class="tulip-hit-box" cx="60" cy="60" rx="38" ry="38" role="button" tabindex="0" aria-label="Tap ${escapeAttr(p.label)} to wake its glow" />
         </svg>
       `;
     }
@@ -1294,6 +1355,7 @@
         else ticking = false;
       }
       window.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
         const scene2 = $("#scene-2");
         if (!scene2 || !scene2.classList.contains("is-active")) return;
         tx = (e.clientX / window.innerWidth - 0.5) * -20;
@@ -1313,7 +1375,7 @@
       buildFireflies();
 
       stage.addEventListener("click", (e) => {
-        const hit = e.target.closest(".tulip-hit-box");
+        const hit = e.target && e.target.closest ? e.target.closest(".tulip-hit-box") : null;
         if (!hit) return;
         e.stopPropagation();
         wakeFlower(hit.closest(".tulip-slot"), e);
@@ -1321,7 +1383,7 @@
 
       stage.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
-        const hit = e.target.closest(".tulip-hit-box");
+        const hit = e.target && e.target.closest ? e.target.closest(".tulip-hit-box") : null;
         if (!hit) return;
         e.preventDefault();
         wakeFlower(hit.closest(".tulip-slot"), null);
@@ -1342,6 +1404,7 @@
 
     function reset() {
       if (!stage) return;
+      window.clearTimeout(bloomTimer);
       stage.classList.remove("is-blooming");
       populateGarden();
     }
@@ -1434,6 +1497,7 @@
       window.addEventListener(
         "pointermove",
         (e) => {
+          if (e.pointerType === "touch") return;
           if (!sceneEl || !sceneEl.classList.contains("is-active") || isOpened) return;
           const rx = 4 + ((e.clientY / window.innerHeight - 0.5) * -10);
           const ry = (e.clientX / window.innerWidth - 0.5) * 14;
@@ -1781,7 +1845,7 @@
                data-orb-slot="${idx}"
                style="--ox:${pos.x}%; --oy:${pos.y}%; --orb-dur:${dur}; --orb-phase:${phase}; --orb-delay:${delay}; --orb-accent:${mem.accent}; --orb-glow:${mem.glow};">
             <div class="memory-orb-float">
-              <button type="button" class="memory-orb${visCls}" data-orb-index="${idx}" aria-label="Open memory ${idx + 1}: ${mem.title}">
+              <button type="button" class="memory-orb${visCls}" data-orb-index="${idx}" aria-label="Open memory ${idx + 1}: ${escapeAttr(mem.title)}">
                 <span class="orb-glyph" aria-hidden="true">${ICONS[mem.icon] || ICONS.sparkle}</span>
                 <span class="orb-seen-spark" aria-hidden="true"></span>
               </button>
@@ -1963,6 +2027,8 @@
     }
 
     function closeModal() {
+      window.clearTimeout(swapTimer);
+      swapTimer = null;
       if (!modalEl || !modalOpen) return;
       modalOpen = false;
       modalEl.classList.remove("is-open");
@@ -1983,7 +2049,7 @@
 
       if (orbsLayer) {
         orbsLayer.addEventListener("click", (e) => {
-          const btn = e.target.closest(".memory-orb");
+          const btn = e.target && e.target.closest ? e.target.closest(".memory-orb") : null;
           if (!btn) return;
           e.stopPropagation();
           openMemory(Number(btn.dataset.orbIndex), e, btn);
@@ -2009,10 +2075,14 @@
     }
 
     function leave() {
+      window.clearTimeout(revealTimer);
+      revealTimer = null;
       closeModal();
     }
 
     function reset() {
+      window.clearTimeout(revealTimer);
+      revealTimer = null;
       closeModal();
       visited.clear();
       celebrated = false;
@@ -2117,7 +2187,7 @@
             : `${count} saved wishes floating above`
         );
       } else {
-        setStatus("ইচ্ছা গুলা এইখানে লিখে আকাশে উড়াতে পারবে।");
+        setStatus("ইচ্ছাগুলো এখানে লিখে আকাশে উড়াতে পারবে।");
       }
     }
 
@@ -2278,7 +2348,7 @@
       }
 
       sceneEl.addEventListener("click", (e) => {
-        const chip = e.target.closest(".finale-chip");
+        const chip = e.target && e.target.closest ? e.target.closest(".finale-chip") : null;
         if (chip) {
           e.stopPropagation();
           releaseWish(chip.dataset.wish, e);
@@ -2433,19 +2503,22 @@
       }
 
       document.addEventListener("click", (e) => {
-        const goBtn = e.target.closest("[data-go-scene]");
+        const target = e.target;
+        if (!target || !target.closest) return;
+        const goBtn = target.closest("[data-go-scene]");
         if (goBtn) {
           goToScene(goBtn.dataset.goScene);
           return;
         }
-        const replayBtn = e.target.closest('[data-action="replay"]');
+        const replayBtn = target.closest('[data-action="replay"]');
         if (replayBtn) {
           replay();
         }
       });
 
       window.addEventListener("keydown", (e) => {
-        if (e.target.matches("input, textarea")) return;
+        const target = e.target;
+        if (target && target.closest && target.closest("input, textarea, select, [contenteditable]")) return;
         if (MemoryOrbsScene.handleKey(e.key)) return;
         if (e.key === "ArrowRight") goToScene(current + 1);
         if (e.key === "ArrowLeft") goToScene(current - 1);
@@ -2475,6 +2548,7 @@
 
   window.GardenApp = {
     goToScene: SceneManager.goToScene,
-    replay: SceneManager.replay
+    replay: SceneManager.replay,
+    getCurrent: SceneManager.getCurrent
   };
 })();

@@ -1,9 +1,10 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — V4 VISUAL UPGRADE (v4.js — Optimized 60fps)
+   A GARDEN MADE OF YOU — V4 VISUAL UPGRADE (v4.js — Optimized 60fps, V3)
    - Adaptive DPR cap (1.25 mobile / 1.5 desktop)
    - True Auto-Idle Canvas Loop (sleeps at 0% CPU when no active FX)
    - Timer-based ambient edge petals & rare shooting stars
-   - Zero forced layout reflows, zero :has() recalculation
+   - Direct MutationObserver sync for #memory-modal (no timeout drift)
+   - Excludes 3D canvases & HUD controls from accidental tap ripples
    ========================================================================== */
 
 (function () {
@@ -65,6 +66,7 @@
   let auraEl = null;
   let canvas = null;
   let ctx = null;
+  let modalObserved = false;
 
   function buildLayers() {
     if (document.querySelector(".v4-progress-rail")) return false;
@@ -506,6 +508,7 @@
         stars.length > 0;
 
       if (!hasWork) {
+        ctx.clearRect(0, 0, w, h);
         rafId = null;
         return;
       }
@@ -583,8 +586,20 @@
   }
 
   function syncModalState() {
-    const open = !!document.querySelector(".memory-modal.is-open");
+    const modal = document.getElementById("memory-modal");
+    const open = !!(modal && modal.classList.contains("is-open"));
     document.body.classList.toggle("v4-modal-open", open);
+  }
+
+  function bindModalObserver() {
+    if (modalObserved) return true;
+    const modal = document.getElementById("memory-modal");
+    if (!modal) return false;
+    modalObserved = true;
+    syncModalState();
+    const obs = new MutationObserver(syncModalState);
+    obs.observe(modal, { attributes: true, attributeFilter: ["class"] });
+    return true;
   }
 
   function initObservers() {
@@ -614,6 +629,14 @@
       FX.syncAmbientTimers();
     });
     moodObs.observe(document.body, { attributes: true, attributeFilter: ["data-v2-mood"] });
+
+    // Observe #memory-modal directly once present (no timeout race)
+    if (!bindModalObserver()) {
+      const bodyChildObs = new MutationObserver(() => {
+        if (bindModalObserver()) bodyChildObs.disconnect();
+      });
+      bodyChildObs.observe(document.body, { childList: true });
+    }
   }
 
   function initTapHooks() {
@@ -622,9 +645,16 @@
         "pointerdown",
         (e) => {
           const target = e.target;
-          if (target && target.closest("input, textarea, select")) return;
-          const isWax = target && target.closest("#wax-seal-btn");
-          const isHeroBtn = target && target.closest("#btn-enter, .btn-primary, .finale-wish-btn");
+          if (!target || !target.closest) return;
+          if (
+            target.closest(
+              "input, textarea, select, #g3d-canvas, #b3d-canvas, .g3d-ui, .b3d-ui, .v2-mood-pill, .v2-vinyl-dock, .v2-player-card, .volume-popover, .orb-close-btn, .orb-nav-btn"
+            )
+          ) {
+            return;
+          }
+          const isWax = target.closest("#wax-seal-btn");
+          const isHeroBtn = target.closest("#btn-enter, .btn-primary, .finale-wish-btn");
           if (isWax) {
             FX.spawnTapBurst(e.clientX, e.clientY, 20, true);
           } else if (isHeroBtn) {
@@ -636,22 +666,6 @@
         { passive: true }
       );
     }
-
-    document.addEventListener(
-      "click",
-      () => {
-        if (currentScene === 5) window.setTimeout(syncModalState, 60);
-      },
-      { passive: true }
-    );
-
-    document.addEventListener(
-      "keydown",
-      (e) => {
-        if (e.key === "Escape" && currentScene === 5) window.setTimeout(syncModalState, 60);
-      },
-      { passive: true }
-    );
 
     const bloomBtn = document.getElementById("btn-finale-bloom");
     if (bloomBtn) {

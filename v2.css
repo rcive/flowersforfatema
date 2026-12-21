@@ -492,7 +492,7 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 
 .v2-card-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -501,14 +501,14 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 
 .v2-play-btn {
   flex: 1 1 auto;
-  min-width: 84px;
+  min-width: 72px;
   min-height: 36px;
-  padding: 6px 14px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: none;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
   color: #211020;
@@ -535,14 +535,15 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
 }
 
 .v2-rain-btn {
+  flex: 0 0 auto;
   min-height: 36px;
-  padding: 6px 11px;
+  padding: 6px 10px;
   border-radius: 999px;
   border: 1px solid rgba(176, 214, 248, 0.34);
   background: rgba(138, 190, 240, 0.12);
   color: rgba(226, 242, 255, 0.92);
-  font-size: 0.64rem;
-  letter-spacing: 0.08em;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
