@@ -1,12 +1,18 @@
+/* ==========================================================================
+   A GARDEN MADE OF YOU — 2D SVG FALLBACK PATCHES (garden-fix.css) v2
+   Active only when Three.js WebGL 3D garden is unavailable (#garden-stage:not(.g3d-ready))
+   Note: #gf-extra-defs is injected dynamically by script.js for 2D SVG gradients.
+   ========================================================================== */
+
 /* Fix #1: Stop SVG width collapsing to 0px inside nested wrappers */
-.tulip-slot,
-.tulip-tilt,
-.tulip-sway,
-.tulip-nod {
+#garden-stage:not(.g3d-ready) .tulip-slot,
+#garden-stage:not(.g3d-ready) .tulip-tilt,
+#garden-stage:not(.g3d-ready) .tulip-sway,
+#garden-stage:not(.g3d-ready) .tulip-nod {
   overflow: visible;
 }
 
-.tulip-svg {
+#garden-stage:not(.g3d-ready) .tulip-svg {
   display: block;
   height: 100%;
   width: auto;
@@ -16,18 +22,18 @@
 }
 
 /* Fix #2: Put front-row flowers & lotuses in front of grass (.garden-blades z-index: 5) */
-#tulips-front {
+#garden-stage:not(.g3d-ready) #tulips-front {
   z-index: 6;
 }
 
-/* Fix #3: Guarantee visible flowers if bloom class stalls after entering Scene 02 */
-#scene-2.gf-force-visible .t-stem {
+/* Fix #3: Guarantee visible flowers if bloom class stalls after entering Scene 02 (2D fallback) */
+#scene-2:not(.g3d-active).gf-force-visible .t-stem {
   stroke-dashoffset: 0 !important;
   opacity: 1 !important;
 }
 
-#scene-2.gf-force-visible .t-leaf,
-#scene-2.gf-force-visible .t-head {
+#scene-2:not(.g3d-active).gf-force-visible .t-leaf,
+#scene-2:not(.g3d-active).gf-force-visible .t-head {
   opacity: 1 !important;
 }
 
@@ -39,7 +45,7 @@
 }
 
 @media (max-width: 640px) {
-  .tulip-slot.is-glowing {
+  #garden-stage:not(.g3d-ready) .tulip-slot.is-glowing {
     filter: brightness(1.12);
   }
 }

@@ -1,7 +1,20 @@
+/* ==========================================================================
+   A GARDEN MADE OF YOU — 2D SVG FALLBACK HELPER (garden-fix.js) v2
+   Patches 2D SVG sizing, dvh->vh fallback, and bloom stall safety only when
+   the Three.js WebGL 3D garden is NOT active.
+   ========================================================================== */
 (function () {
   "use strict";
 
-  function patchSvgDimensions() {
+  function is3DActive(scene2, stage) {
+    if (scene2 && scene2.classList.contains("g3d-active")) return true;
+    if (stage && stage.classList.contains("g3d-ready")) return true;
+    return false;
+  }
+
+  function patchSvgDimensions(scene2, stage) {
+    if (is3DActive(scene2, stage)) return;
+
     const needsVhFallback = !window.CSS || !CSS.supports("height", "1dvh");
     const svgs = document.querySelectorAll(".tulip-svg:not([data-gf-sized])");
 
@@ -32,17 +45,18 @@
     const scene2 = document.getElementById("scene-2");
     if (!scene2) return;
 
+    const stage = document.getElementById("garden-stage");
     const back = document.getElementById("tulips-back");
     const front = document.getElementById("tulips-front");
     const mountTargets = [back, front].filter(Boolean);
 
     let scheduled = false;
     const schedulePatch = () => {
-      if (scheduled) return;
+      if (scheduled || is3DActive(scene2, stage)) return;
       scheduled = true;
       requestAnimationFrame(() => {
         scheduled = false;
-        patchSvgDimensions();
+        patchSvgDimensions(scene2, stage);
       });
     };
 
@@ -53,11 +67,18 @@
 
     let fallbackTimer = 0;
     const syncSceneState = () => {
-      schedulePatch();
       clearTimeout(fallbackTimer);
+      if (is3DActive(scene2, stage)) {
+        scene2.classList.remove("gf-force-visible");
+        return;
+      }
+
+      schedulePatch();
       if (scene2.classList.contains("is-active")) {
         fallbackTimer = setTimeout(() => {
-          scene2.classList.add("gf-force-visible");
+          if (!is3DActive(scene2, stage)) {
+            scene2.classList.add("gf-force-visible");
+          }
         }, 1200);
       } else {
         scene2.classList.remove("gf-force-visible");
@@ -66,6 +87,10 @@
 
     const sceneObs = new MutationObserver(syncSceneState);
     sceneObs.observe(scene2, { attributes: true, attributeFilter: ["class"] });
+    if (stage) {
+      const stageObs = new MutationObserver(syncSceneState);
+      stageObs.observe(stage, { attributes: true, attributeFilter: ["class"] });
+    }
     syncSceneState();
   }
 
