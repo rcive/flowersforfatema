@@ -113,6 +113,9 @@
     let bnCursor = null;
     let bnTextNode = null;
     let wasOpen = false;
+    let langFadeTimer = null;
+    let expectedWhisperKey = "whisperClosed";
+    let settingWhisper = false;
 
     function getPack(lang) {
       return lang === "bn" ? LETTER_BN : LETTER_EN;
@@ -143,10 +146,16 @@
     }
 
     function setWhisper(key) {
+      expectedWhisperKey = key;
       if (!whisperEl) return;
       const pack = getPack(currentLang);
-      whisperEl.textContent = pack[key] || "";
-      whisperEl.classList.toggle("v3-whisper-bn", currentLang === "bn");
+      settingWhisper = true;
+      try {
+        whisperEl.textContent = pack[key] || "";
+        whisperEl.classList.toggle("v3-whisper-bn", currentLang === "bn");
+      } finally {
+        settingWhisper = false;
+      }
     }
 
     function syncToggleButtons() {
@@ -187,8 +196,14 @@
     }
 
     function startBnTypewriter() {
-      cancelV1Typewriter();
-      stopBnTyping();
+      if (bodyEl) bodyEl.style.display = "none";
+      try {
+        cancelV1Typewriter();
+        stopBnTyping();
+        if (bodyEl) bodyEl.innerHTML = "";
+      } finally {
+        if (bodyEl) bodyEl.style.display = "";
+      }
       applyMeta("bn");
 
       if (prefersReducedMotion || !bodyEl) {
@@ -271,20 +286,28 @@
       syncToggleButtons();
       LyricsBar.refresh();
 
+      window.clearTimeout(langFadeTimer);
+      langFadeTimer = null;
+      if (card) card.classList.remove("v3-lang-fading");
+
       if (!isLetterOpen()) {
         applyMeta(currentLang);
         setWhisper("whisperClosed");
         return;
       }
 
+      window.clearTimeout(langFadeTimer);
+      langFadeTimer = null;
       cancelV1Typewriter();
       if (card && !prefersReducedMotion) {
         card.classList.add("v3-lang-fading");
-        window.setTimeout(() => {
+        langFadeTimer = window.setTimeout(() => {
+          langFadeTimer = null;
           renderInstant(currentLang);
           card.classList.remove("v3-lang-fading");
         }, 165);
       } else {
+        if (card) card.classList.remove("v3-lang-fading");
         renderInstant(currentLang);
       }
     }
@@ -347,12 +370,37 @@
             if (whisperEl) whisperEl.classList.remove("v3-whisper-bn");
           }
         } else {
+          window.clearTimeout(langFadeTimer);
+          langFadeTimer = null;
+          card.classList.remove("v3-lang-fading");
           stopBnTyping();
           applyMeta(currentLang);
           setWhisper("whisperClosed");
         }
       });
       obs.observe(card, { attributes: true, attributeFilter: ["aria-hidden", "class"] });
+
+      if (whisperEl) {
+        const enWhispers = new Set([
+          LETTER_EN.whisperClosed,
+          LETTER_EN.whisperTyping,
+          LETTER_EN.whisperDone
+        ]);
+        const whisperObs = new MutationObserver(() => {
+          if (settingWhisper || currentLang !== "bn") return;
+          const currentText = (whisperEl.textContent || "").trim();
+          if (enWhispers.has(currentText)) {
+            const key =
+              currentText === LETTER_EN.whisperTyping
+                ? "whisperTyping"
+                : currentText === LETTER_EN.whisperDone
+                ? "whisperDone"
+                : expectedWhisperKey || "whisperClosed";
+            setWhisper(key);
+          }
+        });
+        whisperObs.observe(whisperEl, { childList: true, characterData: true, subtree: true });
+      }
 
       if (wasOpen) {
         renderInstant(currentLang);
@@ -466,27 +514,39 @@
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
+      let ok = false;
       try {
-        document.execCommand("copy");
-      } catch (_) {}
-      document.body.removeChild(ta);
+        ok = Boolean(document.execCommand("copy"));
+      } catch (_) {
+        ok = false;
+      } finally {
+        document.body.removeChild(ta);
+      }
+      return ok;
     }
 
     async function copyWish() {
       if (!lastWish || !copyBtn) return;
       const text = `"${lastWish}" — sent from A Garden Made of You`;
+      let copied = false;
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(text);
+          copied = true;
         } else {
-          fallbackCopy(text);
+          copied = fallbackCopy(text);
         }
       } catch (_) {
-        fallbackCopy(text);
+        copied = fallbackCopy(text);
       }
-      copyBtn.classList.add("is-done");
       const label = copyBtn.querySelector("span");
-      if (label) label.textContent = "Copied";
+      if (copied) {
+        copyBtn.classList.add("is-done");
+        if (label) label.textContent = "Copied";
+      } else {
+        copyBtn.classList.remove("is-done");
+        if (label) label.textContent = "Copy failed";
+      }
       window.setTimeout(() => {
         copyBtn.classList.remove("is-done");
         if (label) label.textContent = "Copy";
@@ -723,7 +783,15 @@
     function init() {
       window.__markLyric = markTimestamp;
       window.addEventListener("keydown", (e) => {
-        if (e.target && e.target.matches("input, textarea")) return;
+        const target = e.target;
+        if (
+          target &&
+          (target.isContentEditable ||
+            (typeof target.matches === "function" &&
+              target.matches("input, textarea, select, [contenteditable]")))
+        ) {
+          return;
+        }
         if (e.shiftKey && (e.key === "L" || e.key === "l")) {
           markTimestamp();
         }
@@ -741,9 +809,14 @@
 
       injectVinylToggle();
       if (!tryBindSong()) {
+        let pollTries = 0;
+        const MAX_POLL_TRIES = 60;
         const poll = window.setInterval(() => {
+          pollTries += 1;
           injectVinylToggle();
-          if (tryBindSong()) window.clearInterval(poll);
+          if (tryBindSong() || pollTries >= MAX_POLL_TRIES) {
+            window.clearInterval(poll);
+          }
         }, 700);
       }
     }

@@ -48,9 +48,8 @@ body[data-v2-mood="golden"] {
 
 .v2-mood-wash--midnight {
   background:
-    radial-gradient(ellipse 64% 40% at 50% -4%, rgba(244, 154, 191, 0.16) 0%, transparent 72%),
-    radial-gradient(ellipse 46% 36% at 86% 24%, rgba(196, 158, 245, 0.14) 0%, transparent 74%);
-  mix-blend-mode: screen;
+    radial-gradient(ellipse 64% 40% at 50% -4%, rgba(244, 154, 191, 0.19) 0%, transparent 72%),
+    radial-gradient(ellipse 46% 36% at 86% 24%, rgba(196, 158, 245, 0.17) 0%, transparent 74%);
 }
 
 .v2-mood-wash--rain {
@@ -61,10 +60,9 @@ body[data-v2-mood="golden"] {
 
 .v2-mood-wash--golden {
   background:
-    radial-gradient(ellipse 74% 58% at 88% 8%, rgba(255, 206, 134, 0.28) 0%, rgba(247, 150, 128, 0.14) 48%, transparent 78%),
-    radial-gradient(ellipse 56% 40% at 14% 88%, rgba(245, 168, 146, 0.16) 0%, transparent 74%),
-    linear-gradient(135deg, rgba(255, 196, 142, 0.08) 0%, rgba(120, 48, 66, 0.14) 100%);
-  mix-blend-mode: screen;
+    radial-gradient(ellipse 74% 58% at 88% 8%, rgba(255, 206, 134, 0.31) 0%, rgba(247, 150, 128, 0.17) 48%, transparent 78%),
+    radial-gradient(ellipse 56% 40% at 14% 88%, rgba(245, 168, 146, 0.19) 0%, transparent 74%),
+    linear-gradient(135deg, rgba(255, 196, 142, 0.11) 0%, rgba(120, 48, 66, 0.14) 100%);
 }
 
 body[data-v2-mood="midnight"] .v2-mood-wash--midnight { opacity: 1; }
@@ -572,10 +570,18 @@ body[data-v2-mood="golden"] .v2-mood-wash--golden { opacity: 1; }
   opacity: 0.55;
 }
 
-/* Hide subtle docks gracefully when memory modal is open */
+/* Hide subtle docks gracefully when modals, 3D overlays, or return pill are open */
 body:has(.memory-modal.is-open) .v2-mood-pill,
-body:has(.memory-modal.is-open) .v2-vinyl-dock {
+body:has(.memory-modal.is-open) .v2-vinyl-dock,
+body:has(.bq3d-modal.is-open) .v2-mood-pill,
+body:has(.bq3d-modal.is-open) .v2-vinyl-dock,
+body:has(.g3d-note-modal.is-open) .v2-mood-pill,
+body:has(.g3d-note-modal.is-open) .v2-vinyl-dock,
+body:has(.g3d-bq-drawer.is-open) .v2-mood-pill,
+body:has(.g3d-bq-drawer.is-open) .v2-vinyl-dock,
+body:has(.g3d-return-pill.is-visible) .v2-mood-pill {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
