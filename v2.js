@@ -1,11 +1,10 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — V2 UPGRADE (v2.js — Auto-Idle & Gesture-Locked)
+   A GARDEN MADE OF YOU — V2 UPGRADE STEP 1 (v2.js)
    - Sky Mood Switcher: Midnight · Rainy Dusk · Golden Hour
    - Soft Filtered Rain Audio Engine (Web Audio API pink noise)
    - Mini Spinning Vinyl Player synced to song.mp3 (with seek bar)
-   - True Auto-Idle FX Canvas (0% CPU when idle in Midnight mood)
-   - Swipe navigation disabled by default to preserve 3D controls & button flow
-   - Chapter Peek Toast + window.GardenMood helper
+   - Fairy-Dust Cursor/Touch Trail + Rain Canvas + Golden Bokeh
+   - Natural Touch-Swipe Navigation + Chapter Peek Toast
    ========================================================================== */
 
 (function () {
@@ -20,7 +19,7 @@
     defaultMood: "midnight", // "midnight" | "rain" | "golden"
     rainVolume: 0.2,
     enableTrail: true,
-    enableSwipe: false, // Gesture lock: navigation via buttons & progress dots
+    enableSwipe: true,
     enableToasts: true
   };
 
@@ -33,9 +32,42 @@
 
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isFinePointer =
-    window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const isLowEndView = () => window.innerWidth <= 640 || !isFinePointer;
+
+  function is3DOverlayActive() {
+    const s2 = document.getElementById("scene-2");
+    if (s2 && s2.classList.contains("is-active") && s2.classList.contains("g3d-active")) {
+      return true;
+    }
+    return !!document.querySelector(".bq3d-modal.is-open");
+  }
+
+  function observe3DOverlayState(onChange) {
+    const s2 = document.getElementById("scene-2");
+    if (s2) {
+      const s2Obs = new MutationObserver(onChange);
+      s2Obs.observe(s2, { attributes: true, attributeFilter: ["class"] });
+    }
+    const attachModalObs = (el) => {
+      if (!el || el.dataset.v2OverlayObserved) return;
+      el.dataset.v2OverlayObserved = "1";
+      const modalObs = new MutationObserver(onChange);
+      modalObs.observe(el, { attributes: true, attributeFilter: ["class"] });
+    };
+    attachModalObs(document.querySelector(".bq3d-modal"));
+    const bodyObs = new MutationObserver((mutations) => {
+      for (let i = 0; i < mutations.length; i++) {
+        const added = mutations[i].addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          const node = added[j];
+          if (node.nodeType === 1 && node.classList && node.classList.contains("bq3d-modal")) {
+            attachModalObs(node);
+            onChange();
+          }
+        }
+      }
+    });
+    bodyObs.observe(document.body, { childList: true });
+  }
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -135,7 +167,7 @@
 
     function toggleMute() {
       isMuted = !isMuted;
-      sync(currentMood === "rain");
+      sync(isActive);
       return isMuted;
     }
 
@@ -147,7 +179,7 @@
   })();
 
   /* ------------------------------------------------------------------------
-     3. AUTO-IDLE FX CANVAS (Fairy-Dust Trail, Rain Streaks & Golden Bokeh)
+     3. FX CANVAS (Fairy-Dust Trail, Rain Streaks & Golden Hour Sun Motes)
      ------------------------------------------------------------------------ */
   const FxCanvas = (() => {
     let canvas = null;
@@ -164,7 +196,6 @@
     let lastSpawn = 0;
     let rafId = 0;
     let lastTime = 0;
-    let resizeTimer = null;
 
     const TRAIL_PALETTES = {
       midnight: ["#ffd8e7", "#f49abf", "#d9beff", "#fff6ee"],
@@ -172,33 +203,11 @@
       golden: ["#fff2cc", "#ffd08d", "#f9a79d", "#ffe7be"]
     };
 
-    function needsLoop() {
-      return (
-        currentMood === "rain" ||
-        currentMood === "golden" ||
-        rainAlpha > 0.015 ||
-        goldenAlpha > 0.015 ||
-        trail.length > 0 ||
-        ripples.length > 0
-      );
-    }
-
-    function wake() {
-      if (prefersReducedMotion || !ctx || document.hidden || rafId) return;
-      if (!needsLoop()) return;
-      lastTime = 0;
-      rafId = window.requestAnimationFrame(frame);
-    }
-
-    function resize(force) {
-      if (!canvas || !ctx) return;
-      const nextW = window.innerWidth;
-      const nextH = window.innerHeight;
-      if (!force && nextW === w && nextH === h) return;
-
-      dpr = Math.min(window.devicePixelRatio || 1, isLowEndView() ? 1.25 : 1.5);
-      w = nextW;
-      h = nextH;
+    function resize() {
+      if (!canvas) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       canvas.style.width = w + "px";
@@ -208,11 +217,7 @@
     }
 
     function seed() {
-      const low = isLowEndView();
-      const dropCount = low
-        ? Math.min(44, Math.max(26, Math.floor(w / 14)))
-        : Math.min(76, Math.max(40, Math.floor(w / 16)));
-
+      const dropCount = Math.min(82, Math.max(42, Math.floor(w / 14)));
       drops = Array.from({ length: dropCount }, () => ({
         x: Math.random() * (w + 180) - 90,
         y: Math.random() * h,
@@ -221,8 +226,7 @@
         alpha: 0.14 + Math.random() * 0.24
       }));
 
-      const moteCount = low ? 11 : 18;
-      sunMotes = Array.from({ length: moteCount }, () => ({
+      sunMotes = Array.from({ length: 18 }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
         r: 4 + Math.random() * 11,
@@ -233,24 +237,13 @@
       }));
     }
 
-    function spawnTrail(x, y, target) {
-      if (!V2_CONFIG.enableTrail || prefersReducedMotion || !ctx) return;
-      if (
-        target &&
-        target.closest &&
-        target.closest("#g3d-canvas, #b3d-canvas, .g3d-ui, .b3d-ui, .v2-player-card, .v2-mood-pill, .volume-popover, .memory-modal")
-      ) {
-        return;
-      }
-
+    function spawnTrail(x, y) {
+      if (!V2_CONFIG.enableTrail || prefersReducedMotion || document.hidden || is3DOverlayActive()) return;
       const now = performance.now();
-      if (now - lastSpawn < (isLowEndView() ? 38 : 24)) return;
+      if (now - lastSpawn < 24) return;
       lastSpawn = now;
-
       const pal = TRAIL_PALETTES[currentMood] || TRAIL_PALETTES.midnight;
-      const maxTrail = isLowEndView() ? 42 : 84;
-      const count = isLowEndView() ? 1 : 1 + (Math.random() < 0.45 ? 1 : 0);
-
+      const count = 1 + (Math.random() < 0.45 ? 1 : 0);
       for (let i = 0; i < count; i++) {
         trail.push({
           x: x + (Math.random() - 0.5) * 10,
@@ -259,13 +252,12 @@
           vy: -12 - Math.random() * 24,
           r: 1.4 + Math.random() * 2.2,
           life: 0,
-          maxLife: 0.52 + Math.random() * 0.42,
+          maxLife: 0.55 + Math.random() * 0.45,
           star: Math.random() < 0.38,
           color: pal[Math.floor(Math.random() * pal.length)]
         });
       }
-      if (trail.length > maxTrail) trail.splice(0, trail.length - maxTrail);
-      wake();
+      if (trail.length > 90) trail.splice(0, trail.length - 90);
     }
 
     function drawSpark(x, y, r, color, alpha) {
@@ -287,11 +279,10 @@
     }
 
     function frame(now) {
-      if (document.hidden) {
+      if (document.hidden || is3DOverlayActive()) {
         rafId = 0;
         return;
       }
-
       const dt = Math.min(0.05, lastTime ? (now - lastTime) / 1000 : 0.016);
       lastTime = now;
       ctx.clearRect(0, 0, w, h);
@@ -300,8 +291,6 @@
       const goldTarget = currentMood === "golden" ? 1 : 0;
       rainAlpha += (rainTarget - rainAlpha) * Math.min(1, dt * 2.4);
       goldenAlpha += (goldTarget - goldenAlpha) * Math.min(1, dt * 2.0);
-      if (rainTarget === 0 && rainAlpha < 0.01) rainAlpha = 0;
-      if (goldTarget === 0 && goldenAlpha < 0.01) goldenAlpha = 0;
 
       // Slanted ambient rain + subtle ground ripples
       if (rainAlpha > 0.015) {
@@ -312,7 +301,7 @@
           d.y += d.speed * dt;
           d.x -= d.speed * 0.16 * dt;
           if (d.y > h - 18) {
-            if (Math.random() < 0.22 && ripples.length < 18) {
+            if (Math.random() < 0.25 && ripples.length < 22) {
               ripples.push({ x: d.x, y: h - 10 - Math.random() * 18, r: 2, life: 0 });
             }
             d.y = -20 - Math.random() * 120;
@@ -325,11 +314,6 @@
           ctx.lineTo(d.x + d.len * 0.16, d.y - d.len);
           ctx.stroke();
         }
-        ctx.restore();
-      }
-
-      if (ripples.length > 0) {
-        ctx.save();
         for (let i = ripples.length - 1; i >= 0; i--) {
           const rp = ripples[i];
           rp.life += dt;
@@ -338,12 +322,7 @@
             continue;
           }
           const p = rp.life / 0.55;
-          const alpha = (1 - p) * 0.26 * Math.max(rainAlpha, 0);
-          if (alpha <= 0.005) {
-            ripples.splice(i, 1);
-            continue;
-          }
-          ctx.strokeStyle = `rgba(196, 228, 255, ${alpha.toFixed(3)})`;
+          ctx.strokeStyle = `rgba(196, 228, 255, ${((1 - p) * 0.26 * rainAlpha).toFixed(3)})`;
           ctx.lineWidth = 0.9;
           ctx.beginPath();
           ctx.ellipse(rp.x, rp.y, rp.r + p * 16, (rp.r + p * 16) * 0.28, 0, 0, Math.PI * 2);
@@ -401,13 +380,34 @@
         }
       }
 
-      if (!needsLoop()) {
-        ctx.clearRect(0, 0, w, h);
+      if (!document.hidden && !is3DOverlayActive()) {
+        rafId = window.requestAnimationFrame(frame);
+      } else {
         rafId = 0;
-        return;
       }
+    }
 
-      rafId = window.requestAnimationFrame(frame);
+    function syncRunState() {
+      if (!canvas || !ctx) return;
+      const active3D = is3DOverlayActive();
+      if (document.hidden || active3D) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        if (active3D) {
+          trail.length = 0;
+          ripples.length = 0;
+          ctx.clearRect(0, 0, w, h);
+          canvas.style.visibility = "hidden";
+        }
+      } else {
+        canvas.style.visibility = "";
+        if (!rafId) {
+          lastTime = performance.now();
+          rafId = window.requestAnimationFrame(frame);
+        }
+      }
     }
 
     function init() {
@@ -416,42 +416,18 @@
       canvas.className = "v2-fx-canvas";
       canvas.setAttribute("aria-hidden", "true");
       document.body.appendChild(canvas);
-      ctx = canvas.getContext("2d", { alpha: true });
-      resize(true);
+      ctx = canvas.getContext("2d");
+      resize();
 
-      window.addEventListener(
-        "resize",
-        () => {
-          window.clearTimeout(resizeTimer);
-          resizeTimer = window.setTimeout(() => resize(false), 140);
-        },
-        { passive: true }
-      );
+      window.addEventListener("resize", resize, { passive: true });
+      window.addEventListener("pointermove", (e) => spawnTrail(e.clientX, e.clientY), { passive: true });
+      document.addEventListener("visibilitychange", syncRunState);
+      observe3DOverlayState(syncRunState);
 
-      window.addEventListener(
-        "pointermove",
-        (e) => {
-          if (e.pointerType === "touch") return;
-          spawnTrail(e.clientX, e.clientY, e.target);
-        },
-        { passive: true }
-      );
-
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
-          if (rafId) {
-            window.cancelAnimationFrame(rafId);
-            rafId = 0;
-          }
-        } else {
-          wake();
-        }
-      });
-
-      wake();
+      syncRunState();
     }
 
-    return { init, wake };
+    return { init };
   })();
 
   /* ------------------------------------------------------------------------
@@ -520,8 +496,6 @@
       window.localStorage.setItem(MOOD_STORAGE_KEY, valid);
     } catch (_) {}
 
-    FxCanvas.wake();
-
     if (fromUser) {
       RainAudio.sync(valid === "rain");
       showToast(MOOD_LABELS[valid]);
@@ -529,7 +503,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. SPINNING VINYL MINI PLAYER (Synced to AudioEngine & song.mp3)
+     5. SPINNING VINYL MINI PLAYER (Synced to v1 AudioEngine & song.mp3)
      ------------------------------------------------------------------------ */
   function formatTime(sec) {
     if (!Number.isFinite(sec) || sec < 0) return "--:--";
@@ -624,6 +598,7 @@
       syncProgress();
     }
 
+    // Mirror v1's existing Sound button state reliably
     if (audioControl) {
       setPlayingUI(audioControl.classList.contains("is-playing"));
       const obs = new MutationObserver(() => {
@@ -682,22 +657,18 @@
       syncProgress();
     });
 
-    // Wake rain audio on first user interaction if saved mood is "rain"
-    document.addEventListener(
-      "pointerdown",
-      () => {
-        tryBindSong();
-        if (currentMood === "rain") RainAudio.sync(true);
-      },
-      { once: true }
-    );
+    // If user clicks anywhere on first tap in Rain mood, wake rain audio gracefully
+    document.addEventListener("pointerdown", () => {
+      tryBindSong();
+      if (currentMood === "rain") RainAudio.sync(true);
+    }, { once: true });
 
     tryBindSong();
     rainBtn.hidden = currentMood !== "rain";
   }
 
   /* ------------------------------------------------------------------------
-     6. TOUCH-SWIPE SCENE NAVIGATION (Disabled by default via gesture lock)
+     6. TOUCH-SWIPE SCENE NAVIGATION
      ------------------------------------------------------------------------ */
   function bindSwipeNavigation() {
     if (!V2_CONFIG.enableSwipe) return;
@@ -706,53 +677,45 @@
     let startTime = 0;
     let tracking = false;
 
-    document.addEventListener(
-      "touchstart",
-      (e) => {
-        if (e.touches.length !== 1) {
-          tracking = false;
-          return;
-        }
-        if (
-          e.target.closest(
-            "input, textarea, select, button, #g3d-canvas, #b3d-canvas, .g3d-ui, .b3d-ui, #scene-2, #scene-3, .v2-player-card, .v2-mood-pill, .memory-modal, #letter-body-scroll, .letter-body-scroll, .volume-popover, .finale-wish-card, .envelope-wrap"
-          ) ||
-          $(".memory-modal.is-open")
-        ) {
-          tracking = false;
-          return;
-        }
-        const t = e.touches[0];
-        startX = t.clientX;
-        startY = t.clientY;
-        startTime = performance.now();
-        tracking = true;
-      },
-      { passive: true }
-    );
-
-    document.addEventListener(
-      "touchend",
-      (e) => {
-        if (!tracking || e.changedTouches.length !== 1) return;
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) {
         tracking = false;
-        const dt = performance.now() - startTime;
-        if (dt > 650) return;
+        return;
+      }
+      if (
+        e.target.closest(
+          "input, textarea, select, button, .v2-player-card, .v2-mood-pill, .memory-modal, #letter-body-scroll, .letter-body-scroll, .volume-popover, .finale-wish-card, .envelope-wrap"
+        ) ||
+        $(".memory-modal.is-open")
+      ) {
+        tracking = false;
+        return;
+      }
+      const t = e.touches[0];
+      startX = t.clientX;
+      startY = t.clientY;
+      startTime = performance.now();
+      tracking = true;
+    }, { passive: true });
 
-        const t = e.changedTouches[0];
-        const dx = t.clientX - startX;
-        const dy = t.clientY - startY;
-        if (Math.abs(dx) < 68 || Math.abs(dy) > Math.abs(dx) * 0.65) return;
+    document.addEventListener("touchend", (e) => {
+      if (!tracking || e.changedTouches.length !== 1) return;
+      tracking = false;
+      const dt = performance.now() - startTime;
+      if (dt > 650) return;
 
-        const active = $(".scene.is-active");
-        const current = active ? Number(active.dataset.scene) : 1;
-        const next = current + (dx < 0 ? 1 : -1);
-        if (next >= 1 && next <= 6 && window.GardenApp && typeof window.GardenApp.goToScene === "function") {
-          window.GardenApp.goToScene(next);
-        }
-      },
-      { passive: true }
-    );
+      const t = e.changedTouches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      if (Math.abs(dx) < 68 || Math.abs(dy) > Math.abs(dx) * 0.65) return;
+
+      const active = $(".scene.is-active");
+      const current = active ? Number(active.dataset.scene) : 1;
+      const next = current + (dx < 0 ? 1 : -1);
+      if (next >= 1 && next <= 6 && window.GardenApp && typeof window.GardenApp.goToScene === "function") {
+        window.GardenApp.goToScene(next);
+      }
+    }, { passive: true });
   }
 
   /* ------------------------------------------------------------------------
@@ -778,13 +741,8 @@
   }
 
   /* ------------------------------------------------------------------------
-     8. BOOT & GLOBAL HELPER
+     8. BOOT
      ------------------------------------------------------------------------ */
-  window.GardenMood = {
-    get: () => currentMood,
-    set: (mood) => applyMood(mood, true)
-  };
-
   function boot() {
     toastEl = document.createElement("div");
     toastEl.className = "v2-toast";

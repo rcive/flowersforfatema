@@ -1,5 +1,5 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — 3D CHARACTER SYSTEM (character3d.js) v2
+   A GARDEN MADE OF YOU — 3D CHARACTER SYSTEM (character3d.js) v3
    Three.js r128 · GLB + Draco Ready · Original PBR Texture Protection
    Auto Grounding · Night Portrait Fill · Clip Auto-Detect + Fallback Motion
    Procedural Avatar Kept Automatically as Safe Fallback
@@ -84,10 +84,18 @@
   // GLB loader refs
   var glbWrap = null;
   var glbRoot = null;
-  var glbMaterials = []; // [{ mat, origEmissiveHex, origEmissiveIntensity }]
+  var glbMaterials = []; // [{ mat, origEmissiveHex, origEmissiveIntensity, isSkinOrBody }]
   var mixer = null;
   var actions = {};
   var activeActionName = "";
+  var glbLoadSeq = 0;
+
+  // Mood/mode cache to avoid redundant per-frame material updates
+  var lastSyncedMood = "";
+  var lastSyncedMode = "";
+
+  // Shared held bouquet geometry cache
+  var heldHeadGeo = null;
 
   // Animation state
   var anim = {
@@ -488,12 +496,18 @@
 
     // For textured GLB models (like fatema.glb), keep original textures intact
     // so skin/arms/eyes never get tinted by solid colors.
+    lastSyncedMood = "";
+    lastSyncedMode = "";
+    syncMoodEmissive(true);
     if (g3d && g3d.setDressSwatch) g3d.setDressSwatch(dressMode);
   }
 
-  function syncMoodEmissive() {
+  function syncMoodEmissive(force) {
     if (!g3d) return;
     var mood = g3d.getMood() || "midnight";
+    if (!force && mood === lastSyncedMood && mode === lastSyncedMode) return;
+    lastSyncedMood = mood;
+    lastSyncedMode = mode;
 
     if (mode === "glb") {
       if (glbFillLight) {
@@ -504,10 +518,14 @@
         var rec = glbMaterials[i];
         if (!rec.mat || !rec.mat.emissive) continue;
         if (rec.origEmissiveIntensity > 0.01) {
+          rec.mat.emissive.setHex(rec.origEmissiveHex);
           rec.mat.emissiveIntensity = rec.origEmissiveIntensity;
-        } else if (rec.isSkinOrBody) {
+        } else if (rec.isSkinOrBody && glbLift > 0.001) {
           rec.mat.emissive.setHex(0x281e2c);
           rec.mat.emissiveIntensity = glbLift;
+        } else {
+          rec.mat.emissive.setHex(rec.origEmissiveHex);
+          rec.mat.emissiveIntensity = rec.origEmissiveIntensity;
         }
       }
       return;
@@ -526,9 +544,24 @@
   function setHeldFlowers(colorList) {
     heldFlowers = Array.isArray(colorList) ? colorList.slice(-7) : [];
     if (!heldBouquetGroup) return;
+
+    var disposedGeos = [];
+    var disposedMats = [];
     while (heldBouquetGroup.children.length) {
       var old = heldBouquetGroup.children.pop();
-      if (old.geometry) old.geometry.dispose();
+      if (old.geometry && old.geometry !== heldHeadGeo && disposedGeos.indexOf(old.geometry) === -1) {
+        old.geometry.dispose();
+        disposedGeos.push(old.geometry);
+      }
+      if (old.material) {
+        var oldMats = Array.isArray(old.material) ? old.material : [old.material];
+        for (var mi = 0; mi < oldMats.length; mi++) {
+          var om = oldMats[mi];
+          if (!om || sashMats.indexOf(om) !== -1 || disposedMats.indexOf(om) !== -1) continue;
+          om.dispose();
+          disposedMats.push(om);
+        }
+      }
     }
     if (!heldFlowers.length) return;
 
@@ -543,12 +576,14 @@
     ribbon.position.y = 0.02;
     heldBouquetGroup.add(ribbon);
 
-    var headGeo = new THREE.DodecahedronGeometry(0.026, 0);
+    if (!heldHeadGeo) {
+      heldHeadGeo = new THREE.DodecahedronGeometry(0.026, 0);
+    }
     heldFlowers.forEach(function (hex, i) {
       var ang = (i / Math.max(1, heldFlowers.length)) * Math.PI * 2;
       var rad = i === 0 ? 0.0 : 0.032;
       var mat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.45, emissive: hex, emissiveIntensity: 0.18 });
-      var bloom = new THREE.Mesh(headGeo, mat);
+      var bloom = new THREE.Mesh(heldHeadGeo, mat);
       bloom.position.set(Math.cos(ang) * rad, 0.13 + (i === 0 ? 0.02 : 0), Math.sin(ang) * rad);
       heldBouquetGroup.add(bloom);
     });
@@ -847,32 +882,97 @@
     });
   }
 
+  var GLB_TEX_KEYS = [
+    "map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap",
+    "aoMap", "alphaMap", "bumpMap", "lightMap", "displacementMap", "envMap"
+  ];
+
+  function disposeObjectTree(container) {
+    if (!container) return;
+    var geos = [];
+    var mats = [];
+    var texs = [];
+    container.traverse(function (obj) {
+      if (obj.geometry && geos.indexOf(obj.geometry) === -1) {
+        obj.geometry.dispose();
+        geos.push(obj.geometry);
+      }
+      if (obj.material) {
+        var list = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (var i = 0; i < list.length; i++) {
+          var m = list[i];
+          if (!m || mats.indexOf(m) !== -1) continue;
+          for (var k = 0; k < GLB_TEX_KEYS.length; k++) {
+            var tex = m[GLB_TEX_KEYS[k]];
+            if (tex && typeof tex.dispose === "function" && texs.indexOf(tex) === -1) {
+              tex.dispose();
+              texs.push(tex);
+            }
+          }
+          m.dispose();
+          mats.push(m);
+        }
+      }
+    });
+  }
+
+  function disposeGlbWrap() {
+    if (mixer) {
+      mixer.stopAllAction();
+      if (glbRoot) mixer.uncacheRoot(glbRoot);
+      mixer = null;
+    }
+    actions = {};
+    activeActionName = "";
+    glbMaterials = [];
+    if (glbWrap) {
+      if (root) root.remove(glbWrap);
+      disposeObjectTree(glbWrap);
+      glbWrap = null;
+    }
+    glbRoot = null;
+  }
+
   function loadGLB(url) {
     if (!url || !THREE.GLTFLoader) {
       console.warn("[Character3D] GLTFLoader not loaded; staying on procedural avatar.");
       return Promise.resolve(false);
     }
+    var reqSeq = ++glbLoadSeq;
     if (g3d) g3d.setLoaderProgress(12, "চরিত্র লোড হচ্ছে…", true);
 
     return new Promise(function (resolve) {
       var loader = new THREE.GLTFLoader();
+      var draco = null;
       if (THREE.DRACOLoader) {
         try {
-          var draco = new THREE.DRACOLoader();
+          draco = new THREE.DRACOLoader();
           draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
           loader.setDRACOLoader(draco);
         } catch (err) {
           console.warn("[Character3D] DRACOLoader setup skipped:", err);
+          draco = null;
         }
+      }
+
+      function cleanupDraco() {
+        if (draco && typeof draco.dispose === "function") {
+          try { draco.dispose(); } catch (_) {}
+        }
+        draco = null;
       }
 
       loader.load(
         url,
         function (gltf) {
-          if (glbWrap) root.remove(glbWrap);
-          mixer = null;
-          actions = {};
-          activeActionName = "";
+          cleanupDraco();
+          if (reqSeq !== glbLoadSeq) {
+            disposeObjectTree(gltf && gltf.scene);
+            resolve(false);
+            return;
+          }
+
+          disposeGlbWrap();
 
           glbWrap = new THREE.Group();
           glbRoot = gltf.scene;
@@ -920,7 +1020,9 @@
 
           console.log("[Character3D] GLB loaded:", url, "| Height scaled:", sc.toFixed(3), "| Clips:", clipNames);
 
-          syncMoodEmissive();
+          lastSyncedMood = "";
+          lastSyncedMode = "";
+          syncMoodEmissive(true);
           if (g3d) {
             g3d.setLoaderProgress(100, "প্রস্তুত!", true);
             setTimeout(function () { g3d.setLoaderProgress(100, "", false); }, 320);
@@ -928,16 +1030,26 @@
           resolve(true);
         },
         function (xhr) {
+          if (reqSeq !== glbLoadSeq) return;
           if (g3d && xhr.total) {
             g3d.setLoaderProgress(Math.round((xhr.loaded / xhr.total) * 100), "চরিত্র লোড হচ্ছে…", true);
           }
         },
         function (err) {
+          cleanupDraco();
+          if (reqSeq !== glbLoadSeq) {
+            resolve(false);
+            return;
+          }
           console.warn("[Character3D] Failed to load GLB:", url, err);
           if (g3d) g3d.setLoaderProgress(0, "", false);
+          disposeGlbWrap();
           mode = "procedural";
           if (rigGroup) rigGroup.visible = true;
           if (glbFillLight) glbFillLight.visible = false;
+          lastSyncedMood = "";
+          lastSyncedMode = "";
+          syncMoodEmissive(true);
           resolve(false);
         }
       );

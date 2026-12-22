@@ -1,10 +1,9 @@
 /* ==========================================================================
-   A GARDEN MADE OF YOU — V4 VISUAL UPGRADE (v4.js — Optimized 60fps, V3)
+   A GARDEN MADE OF YOU — V4 VISUAL UPGRADE (v4.js — Optimized 60fps)
    - Adaptive DPR cap (1.25 mobile / 1.5 desktop)
    - True Auto-Idle Canvas Loop (sleeps at 0% CPU when no active FX)
    - Timer-based ambient edge petals & rare shooting stars
-   - Direct MutationObserver sync for #memory-modal (no timeout drift)
-   - Excludes 3D canvases & HUD controls from accidental tap ripples
+   - Zero forced layout reflows, zero :has() recalculation
    ========================================================================== */
 
 (function () {
@@ -40,6 +39,16 @@
   let currentMood = document.body.dataset.v2Mood || "midnight";
   let currentScene = 1;
   let sweepTimerId = null;
+  let last3DActive = false;
+  let hideAura = () => {};
+
+  function is3DOverlayActive() {
+    const s2 = document.getElementById("scene-2");
+    if (s2 && s2.classList.contains("is-active") && s2.classList.contains("g3d-active")) {
+      return true;
+    }
+    return !!document.querySelector(".bq3d-modal.is-open");
+  }
 
   const isLowEndView = () => window.innerWidth <= 640 || !isFinePointer;
   const palette = () => PALETTES[currentMood] || PALETTES.midnight;
@@ -66,7 +75,6 @@
   let auraEl = null;
   let canvas = null;
   let ctx = null;
-  let modalObserved = false;
 
   function buildLayers() {
     if (document.querySelector(".v4-progress-rail")) return false;
@@ -122,10 +130,23 @@
       }
     }
 
+    hideAura = () => {
+      active = false;
+      auraEl.classList.remove("is-active");
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
     window.addEventListener(
       "pointermove",
       (e) => {
         if (e.pointerType !== "mouse") return;
+        if (is3DOverlayActive()) {
+          if (active) hideAura();
+          return;
+        }
         targetX = e.clientX;
         targetY = e.clientY;
         if (!active) {
@@ -137,10 +158,7 @@
       { passive: true }
     );
 
-    document.addEventListener("pointerleave", () => {
-      active = false;
-      auraEl.classList.remove("is-active");
-    });
+    document.addEventListener("pointerleave", hideAura);
   }
 
   /* ------------------------------------------------------------------------
@@ -187,13 +205,26 @@
       }
     }
 
+    function clearCanvasFX() {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      ripples.length = 0;
+      sparks.length = 0;
+      petals.length = 0;
+      edgePetals.length = 0;
+      stars.length = 0;
+      if (ctx) ctx.clearRect(0, 0, w, h);
+    }
+
     function scheduleEdgePetal() {
-      if (edgeTimerId || prefersReducedMotion || document.hidden) return;
+      if (edgeTimerId || prefersReducedMotion || document.hidden || is3DOverlayActive()) return;
       if (currentScene !== 2 && currentScene !== 3 && currentScene !== 6) return;
 
       edgeTimerId = window.setTimeout(() => {
         edgeTimerId = null;
-        if (!document.hidden && (currentScene === 2 || currentScene === 3 || currentScene === 6)) {
+        if (!document.hidden && !is3DOverlayActive() && (currentScene === 2 || currentScene === 3 || currentScene === 6)) {
           spawnEdgePetal();
           scheduleEdgePetal();
         }
@@ -201,12 +232,12 @@
     }
 
     function scheduleShootingStar() {
-      if (starTimerId || prefersReducedMotion || document.hidden) return;
+      if (starTimerId || prefersReducedMotion || document.hidden || is3DOverlayActive()) return;
       if (currentScene === 4 || currentMood === "rain") return;
 
       starTimerId = window.setTimeout(() => {
         starTimerId = null;
-        if (!document.hidden && currentScene !== 4 && currentMood !== "rain") {
+        if (!document.hidden && !is3DOverlayActive() && currentScene !== 4 && currentMood !== "rain") {
           spawnShootingStar();
           scheduleShootingStar();
         }
@@ -215,6 +246,13 @@
 
     function syncAmbientTimers() {
       clearTimers();
+      if (is3DOverlayActive()) {
+        clearCanvasFX();
+        if (canvas) canvas.style.visibility = "hidden";
+        hideAura();
+        return;
+      }
+      if (canvas) canvas.style.visibility = "";
       scheduleEdgePetal();
       scheduleShootingStar();
     }
@@ -234,13 +272,13 @@
     }
 
     function start() {
-      if (prefersReducedMotion || !ctx || rafId || document.hidden) return;
+      if (prefersReducedMotion || !ctx || rafId || document.hidden || is3DOverlayActive()) return;
       lastTs = 0;
       rafId = window.requestAnimationFrame(step);
     }
 
     function spawnTapBurst(x, y, count, goldBoost) {
-      if (prefersReducedMotion || !ctx) return;
+      if (prefersReducedMotion || !ctx || is3DOverlayActive()) return;
       const pal = palette();
       const isRain = currentMood === "rain";
       const low = isLowEndView();
@@ -295,7 +333,7 @@
     }
 
     function spawnSceneSweepBurst() {
-      if (prefersReducedMotion || !ctx) return;
+      if (prefersReducedMotion || !ctx || is3DOverlayActive()) return;
       const pal = palette();
       const low = isLowEndView();
       const n = low ? 10 : 16;
@@ -321,7 +359,7 @@
     }
 
     function spawnShowerPetals() {
-      if (prefersReducedMotion || !ctx) return;
+      if (prefersReducedMotion || !ctx || is3DOverlayActive()) return;
       const pal = palette();
       const low = isLowEndView();
       const total = low ? 34 : Math.min(58, Math.max(40, Math.floor(w / 22)));
@@ -348,7 +386,7 @@
 
     function spawnEdgePetal() {
       const cap = isLowEndView() ? 4 : 6;
-      if (edgePetals.length >= cap || prefersReducedMotion) return;
+      if (edgePetals.length >= cap || prefersReducedMotion || is3DOverlayActive()) return;
       if (document.body.classList.contains("v4-modal-open")) return;
       const pal = palette();
       const leftSide = Math.random() < 0.5;
@@ -370,7 +408,7 @@
     }
 
     function spawnShootingStar() {
-      if (stars.length >= (isLowEndView() ? 1 : 2) || prefersReducedMotion) return;
+      if (stars.length >= (isLowEndView() ? 1 : 2) || prefersReducedMotion || is3DOverlayActive()) return;
       if (currentScene === 4 || currentMood === "rain") return;
       const startX = rand(w * 0.2, w * 0.92);
       const startY = rand(h * 0.04, h * 0.32);
@@ -390,7 +428,7 @@
     }
 
     function step(ts) {
-      if (document.hidden) {
+      if (document.hidden || is3DOverlayActive()) {
         rafId = null;
         return;
       }
@@ -508,7 +546,6 @@
         stars.length > 0;
 
       if (!hasWork) {
-        ctx.clearRect(0, 0, w, h);
         rafId = null;
         return;
       }
@@ -586,37 +623,43 @@
   }
 
   function syncModalState() {
-    const modal = document.getElementById("memory-modal");
-    const open = !!(modal && modal.classList.contains("is-open"));
+    const open = !!document.querySelector(".memory-modal.is-open");
     document.body.classList.toggle("v4-modal-open", open);
-  }
-
-  function bindModalObserver() {
-    if (modalObserved) return true;
-    const modal = document.getElementById("memory-modal");
-    if (!modal) return false;
-    modalObserved = true;
-    syncModalState();
-    const obs = new MutationObserver(syncModalState);
-    obs.observe(modal, { attributes: true, attributeFilter: ["class"] });
-    return true;
   }
 
   function initObservers() {
     currentScene = getActiveSceneNum();
+    last3DActive = is3DOverlayActive();
     updateProgress(currentScene);
+
+    const sync3DState = () => {
+      const next3D = is3DOverlayActive();
+      if (next3D === last3DActive) return;
+      last3DActive = next3D;
+      FX.syncAmbientTimers();
+    };
 
     const scenes = document.querySelectorAll("section.scene[data-scene]");
     if (scenes.length) {
       const sceneObs = new MutationObserver(() => {
         const next = getActiveSceneNum();
-        if (next === currentScene) return;
+        const next3D = is3DOverlayActive();
+        if (next === currentScene) {
+          if (next3D !== last3DActive) {
+            last3DActive = next3D;
+            FX.syncAmbientTimers();
+          }
+          return;
+        }
         currentScene = next;
+        last3DActive = next3D;
         updateProgress(currentScene);
         syncModalState();
-        playSweep();
-        FX.spawnSceneSweepBurst();
         FX.syncAmbientTimers();
+        if (!next3D) {
+          playSweep();
+          FX.spawnSceneSweepBurst();
+        }
       });
 
       scenes.forEach((s) => {
@@ -624,19 +667,32 @@
       });
     }
 
+    const attachModalObs = (el) => {
+      if (!el || el.dataset.v4OverlayObserved) return;
+      el.dataset.v4OverlayObserved = "1";
+      const modalObs = new MutationObserver(sync3DState);
+      modalObs.observe(el, { attributes: true, attributeFilter: ["class"] });
+    };
+    attachModalObs(document.querySelector(".bq3d-modal"));
+    const bodyObs = new MutationObserver((mutations) => {
+      for (let i = 0; i < mutations.length; i++) {
+        const added = mutations[i].addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          const node = added[j];
+          if (node.nodeType === 1 && node.classList && node.classList.contains("bq3d-modal")) {
+            attachModalObs(node);
+            sync3DState();
+          }
+        }
+      }
+    });
+    bodyObs.observe(document.body, { childList: true });
+
     const moodObs = new MutationObserver(() => {
       currentMood = document.body.dataset.v2Mood || "midnight";
       FX.syncAmbientTimers();
     });
     moodObs.observe(document.body, { attributes: true, attributeFilter: ["data-v2-mood"] });
-
-    // Observe #memory-modal directly once present (no timeout race)
-    if (!bindModalObserver()) {
-      const bodyChildObs = new MutationObserver(() => {
-        if (bindModalObserver()) bodyChildObs.disconnect();
-      });
-      bodyChildObs.observe(document.body, { childList: true });
-    }
   }
 
   function initTapHooks() {
@@ -644,17 +700,11 @@
       document.addEventListener(
         "pointerdown",
         (e) => {
+          if (is3DOverlayActive()) return;
           const target = e.target;
-          if (!target || !target.closest) return;
-          if (
-            target.closest(
-              "input, textarea, select, #g3d-canvas, #b3d-canvas, .g3d-ui, .b3d-ui, .v2-mood-pill, .v2-vinyl-dock, .v2-player-card, .volume-popover, .orb-close-btn, .orb-nav-btn"
-            )
-          ) {
-            return;
-          }
-          const isWax = target.closest("#wax-seal-btn");
-          const isHeroBtn = target.closest("#btn-enter, .btn-primary, .finale-wish-btn");
+          if (target && target.closest("input, textarea, select, #g3d-canvas, .g3d-ui, .g3d-note-modal, .g3d-bq-drawer, .bq3d-modal")) return;
+          const isWax = target && target.closest("#wax-seal-btn");
+          const isHeroBtn = target && target.closest("#btn-enter, .btn-primary, .finale-wish-btn");
           if (isWax) {
             FX.spawnTapBurst(e.clientX, e.clientY, 20, true);
           } else if (isHeroBtn) {
@@ -666,6 +716,22 @@
         { passive: true }
       );
     }
+
+    document.addEventListener(
+      "click",
+      () => {
+        if (currentScene === 5) window.setTimeout(syncModalState, 60);
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Escape" && currentScene === 5) window.setTimeout(syncModalState, 60);
+      },
+      { passive: true }
+    );
 
     const bloomBtn = document.getElementById("btn-finale-bloom");
     if (bloomBtn) {

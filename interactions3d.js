@@ -492,6 +492,7 @@
 
   function resetProgress() {
     progress = { flowers: [], notes: [], wishes: 0 };
+    wishIndex = 0;
     saveProgress();
     flowerEntries.forEach(function (e) {
       e.collected = false;
@@ -529,6 +530,10 @@
 
     var ringGeo = new THREE.RingGeometry(0.32, 0.44, 24);
     ringGeo.rotateX(-Math.PI / 2);
+
+    var sharedHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false });
+    var sharedFlowerHitGeo = new THREE.SphereGeometry(0.68, 6, 6);
+    var sharedNoteHitGeo = new THREE.SphereGeometry(0.75, 6, 6);
 
     var headGeos = {
       tulip: new THREE.SphereGeometry(0.18, 9, 8, 0, Math.PI * 2, 0.3, 1.9),
@@ -606,10 +611,7 @@
       grp.add(ring);
 
       // Invisible generous raycast sphere for effortless mobile tapping
-      var hit = new THREE.Mesh(
-        new THREE.SphereGeometry(0.68, 6, 6),
-        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
-      );
+      var hit = new THREE.Mesh(sharedFlowerHitGeo, sharedHitMat);
       hit.position.y = item.h;
       hit.userData = { interactType: "flower", id: item.id };
       grp.add(hit);
@@ -690,10 +692,7 @@
       ring.position.y = 0.03;
       grp.add(ring);
 
-      var hit = new THREE.Mesh(
-        new THREE.SphereGeometry(0.75, 6, 6),
-        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
-      );
+      var hit = new THREE.Mesh(sharedNoteHitGeo, sharedHitMat);
       hit.position.y = 1.24;
       hit.userData = { interactType: "note", id: item.id };
       grp.add(hit);
