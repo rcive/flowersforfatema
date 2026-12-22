@@ -1084,12 +1084,12 @@
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = MOODS[moodTargetKey].exposure;
-      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.enabled = !isMobile;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.localClippingEnabled = false;
       var w = stageEl.clientWidth || window.innerWidth;
       var h = Math.max(1, stageEl.clientHeight || window.innerHeight);
-      var dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.45 : 1.75);
+      var dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.5);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
 
@@ -1929,7 +1929,8 @@
     renderPlanarMirror();
 
     if (postProc) {
-      postProc.render(scene, camera, moodCur.exposure, moodCur.bloomStrength, moodCur.warmth);
+      if (isMobileDevice()) renderer.render(scene, camera);
+      else postProc.render(scene, camera, moodCur.exposure, moodCur.bloomStrength, moodCur.warmth);
     } else {
       renderer.render(scene, camera);
     }
@@ -1943,7 +1944,7 @@
     camera.aspect = w / h;
     camera.fov = w < 760 ? 60 : 54;
     camera.updateProjectionMatrix();
-    var dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.45 : 1.75);
+    var dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.5);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     if (fxData && fxData.fireflyUniforms) fxData.fireflyUniforms.uPixelRatio.value = dpr;
