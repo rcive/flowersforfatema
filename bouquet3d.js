@@ -329,7 +329,7 @@
       }
     }, true);
 
-    window.addEventListener("resize", handleResize, { passive: true });
+    window.addEventListener("resize", handleResize);
   }
 
   function hexCss(num) {
@@ -701,17 +701,16 @@
     var h = Math.max(1, stageEl.clientHeight || 420);
     var aspect = w / h;
 
-    var isMobileBouquet = (window.matchMedia && window.matchMedia("(max-width: 768px), (pointer: coarse)").matches) || window.innerWidth <= 768;
     renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
-      antialias: !isMobileBouquet,
+      antialias: true,
       alpha: true,
       powerPreference: "high-performance"
     });
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileBouquet ? 1 : 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(w, h, false);
 
     scene = new THREE.Scene();
@@ -871,7 +870,6 @@
   function loop(now) {
     if (!isOpen || !renderer || contextLost) return;
     rafId = requestAnimationFrame(loop);
-    if (document.hidden) return;
 
     var dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
     lastTime = now;

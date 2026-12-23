@@ -552,7 +552,7 @@
       window.__gardenSong = songEl;
       songEl.src = CONFIG.songSrc;
       songEl.loop = Boolean(CONFIG.songLoop);
-      songEl.preload = "none";
+      songEl.preload = "auto";
       songEl.playsInline = true;
       songEl.setAttribute("playsinline", "");
       songEl.volume = 0;

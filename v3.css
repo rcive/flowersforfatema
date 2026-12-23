@@ -293,14 +293,9 @@ body[data-v2-mood="golden"] {
   }
 }
 
-/* Keep letter reading, toasts, modals & 3D explore mode totally distraction-free */
+/* Keep letter reading & memory modal totally distraction-free */
 body:has(.memory-modal.is-open) .v3-lyrics,
-body:has(#scene-4.is-active.is-reading) .v3-lyrics,
-body:has(.v2-toast.is-visible) .v3-lyrics,
-body:has(#scene-2.is-active.g3d-active.g3d-exploring) .v3-lyrics,
-body:has(.bq3d-modal.is-open) .v3-lyrics,
-body:has(.g3d-note-modal.is-open) .v3-lyrics,
-body:has(.g3d-bq-drawer.is-open) .v3-lyrics {
+body:has(#scene-4.is-active.is-reading) .v3-lyrics {
   opacity: 0 !important;
 }
 
