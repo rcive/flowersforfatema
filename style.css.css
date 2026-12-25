@@ -1088,3 +1088,712 @@ input:focus-visible {
     transition-delay: 0s !important;
   }
 }
+/* ==========================================================================
+   SCENE 02 — THE MAGICAL FLOWER GARDEN (STEP 2)
+   Layered night sky, moonlit hills, 7 animated SVG tulips, fireflies, parallax
+   ========================================================================== */
+
+.scene-02 {
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding:
+    calc(72px + var(--safe-top))
+    calc(18px + var(--safe-right))
+    calc(68px + var(--safe-bottom))
+    calc(18px + var(--safe-left));
+  overflow: hidden;
+}
+
+.garden-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.garden-svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Night Sky Tint & Dreamy Glowing Horizon */
+
+.garden-sky-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 95% 58% at 50% 84%, rgba(244, 154, 191, 0.22) 0%, rgba(168, 92, 178, 0.16) 36%, transparent 72%),
+    radial-gradient(ellipse 75% 48% at 18% 22%, rgba(92, 48, 128, 0.24) 0%, transparent 66%),
+    linear-gradient(180deg, rgba(16, 10, 26, 0.34) 0%, rgba(36, 19, 48, 0.22) 56%, rgba(12, 26, 22, 0.62) 100%);
+  pointer-events: none;
+}
+
+.garden-horizon-glow {
+  position: absolute;
+  left: -15%;
+  right: -15%;
+  bottom: 8%;
+  height: 44%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 62% 58% at 50% 68%,
+    rgba(244, 154, 191, 0.26) 0%,
+    rgba(201, 167, 245, 0.16) 38%,
+    rgba(64, 118, 94, 0.1) 66%,
+    transparent 82%
+  );
+  opacity: 0.72;
+  animation: horizonBreathe 8.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes horizonBreathe {
+  0%, 100% {
+    opacity: 0.68;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.96;
+    transform: scale(1.06);
+  }
+}
+
+/* Glowing Crescent Moon */
+
+.garden-moon-wrap {
+  position: absolute;
+  top: clamp(66px, 10.5dvh, 102px);
+  right: clamp(16px, 8vw, 96px);
+  width: clamp(66px, 16vw, 98px);
+  height: clamp(66px, 16vw, 98px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.moon-halo {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.moon-halo--outer {
+  width: 245%;
+  height: 245%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 224, 218, 0.16) 0%,
+    rgba(201, 167, 245, 0.1) 38%,
+    transparent 70%
+  );
+  animation: moonHaloPulse 7s ease-in-out infinite;
+}
+
+.moon-halo--inner {
+  width: 145%;
+  height: 145%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 242, 232, 0.34) 0%,
+    rgba(255, 216, 231, 0.12) 48%,
+    transparent 74%
+  );
+}
+
+.garden-moon-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 18px rgba(255, 232, 224, 0.55));
+  transform: rotate(-12deg);
+}
+
+@keyframes moonHaloPulse {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+
+/* Layered Rolling Hills & Grass Blades */
+
+.garden-hill-layer {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  bottom: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.garden-hill-layer--back {
+  height: clamp(160px, 30dvh, 255px);
+  z-index: 2;
+}
+
+.garden-hill-layer--mid {
+  height: clamp(128px, 24dvh, 210px);
+  z-index: 4;
+}
+
+.garden-hill-layer--front {
+  height: clamp(92px, 16.5dvh, 146px);
+  z-index: 6;
+}
+
+.hill-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hill-svg--front {
+  position: relative;
+  z-index: 2;
+}
+
+.garden-blades-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18%;
+  height: clamp(78px, 14dvh, 128px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.blades-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.blade-group {
+  transform-box: view-box;
+  transform-origin: 50% 100%;
+}
+
+.blade-group--a {
+  animation: bladeSwayA 5.8s ease-in-out infinite alternate;
+}
+
+.blade-group--b {
+  animation: bladeSwayB 4.7s ease-in-out -1.8s infinite alternate;
+}
+
+@keyframes bladeSwayA {
+  from { transform: skewX(-1.6deg); }
+  to { transform: skewX(1.8deg); }
+}
+
+@keyframes bladeSwayB {
+  from { transform: skewX(1.5deg); }
+  to { transform: skewX(-1.8deg); }
+}
+
+/* Tulip Field Layers */
+
+.garden-tulips-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.garden-tulips-layer--back {
+  z-index: 3;
+  filter: brightness(0.92);
+}
+
+.garden-tulips-layer--front {
+  z-index: 5;
+}
+
+.tulip-slot {
+  position: absolute;
+  bottom: var(--bottom, 7.5%);
+  left: var(--x, 50%);
+  height: var(--h, 42dvh);
+  aspect-ratio: 120 / 300;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  z-index: var(--z, 1);
+  pointer-events: none;
+}
+
+.tulip-tilt {
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 100%;
+}
+
+.tulip-sway {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+
+.garden-stage.is-blooming .tulip-sway {
+  animation: tulipBreeze var(--sway-dur, 5.4s) ease-in-out var(--sway-delay, 0s) infinite alternate;
+}
+
+@keyframes tulipBreeze {
+  from { transform: rotate(calc(var(--sway-amp, 2.2deg) * -1)); }
+  to { transform: rotate(var(--sway-amp, 2.2deg)); }
+}
+
+.tulip-nod {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+
+.tulip-slot.is-nodding .tulip-nod {
+  animation: tulipNod 0.95s var(--ease-cinematic);
+}
+
+@keyframes tulipNod {
+  0% { transform: rotate(0deg) scale(1); }
+  22% { transform: rotate(-5.5deg) scale(1.03); }
+  52% { transform: rotate(3.6deg) scale(1.015); }
+  78% { transform: rotate(-1.4deg) scale(1.005); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+.tulip-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Interactive Hit Area (scoped strictly to each blossom & upper stem) */
+
+.tulip-hit-box {
+  pointer-events: auto;
+  cursor: pointer;
+  fill: transparent;
+  outline: none;
+}
+
+.tulip-hit-box:focus-visible {
+  stroke: rgba(255, 216, 231, 0.72);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+/* ==========================================================================
+   5-STAGE TULIP BLOOM CHOREOGRAPHY
+   1. Stem emerges  2. Leaves unfold  3. Bud appears  4. Petals open  5. Sway
+   ========================================================================== */
+
+.t-stem {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.t-stem-hi {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+}
+
+.t-leaf {
+  transform-box: view-box;
+  opacity: 0;
+}
+
+.t-leaf-l {
+  transform-origin: 59px 258px;
+  transform: scale(0.06) rotate(26deg);
+}
+
+.t-leaf-r {
+  transform-origin: 61px 248px;
+  transform: scale(0.06) rotate(-26deg);
+}
+
+.t-leaf-c {
+  transform-origin: 58px 282px;
+  transform: scale(0.06) rotate(20deg);
+}
+
+.t-head {
+  transform-box: view-box;
+  transform-origin: 60px 114px;
+  transform: scale(0.02);
+  opacity: 0;
+}
+
+.t-petal {
+  transform-box: view-box;
+  transform-origin: 60px 114px;
+}
+
+.t-petal-bl {
+  transform-origin: 58px 112px;
+  transform: rotate(9deg) scale(0.95);
+}
+
+.t-petal-br {
+  transform-origin: 62px 112px;
+  transform: rotate(-9deg) scale(0.95);
+}
+
+.t-petal-ol {
+  transform-origin: 56px 114px;
+  transform: rotate(10deg) scale(0.92, 0.96);
+}
+
+.t-petal-or {
+  transform-origin: 64px 114px;
+  transform: rotate(-10deg) scale(0.92, 0.96);
+}
+
+.t-petal-front {
+  transform-origin: 60px 115px;
+  transform: scale(0.9, 0.94);
+}
+
+.t-glow {
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-cinematic), transform 0.6s var(--ease-cinematic);
+  transform-box: view-box;
+  transform-origin: 60px 80px;
+}
+
+/* Active Blooming State */
+
+.garden-stage.is-blooming .t-stem {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1.15s cubic-bezier(0.22, 0.88, 0.32, 1) var(--bloom-delay, 0.2s);
+}
+
+.garden-stage.is-blooming .t-stem-hi {
+  stroke-dashoffset: 0;
+  opacity: 0.72;
+  transition:
+    stroke-dashoffset 1.15s cubic-bezier(0.22, 0.88, 0.32, 1) var(--bloom-delay, 0.2s),
+    opacity 0.6s ease calc(var(--bloom-delay, 0.2s) + 0.35s);
+}
+
+.garden-stage.is-blooming .t-leaf-l {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+  transition:
+    transform 1.18s cubic-bezier(0.18, 0.98, 0.3, 1.05) calc(var(--bloom-delay, 0.2s) + 0.56s),
+    opacity 0.45s ease calc(var(--bloom-delay, 0.2s) + 0.52s);
+}
+
+.garden-stage.is-blooming .t-leaf-r {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+  transition:
+    transform 1.22s cubic-bezier(0.18, 0.98, 0.3, 1.05) calc(var(--bloom-delay, 0.2s) + 0.74s),
+    opacity 0.45s ease calc(var(--bloom-delay, 0.2s) + 0.7s);
+}
+
+.garden-stage.is-blooming .t-leaf-c {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+  transition:
+    transform 1.05s cubic-bezier(0.18, 0.98, 0.3, 1.04) calc(var(--bloom-delay, 0.2s) + 0.42s),
+    opacity 0.4s ease calc(var(--bloom-delay, 0.2s) + 0.38s);
+}
+
+.garden-stage.is-blooming .t-head {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    transform 0.85s cubic-bezier(0.2, 0.95, 0.3, 1.08) calc(var(--bloom-delay, 0.2s) + 0.94s),
+    opacity 0.42s ease calc(var(--bloom-delay, 0.2s) + 0.92s);
+}
+
+.garden-stage.is-blooming .t-petal-bl {
+  transform: rotate(-10deg) scale(1);
+  transition: transform 1.28s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--bloom-delay, 0.2s) + 1.38s);
+}
+
+.garden-stage.is-blooming .t-petal-br {
+  transform: rotate(10deg) scale(1);
+  transition: transform 1.28s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--bloom-delay, 0.2s) + 1.42s);
+}
+
+.garden-stage.is-blooming .t-petal-ol {
+  transform: rotate(-16deg) scale(1.02, 1);
+  transition: transform 1.38s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--bloom-delay, 0.2s) + 1.48s);
+}
+
+.garden-stage.is-blooming .t-petal-or {
+  transform: rotate(16deg) scale(1.02, 1);
+  transition: transform 1.38s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--bloom-delay, 0.2s) + 1.52s);
+}
+
+.garden-stage.is-blooming .t-petal-front {
+  transform: scale(1.02, 1);
+  transition: transform 1.24s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--bloom-delay, 0.2s) + 1.58s);
+}
+
+.garden-stage.is-blooming .t-glow {
+  opacity: 0.42;
+  transition-delay: calc(var(--bloom-delay, 0.2s) + 1.72s);
+}
+
+/* Enhanced Glow Pulse When Tapped */
+
+.tulip-slot.is-glowing .t-glow {
+  opacity: 0.96 !important;
+  transform: scale(1.38);
+  transition-delay: 0s !important;
+  transition-duration: 0.32s !important;
+}
+
+.tulip-slot.is-glowing .tulip-svg {
+  filter: drop-shadow(0 0 18px var(--flower-glow, rgba(244, 154, 191, 0.65)));
+}
+
+/* Drifting Soft Fireflies */
+
+.garden-fireflies {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.firefly {
+  position: absolute;
+  left: var(--fx, 50%);
+  top: var(--fy, 60%);
+  width: var(--fs, 5px);
+  height: var(--fs, 5px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8dc 0%, var(--fc, rgba(255, 214, 150, 0.85)) 42%, transparent 74%);
+  box-shadow: 0 0 12px var(--fc, rgba(255, 214, 150, 0.65)), 0 0 24px rgba(244, 154, 191, 0.28);
+  opacity: 0;
+  animation:
+    fireflyDrift var(--fdur, 9s) ease-in-out var(--fdelay, 0s) infinite alternate,
+    fireflyPulse var(--fpulse, 3.6s) ease-in-out var(--fdelay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes fireflyDrift {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(var(--fdx, 18px), calc(var(--fdy, 22px) * -0.5)); }
+  100% { transform: translate(calc(var(--fdx, 18px) * -0.7), calc(var(--fdy, 22px) * -1)); }
+}
+
+@keyframes fireflyPulse {
+  0%, 100% { opacity: 0.14; }
+  45% { opacity: 0.92; }
+  72% { opacity: 0.42; }
+}
+
+/* Scene 02 Typography & Navigation Overlay */
+
+.garden-header-copy {
+  position: relative;
+  z-index: 8;
+  max-width: 560px;
+  padding-top: clamp(2px, 1.5dvh, 18px);
+  padding-right: clamp(0px, 6vw, 32px);
+  text-align: center;
+  pointer-events: none;
+}
+
+.garden-kicker {
+  margin-bottom: 8px;
+  text-shadow: 0 2px 14px rgba(10, 4, 18, 0.8);
+}
+
+.garden-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 6.8vw, 2.95rem);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--accent-cream);
+  text-shadow:
+    0 4px 22px rgba(14, 8, 22, 0.9),
+    0 0 28px rgba(244, 154, 191, 0.22);
+  margin-bottom: 10px;
+}
+
+.garden-subcopy {
+  max-width: 420px;
+  margin: 0 auto;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.04rem, 3.85vw, 1.32rem);
+  line-height: 1.48;
+  color: var(--accent-blush);
+  text-shadow: 0 3px 16px rgba(10, 4, 18, 0.92);
+}
+
+.garden-footer-nav {
+  position: relative;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.garden-tap-hint {
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 216, 231, 0.7);
+  text-shadow: 0 2px 10px rgba(6, 14, 12, 0.95);
+}
+
+.garden-footer-nav .scene-nav-row {
+  pointer-events: auto;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+.garden-btn-back {
+  min-height: 46px;
+  padding: 10px 15px;
+  background: rgba(16, 18, 24, 0.48);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: rgba(255, 216, 231, 0.22);
+}
+
+.garden-btn-next {
+  min-height: 46px;
+  padding: 10px 20px;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: linear-gradient(
+    135deg,
+    rgba(244, 154, 191, 0.36) 0%,
+    rgba(196, 128, 178, 0.32) 52%,
+    rgba(156, 118, 208, 0.34) 100%
+  );
+}
+
+/* Desktop & Tablet Tuning */
+
+@media (min-width: 640px) {
+  .garden-header-copy {
+    padding-top: clamp(6px, 2dvh, 22px);
+    padding-right: 0;
+  }
+
+  .tulip-slot {
+    bottom: var(--bottom-dt, var(--bottom, 7.5%));
+    height: var(--h-dt, var(--h, 46dvh));
+  }
+
+  .garden-btn-next {
+    min-height: 50px;
+    padding: 12px 26px;
+    font-size: 0.88rem;
+  }
+
+  .garden-btn-back {
+    min-height: 50px;
+    padding: 12px 20px;
+  }
+}
+
+/* Narrow 360px Phone Safety */
+
+@media (max-width: 390px) {
+  .garden-btn-next {
+    padding: 10px 15px;
+    font-size: 0.78rem;
+  }
+
+  .garden-btn-back span {
+    display: none;
+  }
+
+  .garden-btn-back {
+    width: 46px;
+    padding: 0;
+  }
+
+  .tulip-slot {
+    height: calc(var(--h, 42dvh) * 0.92);
+  }
+}
+
+/* Compact Landscape Android Viewports */
+
+@media (max-height: 520px) {
+  .scene-02 {
+    padding-top: calc(52px + var(--safe-top));
+    padding-bottom: calc(54px + var(--safe-bottom));
+  }
+
+  .garden-heading {
+    font-size: clamp(1.35rem, 6vh, 1.9rem);
+    margin-bottom: 4px;
+  }
+
+  .garden-subcopy {
+    font-size: 0.92rem;
+  }
+
+  .garden-moon-wrap {
+    top: 48px;
+    right: 26px;
+    width: 58px;
+    height: 58px;
+  }
+
+  .garden-tap-hint {
+    display: none;
+  }
+
+  .tulip-slot {
+    height: calc(var(--h, 42dvh) * 0.88);
+    bottom: 6%;
+  }
+}
+
+/* Accessibility: Reduced Motion (Show Garden Immediately in Full Bloom) */
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-stage .t-stem,
+  .garden-stage .t-stem-hi {
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+
+  .garden-stage .t-leaf,
+  .garden-stage .t-head {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .garden-stage .t-petal-bl { transform: rotate(-10deg) scale(1) !important; }
+  .garden-stage .t-petal-br { transform: rotate(10deg) scale(1) !important; }
+  .garden-stage .t-petal-ol { transform: rotate(-16deg) scale(1.02, 1) !important; }
+  .garden-stage .t-petal-or { transform: rotate(16deg) scale(1.02, 1) !important; }
+  .garden-stage .t-petal-front { transform: scale(1.02, 1) !important; }
+  .garden-stage .t-glow { opacity: 0.4 !important; }
+  .firefly { opacity: 0.55 !important; }
+}
