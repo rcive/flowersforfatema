@@ -14,9 +14,10 @@
   /* ------------------------------------------------------------------------
      Utility Helpers & r128-safe BufferGeometry Merger
      ------------------------------------------------------------------------ */
-  function mergeGeos(list) {
+  function mergeGeos(list, disposeSources) {
     THREE = window.THREE;
     var prepared = [];
+    var toDispose = disposeSources ? [] : null;
     var totalVerts = 0;
     for (var i = 0; i < list.length; i++) {
       var raw = list[i];
@@ -29,6 +30,9 @@
       }
       totalVerts += g.attributes.position.count;
       prepared.push(g);
+      if (toDispose && toDispose.indexOf(raw) === -1) {
+        toDispose.push(raw);
+      }
     }
     var pos = new Float32Array(totalVerts * 3);
     var nrm = new Float32Array(totalVerts * 3);
@@ -41,7 +45,12 @@
       uvs.set(pg.attributes.uv.array, uOff);
       pOff += pg.attributes.position.array.length;
       uOff += pg.attributes.uv.array.length;
-      pg.dispose();
+      if (typeof pg.dispose === "function") pg.dispose();
+    }
+    if (toDispose) {
+      for (var d = 0; d < toDispose.length; d++) {
+        if (typeof toDispose[d].dispose === "function") toDispose[d].dispose();
+      }
     }
     var out = new THREE.BufferGeometry();
     out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -88,17 +97,46 @@
     return g;
   }
 
-  function addContactAO(scene, x, z, y, rx, rz, opacity, tex, track) {
-    var g = track(new THREE.PlaneGeometry(rx * 2, rz * 2));
-    g.rotateX(-Math.PI / 2);
-    var m = track(new THREE.MeshBasicMaterial({
-      map: tex,
-      transparent: true,
-      opacity: opacity || 0.52,
-      depthWrite: false
-    }));
+  function getContactAOCache(ctx) {
+    if (!ctx._aoCache) {
+      ctx._aoCache = { geo: null, mats: Object.create(null) };
+    }
+    return ctx._aoCache;
+  }
+
+  function addContactAO(scene, x, z, y, rx, rz, opacity, tex, track, cache, rotY) {
+    var op = opacity || 0.52;
+    var g, m;
+    if (cache) {
+      if (!cache.geo) {
+        cache.geo = track(new THREE.PlaneGeometry(1, 1));
+        cache.geo.rotateX(-Math.PI / 2);
+      }
+      var matKey = op.toFixed(3);
+      if (!cache.mats[matKey]) {
+        cache.mats[matKey] = track(new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          opacity: op,
+          depthWrite: false
+        }));
+      }
+      g = cache.geo;
+      m = cache.mats[matKey];
+    } else {
+      g = track(new THREE.PlaneGeometry(1, 1));
+      g.rotateX(-Math.PI / 2);
+      m = track(new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: op,
+        depthWrite: false
+      }));
+    }
     var mesh = new THREE.Mesh(g, m);
     mesh.position.set(x, y + 0.018, z);
+    mesh.scale.set(rx * 2, 1, rz * 2);
+    if (rotY) mesh.rotation.y = rotY;
     mesh.renderOrder = 1;
     scene.add(mesh);
     return mesh;
@@ -128,6 +166,22 @@
   /* ------------------------------------------------------------------------
      1. Sculpted Terrain, Curved Flagstone Paths & Cobblestone Flower Beds
      ------------------------------------------------------------------------ */
+  /* Single-source-of-truth flower bed mound height (shared by soil & blooms) */
+  var BED_SOIL_PAD = 0.35;
+  var BED_SOIL_BASE_Y = 0.03;
+  var BED_MOUND_AMP = 0.16;
+
+  function getFlowerBedMoundY(x, z, bed) {
+    var w = bed.xMax - bed.xMin;
+    var d = bed.zMax - bed.zMin;
+    var cx = (bed.xMin + bed.xMax) * 0.5;
+    var cz = (bed.zMin + bed.zMax) * 0.5;
+    var ux = (x - cx) / ((w + BED_SOIL_PAD) * 0.5);
+    var uz = (z - cz) / ((d + BED_SOIL_PAD) * 0.5);
+    var mound = Math.max(0, 1 - Math.max(ux * ux, uz * uz));
+    return BED_SOIL_BASE_Y + Math.sqrt(mound) * BED_MOUND_AMP;
+  }
+
   function buildTerrainAndPaths(ctx) {
     var scene = ctx.scene, T = ctx.T, S = ctx.S, shared = ctx.shared;
     var LAYOUT = ctx.LAYOUT, track = ctx.track, isMobile = ctx.isMobile;
@@ -174,11 +228,11 @@
     ringGravel.rotation.x = -Math.PI / 2; ringGravel.position.y = 0.012; ringGravel.receiveShadow = true;
     scene.add(ringGravel);
 
-    var westCross = new THREE.Mesh(track(new THREE.PlaneGeometry(17.5, 2.55)), gravelMat);
-    westCross.rotation.x = -Math.PI / 2; westCross.position.set(-21.8, 0.012, 1.0); westCross.receiveShadow = true;
+    var westCross = new THREE.Mesh(track(new THREE.PlaneGeometry(16.2, 2.55)), gravelMat);
+    westCross.rotation.x = -Math.PI / 2; westCross.position.set(-21.2, 0.012, 1.0); westCross.receiveShadow = true;
     scene.add(westCross);
-    var eastCross = new THREE.Mesh(track(new THREE.PlaneGeometry(17.5, 2.55)), gravelMat);
-    eastCross.rotation.x = -Math.PI / 2; eastCross.position.set(21.8, 0.012, 1.0); eastCross.receiveShadow = true;
+    var eastCross = new THREE.Mesh(track(new THREE.PlaneGeometry(16.2, 2.55)), gravelMat);
+    eastCross.rotation.x = -Math.PI / 2; eastCross.position.set(21.2, 0.012, 1.0); eastCross.receiveShadow = true;
     scene.add(eastCross);
 
     /* Gently beveled irregular flagstone pavers (InstancedMesh) */
@@ -232,7 +286,7 @@
       stoneCoords.push({ x: ex, z: 1.0 + (rng() - 0.5) * 0.5, sx: 0.88 + rng() * 0.26, sz: 0.78 + rng() * 0.22 });
     }
 
-    var stoneInst = new THREE.InstancedMesh(stoneGeo, stoneMat, stoneCoords.length);
+    var stoneInst = track(new THREE.InstancedMesh(stoneGeo, stoneMat, stoneCoords.length));
     stoneInst.receiveShadow = true;
     var dummy = new THREE.Object3D();
     var cTmp = new THREE.Color();
@@ -273,41 +327,41 @@
 
     var curbList = [];
     LAYOUT.lanes.forEach(function (lane) {
-      var w = lane.xMax - lane.xMin;
-      var d = lane.zMax - lane.zMin;
-      var cx = (lane.xMin + lane.xMax) * 0.5;
-      var cz = (lane.zMin + lane.zMax) * 0.5;
+      var beds = lane.subBeds || [lane];
+      beds.forEach(function (bed) {
+        var w = bed.xMax - bed.xMin;
+        var d = bed.zMax - bed.zMin;
+        var cx = (bed.xMin + bed.xMax) * 0.5;
+        var cz = (bed.zMin + bed.zMax) * 0.5;
 
-      /* Mounded soil bed plane */
-      var soilG = track(new THREE.PlaneGeometry(w + 0.35, d + 0.35, 16, 12));
-      soilG.rotateX(-Math.PI / 2);
-      var sp = soilG.attributes.position;
-      for (var k = 0; k < sp.count; k++) {
-        var ux = sp.getX(k) / ((w + 0.35) * 0.5);
-        var uz = sp.getZ(k) / ((d + 0.35) * 0.5);
-        var mound = Math.max(0, 1 - Math.max(ux * ux, uz * uz));
-        sp.setY(k, 0.03 + Math.sqrt(mound) * 0.16);
-      }
-      soilG.computeVertexNormals();
-      var soilMesh = new THREE.Mesh(soilG, soilMat);
-      soilMesh.position.set(cx, 0.0, cz);
-      soilMesh.receiveShadow = true;
-      scene.add(soilMesh);
+        /* Mounded soil bed plane */
+        var soilG = track(new THREE.PlaneGeometry(w + BED_SOIL_PAD, d + BED_SOIL_PAD, 16, 12));
+        soilG.rotateX(-Math.PI / 2);
+        var sp = soilG.attributes.position;
+        for (var k = 0; k < sp.count; k++) {
+          sp.setY(k, getFlowerBedMoundY(cx + sp.getX(k), cz + sp.getZ(k), bed));
+        }
+        soilG.computeVertexNormals();
+        var soilMesh = new THREE.Mesh(soilG, soilMat);
+        soilMesh.position.set(cx, 0.0, cz);
+        soilMesh.receiveShadow = true;
+        scene.add(soilMesh);
 
-      /* Rounded organic cobblestone perimeter ring */
-      var perimCount = Math.floor((w + d) * 2 / 0.42);
-      for (var ci = 0; ci < perimCount; ci++) {
-        var t = (ci / perimCount) * 2 * (w + d);
-        var bx, bz;
-        if (t < w) { bx = lane.xMin + t; bz = lane.zMin - 0.16; }
-        else if (t < w + d) { bx = lane.xMax + 0.16; bz = lane.zMin + (t - w); }
-        else if (t < 2 * w + d) { bx = lane.xMax - (t - w - d); bz = lane.zMax + 0.16; }
-        else { bx = lane.xMin - 0.16; bz = lane.zMax - (t - 2 * w - d); }
-        curbList.push({ x: bx + (rng() - 0.5) * 0.08, z: bz + (rng() - 0.5) * 0.08, sx: 0.85 + rng() * 0.55, sy: 0.55 + rng() * 0.35, sz: 0.78 + rng() * 0.45 });
-      }
+        /* Rounded organic cobblestone perimeter ring */
+        var perimCount = Math.floor((w + d) * 2 / 0.42);
+        for (var ci = 0; ci < perimCount; ci++) {
+          var t = (ci / perimCount) * 2 * (w + d);
+          var bx, bz;
+          if (t < w) { bx = bed.xMin + t; bz = bed.zMin - 0.16; }
+          else if (t < w + d) { bx = bed.xMax + 0.16; bz = bed.zMin + (t - w); }
+          else if (t < 2 * w + d) { bx = bed.xMax - (t - w - d); bz = bed.zMax + 0.16; }
+          else { bx = bed.xMin - 0.16; bz = bed.zMax - (t - 2 * w - d); }
+          curbList.push({ x: bx + (rng() - 0.5) * 0.08, z: bz + (rng() - 0.5) * 0.08, sx: 0.85 + rng() * 0.55, sy: 0.55 + rng() * 0.35, sz: 0.78 + rng() * 0.45 });
+        }
+      });
     });
 
-    var curbInst = new THREE.InstancedMesh(curbGeo, curbMat, curbList.length);
+    var curbInst = track(new THREE.InstancedMesh(curbGeo, curbMat, curbList.length));
     curbInst.castShadow = !isMobile;
     curbInst.receiveShadow = true;
     for (var qi = 0; qi < curbList.length; qi++) {
@@ -359,7 +413,7 @@
 
     var rockGeo = track(makeOrganicBoulderGeo(0.55, 2, 1.9));
     var rimRocks = isMobile ? 36 : 56;
-    var rockInst = new THREE.InstancedMesh(rockGeo, rockMat, rimRocks);
+    var rockInst = track(new THREE.InstancedMesh(rockGeo, rockMat, rimRocks));
     rockInst.castShadow = !isMobile;
     rockInst.receiveShadow = true;
     var dummy = new THREE.Object3D(), cTmp = new THREE.Color();
@@ -400,7 +454,7 @@
     }), shared, { swayAmp: 0.025, swayFreq: 1.1, sss: 0.35, heightNorm: 0.2 }));
 
     var padCount = isMobile ? 26 : 38;
-    var padInst = new THREE.InstancedMesh(padGeo, padMat, padCount);
+    var padInst = track(new THREE.InstancedMesh(padGeo, padMat, padCount));
     padInst.receiveShadow = true;
     var lotusCenters = [];
     for (var li = 0; li < padCount; li++) {
@@ -436,7 +490,7 @@
         petalParts.push(pg);
       }
     }
-    var lotusGeo = track(mergeGeos(petalParts));
+    var lotusGeo = track(mergeGeos(petalParts, true));
     var lotusMat = track(S.patchBotanicalMaterial(new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.42,
@@ -446,8 +500,8 @@
     var coreGeo = track(new THREE.SphereGeometry(0.055, 8, 6));
     var coreMat = track(new THREE.MeshBasicMaterial({ color: 0xffc852 }));
 
-    var lotusInst = new THREE.InstancedMesh(lotusGeo, lotusMat, lotusCenters.length);
-    var coreInst = new THREE.InstancedMesh(coreGeo, coreMat, lotusCenters.length);
+    var lotusInst = track(new THREE.InstancedMesh(lotusGeo, lotusMat, lotusCenters.length));
+    var coreInst = track(new THREE.InstancedMesh(coreGeo, coreMat, lotusCenters.length));
     for (var j = 0; j < lotusCenters.length; j++) {
       var lc = lotusCenters[j];
       dummy.position.set(lc.x, 0.092, lc.z);
@@ -472,7 +526,7 @@
       var sg = makeCurvedStemGeo(h, 0.024, 0.01, (rs - 1.5) * 0.14, (rs % 2 === 0 ? 1 : -1) * 0.08);
       stalkParts.push(sg);
     }
-    var reedGeo = track(mergeGeos(stalkParts));
+    var reedGeo = track(mergeGeos(stalkParts, true));
     var reedMat = track(S.patchBotanicalMaterial(new THREE.MeshStandardMaterial({
       color: 0xffffff, roughness: 0.72, metalness: 0.02
     }), shared, { swayAmp: 0.14, swayFreq: 1.65, sss: 0.45, heightNorm: 1.5 }));
@@ -481,8 +535,8 @@
     var catHeadMat = track(new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.96 }));
 
     var reedClusters = isMobile ? 22 : 34;
-    var reedInst = new THREE.InstancedMesh(reedGeo, reedMat, reedClusters);
-    var catInst = new THREE.InstancedMesh(catHeadGeo, catHeadMat, reedClusters);
+    var reedInst = track(new THREE.InstancedMesh(reedGeo, reedMat, reedClusters));
+    var catInst = track(new THREE.InstancedMesh(catHeadGeo, catHeadMat, reedClusters));
     for (var rd = 0; rd < reedClusters; rd++) {
       var rAng = rng() * Math.PI * 2;
       /* Avoid blocking straight front vista at z=+8.85 (angle ~ PI/2) */
@@ -512,9 +566,15 @@
     koiTailGeo.scale(0.22, 1.0, 1.0);
     koiTailGeo.translate(0, 0, -0.28);
     var koiColors = [0xff6b2e, 0xfff5e8, 0xf24a24, 0xffaa38, 0xff5232, 0xfcf2dc, 0xff7c38];
+    var koiMats = Object.create(null);
     for (var fi = 0; fi < (isMobile ? 5 : 8); fi++) {
       var fg = new THREE.Group();
-      var fm = track(new THREE.MeshStandardMaterial({ color: koiColors[fi % koiColors.length], roughness: 0.25, emissive: koiColors[fi % koiColors.length], emissiveIntensity: 0.18 }));
+      var kCol = koiColors[fi % koiColors.length];
+      var fm = koiMats[kCol];
+      if (!fm) {
+        fm = track(new THREE.MeshStandardMaterial({ color: kCol, roughness: 0.25, emissive: kCol, emissiveIntensity: 0.18 }));
+        koiMats[kCol] = fm;
+      }
       var body = new THREE.Mesh(koiBodyGeo, fm);
       var tail = new THREE.Mesh(koiTailGeo, fm);
       fg.add(body, tail);
@@ -565,6 +625,7 @@
   function buildGazebo(ctx, fairyMat) {
     var scene = ctx.scene, T = ctx.T, S = ctx.S, shared = ctx.shared;
     var g = ctx.LAYOUT.gazebo, track = ctx.track, isMobile = ctx.isMobile;
+    var aoCache = getContactAOCache(ctx);
     var grp = new THREE.Group();
     grp.position.set(g.x, 0, g.z);
     scene.add(grp);
@@ -604,7 +665,7 @@
     plinth.rotation.y = Math.PI / 8;
     plinth.receiveShadow = true; plinth.castShadow = true;
     grp.add(plinth);
-    addContactAO(scene, g.x, g.z, 0, g.radius + 1.25, g.radius + 1.25, 0.52, T.contactAOTex, track);
+    addContactAO(scene, g.x, g.z, 0, g.radius + 1.25, g.radius + 1.25, 0.52, T.contactAOTex, track, aoCache);
 
     /* Dressed marble floor inlay disc */
     var floorTrim = new THREE.Mesh(track(new THREE.CylinderGeometry(g.radius - 0.18, g.radius - 0.18, 0.04, 8)), ivoryMat);
@@ -614,16 +675,18 @@
     grp.add(floorTrim);
 
     /* Stepped entrance stair ramp + cheek walls matching collision stepsZStart..End */
+    var stepGeo = track(new THREE.BoxGeometry(g.stepsHalfW * 2, g.floorY / 3 + 0.01, 0.96));
     for (var s = 0; s < 3; s++) {
       var stY = (s + 0.5) * (g.floorY / 3);
       var stZ = (g.stepsZStart - g.z) - s * 0.85;
-      var stepMesh = new THREE.Mesh(track(new THREE.BoxGeometry(g.stepsHalfW * 2, g.floorY / 3 + 0.01, 0.96)), stoneMat);
+      var stepMesh = new THREE.Mesh(stepGeo, stoneMat);
       stepMesh.position.set(0, stY, stZ);
       stepMesh.receiveShadow = true; stepMesh.castShadow = true;
       grp.add(stepMesh);
     }
+    var cheekGeo = track(new THREE.BoxGeometry(0.32, g.floorY + 0.24, 2.75));
     [-1, 1].forEach(function (side) {
-      var cheek = new THREE.Mesh(track(new THREE.BoxGeometry(0.32, g.floorY + 0.24, 2.75)), stoneMat);
+      var cheek = new THREE.Mesh(cheekGeo, stoneMat);
       cheek.position.set(side * (g.stepsHalfW + 0.16), (g.floorY + 0.24) * 0.5, (g.stepsZStart + g.stepsZEnd) * 0.5 - g.z);
       cheek.castShadow = true; cheek.receiveShadow = true;
       grp.add(cheek);
@@ -648,24 +711,27 @@
       col.position.set(px, g.floorY, pz);
       col.castShadow = true; col.receiveShadow = true;
       grp.add(col);
-      addContactAO(scene, g.x + px, g.z + pz, g.floorY, 0.48, 0.48, 0.46, T.contactAOTex, track);
+      addContactAO(scene, g.x + px, g.z + pz, g.floorY, 0.48, 0.48, 0.46, T.contactAOTex, track, aoCache);
     }
 
     /* Wrought-iron spindle balustrade between 7 closed sides (leave front open!) */
+    var railLen = 2 * g.pillarRadius * Math.sin(Math.PI / 8);
+    var railTopGeo = track(new THREE.BoxGeometry(0.10, 0.08, railLen));
+    var railBotGeo = track(new THREE.BoxGeometry(0.10, 0.06, railLen));
+    var spindleGeo = track(new THREE.CylinderGeometry(0.018, 0.018, 0.82, 5));
     for (var b = 0; b < 7; b++) {
       var a = pillarPts[b], c = pillarPts[b + 1];
       var dx = c.x - a.x, dz = c.z - a.z;
-      var len = Math.hypot(dx, dz);
       var midX = (a.x + c.x) * 0.5, midZ = (a.z + c.z) * 0.5;
       var rot = Math.atan2(dx, dz);
-      var railTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.10, 0.08, len)), ironMat);
+      var railTop = new THREE.Mesh(railTopGeo, ironMat);
       railTop.position.set(midX, g.floorY + 0.96, midZ); railTop.rotation.y = rot;
-      var railBot = new THREE.Mesh(track(new THREE.BoxGeometry(0.10, 0.06, len)), ironMat);
+      var railBot = new THREE.Mesh(railBotGeo, ironMat);
       railBot.position.set(midX, g.floorY + 0.14, midZ); railBot.rotation.y = rot;
       grp.add(railTop, railBot);
       for (var sp = 1; sp <= 8; sp++) {
         var t = sp / 9;
-        var spM = new THREE.Mesh(track(new THREE.CylinderGeometry(0.018, 0.018, 0.82, 5)), ironMat);
+        var spM = new THREE.Mesh(spindleGeo, ironMat);
         spM.position.set(a.x + dx * t, g.floorY + 0.55, a.z + dz * t);
         grp.add(spM);
       }
@@ -687,7 +753,7 @@
         bulbPos.push(curve.getPoint(bl / 7));
       }
     }
-    var bulbInst = new THREE.InstancedMesh(bulbGeo, fairyMat, bulbPos.length);
+    var bulbInst = track(new THREE.InstancedMesh(bulbGeo, fairyMat, bulbPos.length));
     var dummy = new THREE.Object3D();
     for (var bi = 0; bi < bulbPos.length; bi++) {
       dummy.position.copy(bulbPos[bi]);
@@ -704,19 +770,19 @@
       color: 0xfff8f2, roughness: 0.90, metalness: 0.0,
       transparent: true, opacity: 0.62, side: THREE.DoubleSide
     }), shared, { swayAmp: 0.14, swayFreq: 1.35, sss: 0.52, droopMode: true, heightNorm: 2.8 }));
+    var curtainGeo = track(new THREE.PlaneGeometry(0.86, 2.95, 6, 12));
+    curtainGeo.translate(0, -1.475, 0);
+    var cPos = curtainGeo.attributes.position;
+    for (var v = 0; v < cPos.count; v++) {
+      var ty = -cPos.getY(v) / 2.95;
+      var pinch = 1.0 - 0.58 * Math.exp(-Math.pow((ty - 0.62) / 0.16, 2));
+      cPos.setX(v, cPos.getX(v) * pinch);
+      cPos.setZ(v, Math.sin(cPos.getX(v) * 9.0) * 0.06);
+    }
+    curtainGeo.computeVertexNormals();
     for (var ci = 0; ci < 8; ci++) {
       var pp = pillarPts[ci];
-      var cg = track(new THREE.PlaneGeometry(0.86, 2.95, 6, 12));
-      cg.translate(0, -1.475, 0);
-      var cPos = cg.attributes.position;
-      for (var v = 0; v < cPos.count; v++) {
-        var ty = -cPos.getY(v) / 2.95;
-        var pinch = 1.0 - 0.58 * Math.exp(-Math.pow((ty - 0.62) / 0.16, 2));
-        cPos.setX(v, cPos.getX(v) * pinch);
-        cPos.setZ(v, Math.sin(cPos.getX(v) * 9.0) * 0.06);
-      }
-      cg.computeVertexNormals();
-      var cm = new THREE.Mesh(cg, curtainMat);
+      var cm = new THREE.Mesh(curtainGeo, curtainMat);
       cm.position.set(pp.x * 0.96, g.floorY + 3.24, pp.z * 0.96);
       cm.rotation.y = Math.atan2(pp.x, pp.z) + Math.PI * 0.5;
       grp.add(cm);
@@ -760,7 +826,7 @@
     var tableTop = new THREE.Mesh(track(new THREE.CylinderGeometry(g.table.radius, g.table.radius * 0.96, 0.06, 24)), ivoryMat);
     tableTop.position.y = g.table.topY - 0.03; tableTop.receiveShadow = true; tableTop.castShadow = true;
     grp.add(tableTop);
-    addContactAO(scene, g.table.x, g.table.z, g.floorY, 1.0, 1.0, 0.48, T.contactAOTex, track);
+    addContactAO(scene, g.table.x, g.table.z, g.floorY, 1.0, 1.0, 0.48, T.contactAOTex, track, aoCache);
 
     /* Centerpiece Glass Cloche Candle Hurricane Lantern on table */
     var candleBase = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.16, 0.04, 12)), brassMat);
@@ -782,6 +848,7 @@
   function buildArch(ctx, fairyMat) {
     var scene = ctx.scene, T = ctx.T, S = ctx.S, shared = ctx.shared;
     var a = ctx.LAYOUT.arch, track = ctx.track, isMobile = ctx.isMobile;
+    var aoCache = getContactAOCache(ctx);
     var rng = T.createRng(4522);
     var grp = new THREE.Group();
     grp.position.set(a.x, 0, a.z);
@@ -794,18 +861,21 @@
       color: 0xf4eee6, map: T.woodPBR.map, normalMap: T.woodPBR.normalMap, roughness: 0.62
     }), shared, 0.65));
 
+    var plinthGeo = track(new THREE.BoxGeometry(0.76, 0.65, 0.76));
+    var archPostGeo = track(new THREE.CylinderGeometry(0.11, 0.13, 3.65, 10));
+    var archBarGeo = track(new THREE.BoxGeometry(0.06, 0.06, 0.62));
     [-1, 1].forEach(function (side) {
       var px = side * a.postHalfSpan;
-      var plinth = new THREE.Mesh(track(new THREE.BoxGeometry(0.76, 0.65, 0.76)), stoneMat);
+      var plinth = new THREE.Mesh(plinthGeo, stoneMat);
       plinth.position.set(px, 0.325, 0); plinth.castShadow = true; plinth.receiveShadow = true;
-      var postF = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.13, 3.65, 10)), woodMat);
+      var postF = new THREE.Mesh(archPostGeo, woodMat);
       postF.position.set(px, 2.38, 0.28); postF.castShadow = true;
       var postB = postF.clone(); postB.position.set(px, 2.38, -0.28);
       grp.add(plinth, postF, postB);
-      addContactAO(scene, a.x + px, a.z, 0, 0.92, 0.92, 0.56, T.contactAOTex, track);
+      addContactAO(scene, a.x + px, a.z, 0, 0.92, 0.92, 0.56, T.contactAOTex, track, aoCache);
       /* Lattice crossbars */
       for (var r = 0; r < 6; r++) {
-        var bar = new THREE.Mesh(track(new THREE.BoxGeometry(0.06, 0.06, 0.62)), woodMat);
+        var bar = new THREE.Mesh(archBarGeo, woodMat);
         bar.position.set(px, 1.0 + r * 0.56, 0);
         grp.add(bar);
       }
@@ -838,7 +908,7 @@
       color: 0xffffff, map: T.leafRose, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.68
     }), shared, { swayAmp: 0.07, swayFreq: 1.5, sss: 0.45, heightNorm: 5.5 }));
     var leafCardGeo = track(new THREE.PlaneGeometry(1.15, 1.15));
-    var leafInst = new THREE.InstancedMesh(leafCardGeo, foliageMat, 48);
+    var leafInst = track(new THREE.InstancedMesh(leafCardGeo, foliageMat, 48));
     var dummy = new THREE.Object3D();
     for (var li = 0; li < 48; li++) {
       var t2 = li / 47;
@@ -875,7 +945,7 @@
 
     /* Warm fairy lights woven across arch */
     var bGeo = track(new THREE.SphereGeometry(0.05, 8, 6));
-    var fInst = new THREE.InstancedMesh(bGeo, fairyMat, 22);
+    var fInst = track(new THREE.InstancedMesh(bGeo, fairyMat, 22));
     for (var fi = 0; fi < 22; fi++) {
       var fa = Math.PI * (fi / 21);
       dummy.position.set(-Math.cos(fa) * a.postHalfSpan, 4.15 + Math.sin(fa) * 1.45, Math.sin(fi * 1.8) * 0.35);
@@ -921,7 +991,7 @@
         pS.rotateY((s / 16) * Math.PI * 2);
         parts.push(pS);
       }
-      var sfG = mergeGeos(parts);
+      var sfG = mergeGeos(parts, true);
       sfG.rotateX(0.95);
       sfG.translate(0, 1.24, 0.06);
       return sfG;
@@ -953,7 +1023,7 @@
         parts.push(pD);
       }
     }
-    return mergeGeos(parts);
+    return mergeGeos(parts, true);
   }
 
   function buildStemLeafGeo(id) {
@@ -968,7 +1038,7 @@
       lg.translate(0, id === "tulip" ? 0.06 : 0.12 + i * 0.05, 0);
       parts.push(lg);
     }
-    return mergeGeos(parts);
+    return mergeGeos(parts, true);
   }
 
   function buildFlowerBeds(ctx) {
@@ -1008,22 +1078,30 @@
       }));
 
       var count = lane.id === "sunflower" ? (isMobile ? 90 : 150) : (isMobile ? 165 : 280);
-      var bInst = new THREE.InstancedMesh(bloomGeo, bloomMat, count);
-      var sInst = new THREE.InstancedMesh(slGeo, stemMat, count);
+      var bInst = track(new THREE.InstancedMesh(bloomGeo, bloomMat, count));
+      var sInst = track(new THREE.InstancedMesh(slGeo, stemMat, count));
       var extraInst = null;
-      if (lane.id === "sunflower") extraInst = new THREE.InstancedMesh(sfDiscGeo, sfDiscMat, count);
-      if (lane.id === "daisy") extraInst = new THREE.InstancedMesh(daisyCoreGeo, daisyCoreMat, count);
+      if (lane.id === "sunflower") extraInst = track(new THREE.InstancedMesh(sfDiscGeo, sfDiscMat, count));
+      if (lane.id === "daisy") extraInst = track(new THREE.InstancedMesh(daisyCoreGeo, daisyCoreMat, count));
 
-      var w = lane.xMax - lane.xMin - 0.65;
-      var d = lane.zMax - lane.zMin - 0.65;
+      var beds = lane.subBeds || [lane];
+      var perBed = Math.floor(count / beds.length);
+      var rem = count - perBed * beds.length;
       for (var i = 0; i < count; i++) {
+        var bedIdx = 0;
+        var running = perBed + (0 < rem ? 1 : 0);
+        while (bedIdx < beds.length - 1 && i >= running) {
+          bedIdx++;
+          running += perBed + (bedIdx < rem ? 1 : 0);
+        }
+        var bed = beds[bedIdx];
+        var w = bed.xMax - bed.xMin - 0.65;
+        var d = bed.zMax - bed.zMin - 0.65;
         /* Layered natural organic drift clusters instead of flat rectangle grid */
-        var x = lane.xMin + 0.32 + rng() * w;
-        var z = lane.zMin + 0.32 + rng() * d;
+        var x = bed.xMin + 0.32 + rng() * w;
+        var z = bed.zMin + 0.32 + rng() * d;
         var sc = (lane.id === "sunflower" ? 0.85 : 0.78) + rng() * 0.56;
-        var ux = (x - (lane.xMin + lane.xMax) * 0.5) / ((lane.xMax - lane.xMin) * 0.5);
-        var uz = (z - (lane.zMin + lane.zMax) * 0.5) / ((lane.zMax - lane.zMin) * 0.5);
-        var moundY = Math.sqrt(Math.max(0, 1 - Math.max(ux * ux, uz * uz))) * 0.15;
+        var moundY = getFlowerBedMoundY(x, z, bed);
         dummy.position.set(x, moundY, z);
         var rotY = lane.id === "sunflower" ? -Math.PI * 0.25 + (rng() - 0.5) * 0.45 : rng() * Math.PI * 2;
         dummy.rotation.set((rng() - 0.5) * 0.16, rotY, (rng() - 0.5) * 0.16);
@@ -1075,36 +1153,85 @@
       bg.computeVertexNormals();
       blades.push(bg);
     }
-    var tuftGeo = track(mergeGeos(blades));
+    var tuftGeo = track(mergeGeos(blades, true));
     var tuftMat = track(S.patchBotanicalMaterial(new THREE.MeshStandardMaterial({
       color: 0xffffff, roughness: 0.72, metalness: 0.0, side: THREE.DoubleSide
     }), shared, { swayAmp: 0.13, swayFreq: 1.72, sss: 0.46, heightNorm: 0.48 }));
 
+    var fb = ctx.FENCE_BOUNDS || LAYOUT.fence || { xMin: -ctx.FENCE_POS, xMax: ctx.FENCE_POS, zMin: -ctx.FENCE_POS, zMax: ctx.FENCE_POS };
+    var gSpanX = fb.xMax - fb.xMin - 1.9;
+    var gSpanZ = fb.zMax - fb.zMin - 1.9;
+    var pondR = Math.max(LAYOUT.pond.collideRadius, 13.7) + 0.25; // Pond + ringGravel outer r=13.7 + blade margin
+    var lanternList = ctx.LANTERN_XZ || [];
+    var sakuraList = LAYOUT.sakuraSpots || [];
+    var willowList = LAYOUT.willowSpots || [];
+    var benchList = LAYOUT.benches || [];
+    var gzCfg = LAYOUT.gazebo;
+    var archCfg = LAYOUT.arch;
+    var spCfg = LAYOUT.signpost;
     var targetTufts = isMobile ? 2100 : 4400;
     var pts = [];
     var guard = 0;
-    while (pts.length < targetTufts && guard < targetTufts * 8) {
+    while (pts.length < targetTufts && guard < targetTufts * 10) {
       guard++;
-      var r = 9.8 + Math.sqrt(rng()) * 38.0;
-      var a = rng() * Math.PI * 2;
-      var gx = Math.cos(a) * r, gz = Math.sin(a) * r;
-      if (Math.abs(gx) > 47 || Math.abs(gz) > 47) continue;
-      /* Exclude paths, pond, gazebo, flower beds */
-      if (Math.abs(gx) < 2.25 && gz > 10 && gz < 40) continue;
-      if (Math.abs(gx) < 2.25 && gz < -10 && gz > -22) continue;
-      if (r > 9.7 && r < 13.55) continue;
-      if (Math.abs(gz - 1.0) < 1.55 && Math.abs(gx) > 12.5 && Math.abs(gx) < 29.0) continue;
-      if (Math.hypot(gx - LAYOUT.gazebo.x, gz - LAYOUT.gazebo.z) < LAYOUT.gazebo.radius + 0.9) continue;
-      var inBed = false;
+      var gx = fb.xMin + 0.95 + rng() * gSpanX;
+      var gz = fb.zMin + 0.95 + rng() * gSpanZ;
+      /* Exclude pond, shoreline boulders, and full ringGravel promenade (outer r=13.7) */
+      if (Math.hypot(gx - LAYOUT.pond.x, gz - LAYOUT.pond.z) < pondR) continue;
+      /* Exclude main south/north gravel paths and cross lanes */
+      if (Math.abs(gx) < 2.25 && gz > 9.4 && gz < 37.5) continue;
+      if (Math.abs(gx) < 2.25 && gz < -9.4 && gz > -22.6) continue;
+      if (Math.abs(gz - 1.0) < 1.62 && Math.abs(gx) > 12.2 && Math.abs(gx) < 30.8) continue;
+      /* Exclude gazebo plinth and entrance steps + cheek walls */
+      if (Math.hypot(gx - gzCfg.x, gz - gzCfg.z) < gzCfg.radius + 0.9) continue;
+      if (Math.abs(gx - gzCfg.x) < gzCfg.stepsHalfW + 0.55 && gz >= gzCfg.stepsZEnd - 0.35 && gz <= gzCfg.stepsZStart + 0.55) continue;
+      /* Exclude arch stone plinths */
+      if (Math.hypot(gx - (archCfg.x - archCfg.postHalfSpan), gz - archCfg.z) < 0.92) continue;
+      if (Math.hypot(gx - (archCfg.x + archCfg.postHalfSpan), gz - archCfg.z) < 0.92) continue;
+      /* Exclude signpost base */
+      if (spCfg && Math.hypot(gx - spCfg.x, gz - spCfg.z) < 0.72) continue;
+      /* Exclude Victorian lantern stone bases */
+      var blocked = false;
+      for (var lni = 0; lni < lanternList.length; lni++) {
+        if (Math.hypot(gx - lanternList[lni][0], gz - lanternList[lni][1]) < 0.68) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      /* Exclude sakura & weeping willow tree trunks */
+      for (var ski = 0; ski < sakuraList.length; ski++) {
+        var sk = sakuraList[ski];
+        if (Math.hypot(gx - sk[0], gz - sk[1]) < Math.max(0.85, 0.95 * (sk[2] || 1))) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      for (var wli = 0; wli < willowList.length; wli++) {
+        var wl = willowList[wli];
+        if (Math.hypot(gx - wl[0], gz - wl[1]) < 1.15) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      /* Exclude rotated bench footprints */
+      for (var bci = 0; bci < benchList.length; bci++) {
+        var bn = benchList[bci];
+        var bdx = gx - bn.x, bdz = gz - bn.z;
+        var bCos = Math.cos(bn.rotY), bSin = Math.sin(bn.rotY);
+        var blx = bdx * bCos - bdz * bSin;
+        var blz = bdx * bSin + bdz * bCos;
+        if (Math.abs(blx) < 1.18 && Math.abs(blz) < 0.68) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      /* Exclude flower beds AND cobblestone edging curbs (curbs reach ~0.54m beyond bed edge) */
       for (var li = 0; li < LAYOUT.lanes.length; li++) {
         var l = LAYOUT.lanes[li];
-        if (gx > l.xMin - 0.15 && gx < l.xMax + 0.15 && gz > l.zMin - 0.15 && gz < l.zMax + 0.15) { inBed = true; break; }
+        var sub = l.subBeds || [l];
+        for (var bi = 0; bi < sub.length; bi++) {
+          var sb = sub[bi];
+          if (gx > sb.xMin - 0.62 && gx < sb.xMax + 0.62 && gz > sb.zMin - 0.62 && gz < sb.zMax + 0.62) { blocked = true; break; }
+        }
+        if (blocked) break;
       }
-      if (inBed) continue;
+      if (blocked) continue;
       pts.push({ x: gx, z: gz });
     }
 
-    var tuftInst = new THREE.InstancedMesh(tuftGeo, tuftMat, pts.length);
+    var tuftInst = track(new THREE.InstancedMesh(tuftGeo, tuftMat, pts.length));
     tuftInst.receiveShadow = true;
     var dummy = new THREE.Object3D(), cTmp = new THREE.Color();
     for (var gi = 0; gi < pts.length; gi++) {
@@ -1132,7 +1259,7 @@
         cg.translate((rng() - 0.5) * radius * 0.45, radius * 0.46 * hScale, (rng() - 0.5) * radius * 0.45);
         cards.push(cg);
       }
-      return track(mergeGeos(cards));
+      return track(mergeGeos(cards, true));
     }
 
     var boxGeo = makeShrubCardCluster(T.leafBoxwood, 5, 0.95, 0.95);
@@ -1146,16 +1273,16 @@
     }), shared, { swayAmp: 0.06, swayFreq: 1.4, sss: 0.52, glowBoost: 0.20, heightNorm: 1.0 }));
 
     var shrubPts = [
-      [-6.5, 31.8], [6.5, 31.8], [-11.5, 30.2], [11.5, 30.2],
+      [-6.5, 31.8], [7.0, 34.2], [-13.2, 32.0], [13.2, 32.0],
       [-24.2, 24.5], [24.2, 24.5], [-24.5, 16.5], [24.5, 16.5],
       [-29.8, 7.5], [29.8, 7.5], [-29.8, -5.5], [29.8, -5.5],
       [-26.2, -16.0], [26.2, -16.0], [-25.5, -25.2], [25.5, -25.2],
       [-7.4, -27.5], [7.4, -27.5], [-8.8, -22.2], [8.8, -22.2],
       [-15.2, 28.0], [15.2, 28.0], [-18.4, -30.5], [18.4, -30.5],
-      [-6.2, 16.2], [6.2, 16.2], [-15.8, -6.8], [15.8, -6.8]
+      [-6.2, 16.2], [6.2, 16.2], [-18.2, -8.2], [18.2, -8.2]
     ];
-    var bInst = new THREE.InstancedMesh(boxGeo, boxMat, shrubPts.length);
-    var hInst = new THREE.InstancedMesh(hydGeo, hydMat, shrubPts.length);
+    var bInst = track(new THREE.InstancedMesh(boxGeo, boxMat, shrubPts.length));
+    var hInst = track(new THREE.InstancedMesh(hydGeo, hydMat, shrubPts.length));
     bInst.castShadow = !isMobile; bInst.receiveShadow = true;
     for (var sbi = 0; sbi < shrubPts.length; sbi++) {
       var sx = shrubPts[sbi][0], sz = shrubPts[sbi][1];
@@ -1187,20 +1314,31 @@
       fg.computeVertexNormals();
       fernCards.push(fg);
     }
-    var fernGeo = track(mergeGeos(fernCards));
+    var fernGeo = track(mergeGeos(fernCards, true));
     var fernMat = track(S.patchBotanicalMaterial(new THREE.MeshStandardMaterial({
       color: 0xffffff, map: T.fernFrond, alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.62
     }), shared, { swayAmp: 0.09, swayFreq: 1.48, sss: 0.52, heightNorm: 0.85 }));
 
     var fernN = isMobile ? 24 : 38;
-    var fernInst = new THREE.InstancedMesh(fernGeo, fernMat, fernN);
+    var fernHalfN = Math.floor(fernN / 2);
+    var fernGap = 0.36; // Keeps south entrance (+Z) and north gazebo (-Z) paths wide open
+    var fernArcSpan = Math.PI - fernGap * 2;
+    var fernInst = track(new THREE.InstancedMesh(fernGeo, fernMat, fernN));
     for (var fi = 0; fi < fernN; fi++) {
-      var fa = (fi / fernN) * Math.PI * 2 + (rng() - 0.5) * 0.2;
-      var fr = LAYOUT.pond.waterRadius + 0.85 + rng() * 0.95;
-      var fx = Math.cos(fa) * fr, fz = Math.sin(fa) * fr;
+      var isWest = fi >= fernHalfN;
+      var arcIdx = isWest ? (fi - fernHalfN) : fi;
+      var arcCnt = isWest ? (fernN - fernHalfN) : fernHalfN;
+      var arcStart = isWest ? (Math.PI * 0.5 + fernGap) : (-Math.PI * 0.5 + fernGap);
+      var tArc = (arcIdx + 0.5) / arcCnt;
+      var fa = arcStart + tArc * fernArcSpan + (rng() - 0.5) * 0.14;
+      fa = Math.max(arcStart + 0.02, Math.min(arcStart + fernArcSpan - 0.02, fa));
+      /* Tuck ferns along rocky shoreline inside gravel promenade (inner edge r=9.65) */
+      var fr = LAYOUT.pond.waterRadius + 0.25 + rng() * 0.35;
+      var fx = LAYOUT.pond.x + Math.cos(fa) * fr;
+      var fz = LAYOUT.pond.z + Math.sin(fa) * fr;
       dummy.position.set(fx, getY(fx, fz) - 0.02, fz);
       dummy.rotation.set(0, rng() * Math.PI * 2, 0);
-      dummy.scale.setScalar(0.68 + rng() * 0.52);
+      dummy.scale.setScalar(0.58 + rng() * 0.34);
       dummy.updateMatrix();
       fernInst.setMatrixAt(fi, dummy.matrix);
     }
@@ -1218,6 +1356,7 @@
     var scene = ctx.scene, T = ctx.T, S = ctx.S, shared = ctx.shared;
     var LAYOUT = ctx.LAYOUT, track = ctx.track, isMobile = ctx.isMobile;
     var getY = function (x, z) { return S.getTerrainY(x, z, LAYOUT); };
+    var aoCache = getContactAOCache(ctx);
     var rng = T.createRng(77412);
 
     var barkMat = track(S.patchWetSurfaceMaterial(new THREE.MeshStandardMaterial({
@@ -1287,7 +1426,7 @@
         tipPts.push(pMid, pEnd);
       }
       tipPts.push(new THREE.Vector3(lean, trunkH + opts.branchLift * 1.12, 0));
-      return { trunkGeo: track(mergeGeos(parts)), tips: tipPts };
+      return { trunkGeo: track(mergeGeos(parts, true)), tips: tipPts };
     }
 
     function makeCanopyCardCloud(tips, cardSize, cardsPerTip) {
@@ -1314,13 +1453,13 @@
           cards.push(g);
         }
       }
-      return track(mergeGeos(cards));
+      return track(mergeGeos(cards, true));
     }
 
     /* 1. Six Sakura Blossom Accent Trees framing arch, vistas & gazebo */
-    var sakuraSpots = [
+    var sakuraSpots = LAYOUT.sakuraSpots || [
       [-9.6, 30.8, 1.0], [9.6, 30.8, 0.96],
-      [-12.2, 16.5, 0.92], [12.2, 16.5, 0.94],
+      [-26.2, 20.5, 0.92], [26.2, 20.5, 0.94],
       [-11.8, -28.8, 1.06], [11.8, -28.8, 1.04]
     ];
     sakuraSpots.forEach(function (sp, idx) {
@@ -1336,13 +1475,15 @@
       grp.rotation.y = rng() * Math.PI * 2;
       grp.add(tMesh, cMesh);
       scene.add(grp);
-      addContactAO(scene, sp[0], sp[1], gy, 2.6, 2.6, 0.44, T.contactAOTex, track);
+      addContactAO(scene, sp[0], sp[1], gy, 2.6, 2.6, 0.44, T.contactAOTex, track, aoCache);
     });
 
     /* 2. Three Leaning Weeping Willows by the pond with hanging alpha curtains */
-    var willowSpots = [
+    var willowSpots = LAYOUT.willowSpots || [
       [-13.8, -6.6, 0.65], [14.2, -5.8, -2.55], [-13.5, 8.8, 0.35]
     ];
+    var drapeGeo = track(new THREE.PlaneGeometry(1.55, 3.85));
+    drapeGeo.translate(0, -1.925, 0);
     willowSpots.forEach(function (ws) {
       var st = makeTreeStructure({ trunkH: 4.1, trunkR: 0.36, branches: 6, branchLen: 3.1, branchLift: 1.65, lean: 1.15 });
       var topCards = makeCanopyCardCloud(st.tips, 2.6, isMobile ? 2 : 3);
@@ -1354,8 +1495,6 @@
       var cm = new THREE.Mesh(topCards, oakLeafMat); cm.castShadow = !isMobile;
       grp.add(tm, cm);
       /* Hanging willow leaf curtains attached directly to branch tips */
-      var drapeGeo = track(new THREE.PlaneGeometry(1.55, 3.85));
-      drapeGeo.translate(0, -1.925, 0);
       st.tips.forEach(function (tp) {
         for (var k = 0; k < 2; k++) {
           var dm = new THREE.Mesh(drapeGeo, willowDrapeMat);
@@ -1366,27 +1505,35 @@
         }
       });
       scene.add(grp);
-      addContactAO(scene, ws[0], ws[1], gy, 3.2, 3.2, 0.48, T.contactAOTex, track);
+      addContactAO(scene, ws[0], ws[1], gy, 3.2, 3.2, 0.48, T.contactAOTex, track, aoCache);
     });
 
     /* 3. Lush Emerald Perimeter Oak Forest Amphitheater on Outer Hills (Instanced!) */
     var oakStruct = makeTreeStructure({ trunkH: 4.8, trunkR: 0.42, branches: 6, branchLen: 3.0, branchLift: 2.0, lean: 0.2 });
     var oakCanopyGeo = makeCanopyCardCloud(oakStruct.tips, 3.35, isMobile ? 2 : 3);
+    var fbOak = ctx.FENCE_BOUNDS || LAYOUT.fence || { xMin: -ctx.FENCE_POS, xMax: ctx.FENCE_POS, zMin: -ctx.FENCE_POS, zMax: ctx.FENCE_POS };
     var oakSpots = [];
     var totalOaks = isMobile ? 34 : 52;
     for (var oi = 0; oi < totalOaks; oi++) {
-      var ang = (oi / totalOaks) * Math.PI * 2 + (rng() - 0.5) * 0.08;
-      var rad = 36.5 + rng() * 11.2;
-      var ox = Math.cos(ang) * rad, oz = Math.sin(ang) * rad;
-      /* Keep entrance spawn sightline clear behind z > 32, |x| < 7.5 */
-      if (oz > 30 && Math.abs(ox) < 8.5) continue;
+      var pad = 6.0 + rng() * 10.0;
+      var rxMin = fbOak.xMin - pad, rxMax = fbOak.xMax + pad;
+      var rzMin = fbOak.zMin - pad, rzMax = fbOak.zMax + pad;
+      var rw = rxMax - rxMin, rd = rzMax - rzMin, rPerim = 2 * (rw + rd);
+      var sPos = ((oi / totalOaks) * rPerim + (rng() - 0.5) * 2.2 + rPerim) % rPerim;
+      var ox, oz;
+      if (sPos < rw) { ox = rxMin + sPos; oz = rzMin; }
+      else if (sPos < rw + rd) { ox = rxMax; oz = rzMin + (sPos - rw); }
+      else if (sPos < 2 * rw + rd) { ox = rxMax - (sPos - rw - rd); oz = rzMax; }
+      else { ox = rxMin; oz = rzMax - (sPos - 2 * rw - rd); }
+      /* Keep entrance spawn sightline clear behind the south fence */
+      if (oz > fbOak.zMax && Math.abs(ox) < 9.0) continue;
       oakSpots.push({ x: ox, z: oz, sc: 0.88 + rng() * 0.68, rot: rng() * Math.PI * 2, dark: rng() > 0.45 });
     }
-    var trunkInst = new THREE.InstancedMesh(oakStruct.trunkGeo, barkMat, oakSpots.length);
+    var trunkInst = track(new THREE.InstancedMesh(oakStruct.trunkGeo, barkMat, oakSpots.length));
     var oakL = oakSpots.filter(function (o) { return !o.dark; });
     var oakD = oakSpots.filter(function (o) { return o.dark; });
-    var leafInstL = new THREE.InstancedMesh(oakCanopyGeo, oakLeafMat, Math.max(1, oakL.length));
-    var leafInstD = new THREE.InstancedMesh(oakCanopyGeo, darkOakLeafMat, Math.max(1, oakD.length));
+    var leafInstL = track(new THREE.InstancedMesh(oakCanopyGeo, oakLeafMat, Math.max(1, oakL.length)));
+    var leafInstD = track(new THREE.InstancedMesh(oakCanopyGeo, darkOakLeafMat, Math.max(1, oakD.length)));
     trunkInst.castShadow = !isMobile;
 
     var dummy = new THREE.Object3D();
@@ -1413,6 +1560,7 @@
   function buildBenches(ctx) {
     var scene = ctx.scene, T = ctx.T, S = ctx.S, shared = ctx.shared;
     var LAYOUT = ctx.LAYOUT, track = ctx.track;
+    var aoCache = getContactAOCache(ctx);
     var ironMat = track(S.patchWetSurfaceMaterial(new THREE.MeshStandardMaterial({
       color: 0xffffff, map: T.ironPBR.map, normalMap: T.ironPBR.normalMap, roughness: 0.42, metalness: 0.80
     }), shared, 0.85));
@@ -1433,13 +1581,14 @@
     frameShape.lineTo(-0.34, 0);
     var legGeo = track(new THREE.ExtrudeGeometry(frameShape, { depth: 0.055, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 }));
     legGeo.translate(0, 0, -0.0275);
-    legGeo.rotateY(Math.PI / 2);
+    legGeo.rotateY(-Math.PI / 2);
 
     var slatGeo = track(new THREE.BoxGeometry(1.78, 0.036, 0.092));
 
     LAYOUT.benches.forEach(function (b) {
       var bg = new THREE.Group();
-      bg.position.set(b.x, S.getTerrainY(b.x, b.z, LAYOUT), b.z);
+      var by = S.getTerrainY(b.x, b.z, LAYOUT);
+      bg.position.set(b.x, by, b.z);
       bg.rotation.y = b.rotY;
       [-0.78, 0.78].forEach(function (lx) {
         var leg = new THREE.Mesh(legGeo, ironMat);
@@ -1459,13 +1608,14 @@
         bg.add(back);
       }
       scene.add(bg);
-      addContactAO(scene, b.x, b.z, 0, 1.25, 0.75, 0.56, T.contactAOTex, track);
+      addContactAO(scene, b.x, b.z, by, 1.25, 0.75, 0.56, T.contactAOTex, track, aoCache, b.rotY);
     });
   }
 
   function buildLanterns(ctx, lanternPts, coreMat, haloMat) {
     var scene = ctx.scene, T = ctx.T, S = ctx.S, shared = ctx.shared;
     var LAYOUT = ctx.LAYOUT, track = ctx.track;
+    var aoCache = getContactAOCache(ctx);
     var getY = function (x, z) { return S.getTerrainY(x, z, LAYOUT); };
 
     var ironMat = track(S.patchWetSurfaceMaterial(new THREE.MeshStandardMaterial({
@@ -1481,7 +1631,8 @@
 
     var lanterns = [];
     var lights = [];
-    var keyIndices = [0, 1, 2, 5, 10]; // Real dynamic PointLights at arch, gazebo & pond approach!
+    // Balanced dynamic PointLights covering south arch, pond approaches, flanks & north gazebo steps
+    var keyIndices = ctx.isMobile ? [1, 4, 8, 10, 11] : [1, 4, 7, 8, 10, 11];
 
     lanternPts.forEach(function (pt, i) {
       var lx = pt[0], lz = pt[2], ly = getY(lx, lz);
@@ -1501,14 +1652,15 @@
 
       lg.add(base, pole, hb, glass, cap, bulb, halo);
       scene.add(lg);
-      addContactAO(scene, lx, lz, ly, 0.56, 0.56, 0.50, T.contactAOTex, track);
+      addContactAO(scene, lx, lz, ly, 0.56, 0.56, 0.50, T.contactAOTex, track, aoCache);
       lanterns.push({ group: lg, bulb: bulb, halo: halo, phase: i * 1.37 });
 
       if (keyIndices.indexOf(i) !== -1) {
-        var pl = new THREE.PointLight(0xffb866, 1.25, 17, 1.6);
+        var baseInt = i === 1 ? 1.32 : (i === 8 ? 1.28 : 1.08);
+        var pl = new THREE.PointLight(0xffb866, baseInt, 19, 1.55);
         pl.position.set(lx, ly + 3.04, lz);
         scene.add(pl);
-        lights.push({ light: pl, base: i === 1 ? 1.55 : 1.05, phase: i * 1.9 });
+        lights.push({ light: pl, base: baseInt, phase: i * 1.9 });
       }
     });
     return { lanterns: lanterns, lights: lights };
@@ -1517,6 +1669,8 @@
   function buildFenceAndSignpost(ctx) {
     var scene = ctx.scene, T = ctx.T, S = ctx.S, shared = ctx.shared;
     var FENCE_POS = ctx.FENCE_POS, LAYOUT = ctx.LAYOUT, track = ctx.track;
+    var fb = ctx.FENCE_BOUNDS || LAYOUT.fence || { xMin: -FENCE_POS, xMax: FENCE_POS, zMin: -FENCE_POS, zMax: FENCE_POS };
+    var aoCache = getContactAOCache(ctx);
     var getY = function (x, z) { return S.getTerrainY(x, z, LAYOUT); };
 
     var stoneMat = track(S.patchWetSurfaceMaterial(new THREE.MeshStandardMaterial({
@@ -1531,20 +1685,23 @@
 
     var pierGeo = track(new THREE.BoxGeometry(0.68, 2.25, 0.68));
     var capGeo = track(new THREE.BoxGeometry(0.82, 0.16, 0.82));
-    var hedgeGeo = track(new THREE.BoxGeometry(8.5, 2.42, 1.24));
-    var hedgeCoreGeo = track(new THREE.BoxGeometry(8.4, 2.05, 0.72));
+    /* Unit-length geometries scaled dynamically per side segment length */
+    var hedgeGeo = track(new THREE.BoxGeometry(1.0, 2.42, 1.24));
+    var hedgeCoreGeo = track(new THREE.BoxGeometry(1.0, 2.05, 0.72));
+    var railGeo = track(new THREE.BoxGeometry(0.08, 0.08, 1.0));
     var hedgeCoreMat = track(new THREE.MeshStandardMaterial({ color: 0x182f1d, roughness: 0.96 }));
 
     var sides = [
-      { x1: -FENCE_POS, z1: -FENCE_POS, x2: FENCE_POS, z2: -FENCE_POS },
-      { x1: FENCE_POS, z1: -FENCE_POS, x2: FENCE_POS, z2: FENCE_POS },
-      { x1: FENCE_POS, z1: FENCE_POS, x2: -FENCE_POS, z2: FENCE_POS },
-      { x1: -FENCE_POS, z1: FENCE_POS, x2: -FENCE_POS, z2: -FENCE_POS }
+      { x1: fb.xMin, z1: fb.zMin, x2: fb.xMax, z2: fb.zMin },
+      { x1: fb.xMax, z1: fb.zMin, x2: fb.xMax, z2: fb.zMax },
+      { x1: fb.xMax, z1: fb.zMax, x2: fb.xMin, z2: fb.zMax },
+      { x1: fb.xMin, z1: fb.zMax, x2: fb.xMin, z2: fb.zMin }
     ];
     sides.forEach(function (sd) {
       var len = Math.hypot(sd.x2 - sd.x1, sd.z2 - sd.z1);
       var rot = Math.atan2(sd.x2 - sd.x1, sd.z2 - sd.z1);
-      var steps = Math.floor(len / 8.2);
+      var steps = Math.max(1, Math.round(len / 8.0));
+      var segLen = len / steps;
       for (var i = 0; i <= steps; i++) {
         var t = i / steps;
         var px = sd.x1 + (sd.x2 - sd.x1) * t;
@@ -1559,22 +1716,23 @@
           var mx = sd.x1 + (sd.x2 - sd.x1) * ((i + 0.5) / steps);
           var mz = sd.z1 + (sd.z2 - sd.z1) * ((i + 0.5) / steps);
           var mgy = getY(mx, mz);
-          var rail1 = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, 0.08, 8.2)), ironMat);
-          rail1.position.set(mx, mgy + 1.85, mz); rail1.rotation.y = rot;
+          var rail1 = new THREE.Mesh(railGeo, ironMat);
+          rail1.position.set(mx, mgy + 1.85, mz); rail1.rotation.y = rot; rail1.scale.z = segLen;
           var rail2 = rail1.clone(); rail2.position.y = mgy + 0.65;
           var hdgCore = new THREE.Mesh(hedgeCoreGeo, hedgeCoreMat);
-          hdgCore.position.set(mx, mgy + 1.05, mz); hdgCore.rotation.y = rot + Math.PI / 2;
+          hdgCore.position.set(mx, mgy + 1.05, mz); hdgCore.rotation.y = rot + Math.PI / 2; hdgCore.scale.x = segLen;
           var hdg = new THREE.Mesh(hedgeGeo, hedgeMat);
-          hdg.position.set(mx, mgy + 1.15, mz); hdg.rotation.y = rot + Math.PI / 2;
+          hdg.position.set(mx, mgy + 1.15, mz); hdg.rotation.y = rot + Math.PI / 2; hdg.scale.x = segLen + 0.24;
           scene.add(rail1, rail2, hdgCore, hdg);
         }
       }
     });
 
     /* Hanging Carved Wrought-Iron & Cedar Signpost ("A Garden Made of You / ফাতেমার জন্য") */
+    var sp = LAYOUT.signpost || { x: 5.2, z: 30.0, rotY: -0.32 };
     var sg = new THREE.Group();
-    sg.position.set(3.2, getY(3.2, 30.0), 30.0);
-    sg.rotation.y = -0.35;
+    sg.position.set(sp.x, getY(sp.x, sp.z), sp.z);
+    sg.rotation.y = sp.rotY;
     var post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.075, 0.10, 2.75, 8)), track(new THREE.MeshStandardMaterial({ map: T.woodPBR.map, roughness: 0.72 })));
     post.position.y = 1.375; post.castShadow = true;
     var arm = new THREE.Mesh(track(new THREE.BoxGeometry(1.45, 0.07, 0.07)), ironMat);
@@ -1589,7 +1747,7 @@
     var c2 = c1.clone(); c2.position.x = 1.17;
     sg.add(post, arm, board, c1, c2);
     scene.add(sg);
-    addContactAO(scene, 3.2, 30.0, getY(3.2, 30.0), 0.75, 0.75, 0.52, T.contactAOTex, track);
+    addContactAO(scene, sp.x, sp.z, getY(sp.x, sp.z), 0.75, 0.75, 0.52, T.contactAOTex, track, aoCache);
   }
 
   /* ------------------------------------------------------------------------
@@ -1597,7 +1755,11 @@
         Golden Pollen, Falling Petals, Rain Streaks, Golden Hour God-Rays)
      ------------------------------------------------------------------------ */
   function buildWildlifeAndFX(ctx) {
-    var scene = ctx.scene, T = ctx.T, shared = ctx.shared;
+    var scene = ctx.scene, T = ctx.T, S = ctx.S, shared = ctx.shared;
+    var LAYOUT = ctx.LAYOUT;
+    var fb = ctx.FENCE_BOUNDS || (LAYOUT && LAYOUT.fence) || { xMin: -ctx.FENCE_POS, xMax: ctx.FENCE_POS, zMin: -ctx.FENCE_POS, zMax: ctx.FENCE_POS };
+    var wb = ctx.WORLD_BOUNDS || (LAYOUT && LAYOUT.worldBounds) || { xMin: fb.xMin + 2, xMax: fb.xMax - 2, zMin: fb.zMin + 2, zMax: fb.zMax - 2 };
+    var getWalkY = function (x, z) { return S && S.getWalkableY ? S.getWalkableY(x, z, LAYOUT) : 0; };
     var track = ctx.track, isMobile = ctx.isMobile, moodCur = ctx.moodCur;
     var rng = T.createRng(91243);
 
@@ -1605,15 +1767,19 @@
     var wingGeo = track(new THREE.PlaneGeometry(0.18, 0.16));
     wingGeo.translate(0.09, 0, 0);
     var bColors = [0xffbcd4, 0xfff2e8, 0xffd278, 0xcab0f5, 0xf896b8];
+    var bMats = bColors.map(function (col) {
+      return track(new THREE.MeshBasicMaterial({ map: T.butterflyWingTex, color: col, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide }));
+    });
     var butterflies = [];
     for (var i = 0; i < (isMobile ? 12 : 18); i++) {
       var bg = new THREE.Group();
-      var bm = track(new THREE.MeshBasicMaterial({ map: T.butterflyWingTex, color: bColors[i % bColors.length], transparent: true, alphaTest: 0.25, side: THREE.DoubleSide }));
+      var bm = bMats[i % bMats.length];
       var lw = new THREE.Mesh(wingGeo, bm); lw.scale.x = -1;
       var rw = new THREE.Mesh(wingGeo, bm);
       bg.add(lw, rw);
-      var bx = (rng() - 0.5) * 34, bz = (rng() - 0.5) * 34;
-      bg.position.set(bx, 1.4 + rng() * 1.4, bz);
+      var bx = (wb.xMin + 2.0) + rng() * (wb.xMax - wb.xMin - 4.0);
+      var bz = (wb.zMin + 2.0) + rng() * (wb.zMax - wb.zMin - 4.0);
+      bg.position.set(bx, Math.max(getWalkY(bx, bz) + 0.85, 1.4 + rng() * 1.4), bz);
       scene.add(bg);
       butterflies.push({ group: bg, lw: lw, rw: rw, x: bx, z: bz, y: bg.position.y, ang: rng() * Math.PI * 2, spd: 0.9 + rng() * 0.8, ph: rng() * 10, scatterBoost: 0 });
     }
@@ -1623,9 +1789,13 @@
     var dBodyGeo = track(new THREE.CylinderGeometry(0.012, 0.008, 0.26, 4)); dBodyGeo.rotateX(Math.PI / 2);
     var dWingGeo = track(new THREE.PlaneGeometry(0.24, 0.04)); dWingGeo.translate(0.12, 0, 0);
     var dWingMat = track(new THREE.MeshBasicMaterial({ color: 0xbff6ff, transparent: true, opacity: 0.56, side: THREE.DoubleSide }));
+    var dBodyMats = [
+      track(new THREE.MeshStandardMaterial({ color: 0x22b5b8, metalness: 0.85, roughness: 0.22 })),
+      track(new THREE.MeshStandardMaterial({ color: 0x3b86e6, metalness: 0.85, roughness: 0.22 }))
+    ];
     for (var di = 0; di < (isMobile ? 4 : 6); di++) {
       var dg = new THREE.Group();
-      var db = new THREE.Mesh(dBodyGeo, track(new THREE.MeshStandardMaterial({ color: di % 2 === 0 ? 0x22b5b8 : 0x3b86e6, metalness: 0.85, roughness: 0.22 })));
+      var db = new THREE.Mesh(dBodyGeo, dBodyMats[di % 2]);
       var dlw = new THREE.Mesh(dWingGeo, dWingMat); dlw.scale.x = -1;
       var drw = new THREE.Mesh(dWingGeo, dWingMat);
       dg.add(db, dlw, drw);
@@ -1650,9 +1820,11 @@
     var ffPos = new Float32Array(ffCount * 3);
     var ffPhase = new Float32Array(ffCount);
     for (var fi = 0; fi < ffCount; fi++) {
-      ffPos[fi * 3] = (rng() - 0.5) * 44;
-      ffPos[fi * 3 + 1] = 0.6 + rng() * 3.8;
-      ffPos[fi * 3 + 2] = (rng() - 0.5) * 48;
+      var ffx = (wb.xMin + 1.5) + rng() * (wb.xMax - wb.xMin - 3.0);
+      var ffz = (wb.zMin + 1.5) + rng() * (wb.zMax - wb.zMin - 3.0);
+      ffPos[fi * 3] = ffx;
+      ffPos[fi * 3 + 1] = Math.max(0.0, getWalkY(ffx, ffz)) + 0.6 + rng() * 3.8;
+      ffPos[fi * 3 + 2] = ffz;
       ffPhase[fi] = rng() * Math.PI * 2;
     }
     var ffGeo = track(new THREE.BufferGeometry());
@@ -1679,7 +1851,7 @@
         "void main() {",
         "  float d = length(gl_PointCoord - 0.5);",
         "  if (d > 0.5) discard;",
-        "  float a = smoothstep(0.5, 0.02, d) * vGlow * uAlpha;",
+        "  float a = (1.0 - smoothstep(0.02, 0.5, d)) * vGlow * uAlpha;",
         "  gl_FragColor = vec4(mix(vec3(1.0, 0.86, 0.42), vec3(1.0, 0.98, 0.80), 1.0 - d), a * 1.25);",
         "}"
       ].join("\n")
@@ -1691,11 +1863,13 @@
     var petalCount = isMobile ? 42 : 76;
     var petalGeo = track(new THREE.PlaneGeometry(0.14, 0.14));
     var petalMat = track(new THREE.MeshBasicMaterial({ map: T.petalTex, transparent: true, alphaTest: 0.15, side: THREE.DoubleSide, depthWrite: false }));
-    var petalInst = new THREE.InstancedMesh(petalGeo, petalMat, petalCount);
+    var petalInst = track(new THREE.InstancedMesh(petalGeo, petalMat, petalCount));
     var petalData = [];
     for (var pi = 0; pi < petalCount; pi++) {
       petalData.push({
-        x: (rng() - 0.5) * 34, y: 0.6 + rng() * 9.5, z: (rng() - 0.5) * 40,
+        x: (wb.xMin + 1.0) + rng() * (wb.xMax - wb.xMin - 2.0),
+        y: 0.6 + rng() * 9.5,
+        z: (wb.zMin + 1.0) + rng() * (wb.zMax - wb.zMin - 2.0),
         vy: 0.42 + rng() * 0.45, ph: rng() * Math.PI * 2, spin: 0.8 + rng() * 1.4,
         col: pi % 3 === 0 ? 0xffc6db : pi % 3 === 1 ? 0xffe4ee : 0xf4a8c8
       });
@@ -1709,7 +1883,9 @@
     var rainN = isMobile ? 420 : 820;
     var rArr = new Float32Array(rainN * 6);
     for (var ri = 0; ri < rainN; ri++) {
-      var rx = (rng() - 0.5) * 52, ry = rng() * 18, rz = (rng() - 0.5) * 52;
+      var rx = fb.xMin + rng() * (fb.xMax - fb.xMin);
+      var ry = rng() * 18;
+      var rz = fb.zMin + rng() * (fb.zMax - fb.zMin);
       rArr[ri * 6] = rx; rArr[ri * 6 + 1] = ry; rArr[ri * 6 + 2] = rz;
       rArr[ri * 6 + 3] = rx - 0.16; rArr[ri * 6 + 4] = ry - 0.82; rArr[ri * 6 + 5] = rz;
     }

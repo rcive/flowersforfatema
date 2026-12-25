@@ -3,7 +3,7 @@
    - EN | বাংলা Letter Toggle with crisp Noto Serif Bengali typography
    - Two-Way Wish Delivery (GitHub Pages Share/Copy + Netlify Forms fallback)
    - Synced Lyrics Bar tied to window.__gardenSong (with Shift+L logger)
-   - Safe DOM lookup inside init() so script placement never breaks anything
+   - Safe DOM lookup inside init() + Scene lifecycle & replay cleanup
    ========================================================================== */
 
 (function () {
@@ -67,10 +67,23 @@
   const LYRIC_PREF_KEY = "garden_v3_lyrics_on_v1";
   const WISH_STORAGE_KEY = "garden_made_of_you_wishes_v1";
 
-  const prefersReducedMotion =
-    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotionQuery =
+    window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const isReducedMotion = () => Boolean(reducedMotionQuery && reducedMotionQuery.matches);
 
   const $ = (sel, root = document) => root.querySelector(sel);
+
+  function getEventSceneNum(detail, key) {
+    if (!detail || typeof detail !== "object") return NaN;
+    const raw =
+      detail[key] !== undefined && detail[key] !== null
+        ? detail[key]
+        : key === "scene"
+        ? detail.to
+        : undefined;
+    const num = Number(raw);
+    return Number.isFinite(num) ? num : NaN;
+  }
 
   let currentLang = V3_CONFIG.defaultLang;
   try {
@@ -113,6 +126,12 @@
     let bnCursor = null;
     let bnTextNode = null;
     let wasOpen = false;
+    let langFadeTimer = null;
+    let expectedWhisperKey = "whisperClosed";
+    let settingWhisper = false;
+    let cardObs = null;
+    let whisperObs = null;
+    let sceneEventsBound = false;
 
     function getPack(lang) {
       return lang === "bn" ? LETTER_BN : LETTER_EN;
@@ -126,27 +145,53 @@
       return card.classList.contains("is-open") || card.classList.contains("is-visible");
     }
 
+    function clearLangFade() {
+      const hadTimer = langFadeTimer !== null;
+      if (langFadeTimer !== null) {
+        window.clearTimeout(langFadeTimer);
+        langFadeTimer = null;
+      }
+      if (card) card.classList.remove("v3-lang-fading");
+      return hadTimer;
+    }
+
     function stopBnTyping() {
-      window.clearTimeout(bnTypeTimer);
-      bnTypeTimer = null;
+      if (bnTypeTimer !== null) {
+        window.clearTimeout(bnTypeTimer);
+        bnTypeTimer = null;
+      }
       isBnTyping = false;
+      pIdx = 0;
+      cIdx = 0;
+      paraGraphemes = [];
+      bnTextNode = null;
       if (bnCursor && bnCursor.parentNode) {
         bnCursor.parentNode.removeChild(bnCursor);
       }
+      bnCursor = null;
     }
 
     function cancelV1Typewriter() {
       if (!skipBtn) return;
       internalSkip = true;
-      skipBtn.click();
-      internalSkip = false;
+      try {
+        skipBtn.click();
+      } finally {
+        internalSkip = false;
+      }
     }
 
     function setWhisper(key) {
+      expectedWhisperKey = key;
       if (!whisperEl) return;
       const pack = getPack(currentLang);
-      whisperEl.textContent = pack[key] || "";
-      whisperEl.classList.toggle("v3-whisper-bn", currentLang === "bn");
+      settingWhisper = true;
+      try {
+        whisperEl.textContent = pack[key] || "";
+        whisperEl.classList.toggle("v3-whisper-bn", currentLang === "bn");
+      } finally {
+        settingWhisper = false;
+      }
     }
 
     function syncToggleButtons() {
@@ -187,11 +232,19 @@
     }
 
     function startBnTypewriter() {
-      cancelV1Typewriter();
+      clearLangFade();
       stopBnTyping();
+      if (bodyEl) bodyEl.style.display = "none";
+      try {
+        cancelV1Typewriter();
+        stopBnTyping();
+        if (bodyEl) bodyEl.innerHTML = "";
+      } finally {
+        if (bodyEl) bodyEl.style.display = "";
+      }
       applyMeta("bn");
 
-      if (prefersReducedMotion || !bodyEl) {
+      if (isReducedMotion() || !bodyEl) {
         renderInstant("bn");
         return;
       }
@@ -212,7 +265,10 @@
       setWhisper("whisperTyping");
 
       const step = () => {
-        if (!isBnTyping) return;
+        if (!isBnTyping || currentLang !== "bn" || !isLetterOpen()) {
+          stopBnTyping();
+          return;
+        }
         const paras = LETTER_BN.paragraphs;
         if (pIdx >= paras.length) {
           stopBnTyping();
@@ -220,7 +276,14 @@
           if (signoffEl) signoffEl.classList.add("is-visible");
           setWhisper("whisperDone");
           if (scrollEl) {
-            scrollEl.scrollTo({ top: scrollEl.scrollHeight, behavior: "smooth" });
+            if (typeof scrollEl.scrollTo === "function") {
+              scrollEl.scrollTo({
+                top: scrollEl.scrollHeight,
+                behavior: isReducedMotion() ? "auto" : "smooth"
+              });
+            } else {
+              scrollEl.scrollTop = scrollEl.scrollHeight;
+            }
           }
           return;
         }
@@ -236,7 +299,7 @@
         }
 
         const ch = paraGraphemes[cIdx] || "";
-        bnTextNode.data += ch;
+        if (bnTextNode) bnTextNode.data += ch;
         cIdx += 1;
 
         if (scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 6) {
@@ -271,6 +334,9 @@
       syncToggleButtons();
       LyricsBar.refresh();
 
+      clearLangFade();
+      stopBnTyping();
+
       if (!isLetterOpen()) {
         applyMeta(currentLang);
         setWhisper("whisperClosed");
@@ -278,14 +344,77 @@
       }
 
       cancelV1Typewriter();
-      if (card && !prefersReducedMotion) {
+      if (card && !isReducedMotion()) {
         card.classList.add("v3-lang-fading");
-        window.setTimeout(() => {
-          renderInstant(currentLang);
+        langFadeTimer = window.setTimeout(() => {
+          langFadeTimer = null;
           card.classList.remove("v3-lang-fading");
+          if (isLetterOpen()) {
+            renderInstant(currentLang);
+          } else {
+            applyMeta(currentLang);
+            setWhisper("whisperClosed");
+          }
         }, 165);
       } else {
         renderInstant(currentLang);
+      }
+    }
+
+    function onSceneExit(e) {
+      const detail = (e && e.detail) || {};
+      const leavingScene = getEventSceneNum(detail, "scene");
+      const fromScene = getEventSceneNum(detail, "from");
+      if (leavingScene !== 4 && fromScene !== 4 && !detail.isReplay) return;
+
+      const hadFade = clearLangFade();
+      if (detail.isReplay) {
+        stopBnTyping();
+        wasOpen = isLetterOpen();
+        applyMeta(currentLang);
+        if (!wasOpen) setWhisper("whisperClosed");
+        return;
+      }
+
+      if (isBnTyping) {
+        renderInstant("bn");
+        wasOpen = isLetterOpen();
+        return;
+      }
+
+      if (!isLetterOpen()) {
+        stopBnTyping();
+        wasOpen = false;
+        applyMeta(currentLang);
+        setWhisper("whisperClosed");
+        return;
+      }
+
+      if (hadFade) {
+        renderInstant(currentLang);
+        wasOpen = isLetterOpen();
+      }
+    }
+
+    function onSceneReplay() {
+      clearLangFade();
+      stopBnTyping();
+      wasOpen = isLetterOpen();
+      applyMeta(currentLang);
+      if (!wasOpen) setWhisper("whisperClosed");
+    }
+
+    function onSceneEnter(e) {
+      const detail = (e && e.detail) || {};
+      const targetScene = getEventSceneNum(detail, "scene");
+      if (targetScene !== 4) return;
+
+      clearLangFade();
+      wasOpen = isLetterOpen();
+      applyMeta(currentLang);
+      if (!wasOpen) {
+        stopBnTyping();
+        setWhisper("whisperClosed");
       }
     }
 
@@ -334,7 +463,8 @@
       }
 
       wasOpen = isLetterOpen();
-      const obs = new MutationObserver(() => {
+      if (cardObs) cardObs.disconnect();
+      cardObs = new MutationObserver(() => {
         const isOpen = isLetterOpen();
         if (isOpen === wasOpen) return;
         wasOpen = isOpen;
@@ -343,16 +473,50 @@
           if (currentLang === "bn") {
             startBnTypewriter();
           } else {
+            clearLangFade();
             applyMeta("en");
             if (whisperEl) whisperEl.classList.remove("v3-whisper-bn");
           }
         } else {
+          clearLangFade();
           stopBnTyping();
           applyMeta(currentLang);
           setWhisper("whisperClosed");
         }
       });
-      obs.observe(card, { attributes: true, attributeFilter: ["aria-hidden", "class"] });
+      cardObs.observe(card, { attributes: true, attributeFilter: ["aria-hidden", "class"] });
+
+      if (whisperEl) {
+        const enWhispers = new Set([
+          LETTER_EN.whisperClosed,
+          LETTER_EN.whisperTyping,
+          LETTER_EN.whisperDone
+        ]);
+        if (whisperObs) whisperObs.disconnect();
+        whisperObs = new MutationObserver(() => {
+          if (settingWhisper || currentLang !== "bn") return;
+          const currentText = (whisperEl.textContent || "").trim();
+          if (enWhispers.has(currentText)) {
+            const key =
+              currentText === LETTER_EN.whisperTyping
+                ? "whisperTyping"
+                : currentText === LETTER_EN.whisperDone
+                ? "whisperDone"
+                : currentText === LETTER_EN.whisperClosed
+                ? "whisperClosed"
+                : expectedWhisperKey || "whisperClosed";
+            setWhisper(key);
+          }
+        });
+        whisperObs.observe(whisperEl, { childList: true, characterData: true, subtree: true });
+      }
+
+      if (!sceneEventsBound) {
+        sceneEventsBound = true;
+        document.addEventListener("scene:exit", onSceneExit);
+        document.addEventListener("scene:enter", onSceneEnter);
+        document.addEventListener("scene:replay", onSceneReplay);
+      }
 
       if (wasOpen) {
         renderInstant(currentLang);
@@ -381,14 +545,38 @@
     let lastWish = "";
     let lastSentText = "";
     let lastSentAt = 0;
+    let copyResetTimer = null;
+    let deliverySeq = 0;
+    let sceneEventsBound = false;
+
+    function clearCopyResetTimer() {
+      if (copyResetTimer !== null) {
+        window.clearTimeout(copyResetTimer);
+        copyResetTimer = null;
+      }
+    }
+
+    function resetCopyBtn() {
+      clearCopyResetTimer();
+      if (!copyBtn) return;
+      copyBtn.classList.remove("is-done");
+      const label = copyBtn.querySelector("span");
+      if (label) label.textContent = "Copy";
+    }
 
     function loadLastSavedWish() {
+      lastWish = "";
       try {
         const raw = window.localStorage.getItem(WISH_STORAGE_KEY);
         const list = raw ? JSON.parse(raw) : [];
         if (Array.isArray(list) && list.length > 0) {
-          const item = String(list[list.length - 1] || "").trim();
-          if (item) lastWish = item;
+          for (let i = list.length - 1; i >= 0; i--) {
+            const item = String(list[i] || "").trim();
+            if (item) {
+              lastWish = item;
+              break;
+            }
+          }
         }
       } catch (_) {}
     }
@@ -412,8 +600,9 @@
       );
     }
 
-    async function postToNetlify(wishText) {
+    async function postToNetlify(wishText, seq) {
       if (isStaticNoFormHost()) {
+        if (seq !== deliverySeq) return;
         revealMetaRow(`Saved in your sky — tap Send to ${V3_CONFIG.senderName} or Copy below`);
         return;
       }
@@ -432,12 +621,14 @@
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: payload.toString()
         });
+        if (seq !== deliverySeq) return;
         if (res.ok) {
           revealMetaRow(`Delivered quietly to ${V3_CONFIG.senderName}'s inbox`);
         } else {
           revealMetaRow(`Saved in your sky — tap below to send to ${V3_CONFIG.senderName}`);
         }
       } catch (_) {
+        if (seq !== deliverySeq) return;
         revealMetaRow(`Saved in your sky — tap below to send to ${V3_CONFIG.senderName}`);
       }
     }
@@ -450,12 +641,14 @@
       lastSentText = clean;
       lastSentAt = now;
       lastWish = clean;
+      deliverySeq += 1;
+      const mySeq = deliverySeq;
       revealMetaRow(
         isStaticNoFormHost()
           ? `Saved in your sky — tap Send to ${V3_CONFIG.senderName} or Copy below`
           : "Sending wish quietly..."
       );
-      postToNetlify(clean);
+      postToNetlify(clean, mySeq);
     }
 
     function fallbackCopy(text) {
@@ -466,30 +659,44 @@
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
+      let ok = false;
       try {
-        document.execCommand("copy");
-      } catch (_) {}
-      document.body.removeChild(ta);
+        ok = Boolean(document.execCommand("copy"));
+      } catch (_) {
+        ok = false;
+      } finally {
+        document.body.removeChild(ta);
+      }
+      return ok;
     }
 
     async function copyWish() {
       if (!lastWish || !copyBtn) return;
       const text = `"${lastWish}" — sent from A Garden Made of You`;
+      let copied = false;
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(text);
+          copied = true;
         } else {
-          fallbackCopy(text);
+          copied = fallbackCopy(text);
         }
       } catch (_) {
-        fallbackCopy(text);
+        copied = fallbackCopy(text);
       }
-      copyBtn.classList.add("is-done");
+      if (!copyBtn) return;
       const label = copyBtn.querySelector("span");
-      if (label) label.textContent = "Copied";
-      window.setTimeout(() => {
+      if (copied) {
+        copyBtn.classList.add("is-done");
+        if (label) label.textContent = "Copied";
+      } else {
         copyBtn.classList.remove("is-done");
-        if (label) label.textContent = "Copy";
+        if (label) label.textContent = "Copy failed";
+      }
+      clearCopyResetTimer();
+      copyResetTimer = window.setTimeout(() => {
+        copyResetTimer = null;
+        resetCopyBtn();
       }, 1700);
     }
 
@@ -508,6 +715,31 @@
         }
       }
       copyWish();
+    }
+
+    function onSceneExit(e) {
+      const detail = (e && e.detail) || {};
+      const leavingScene = getEventSceneNum(detail, "scene");
+      const fromScene = getEventSceneNum(detail, "from");
+      if (leavingScene === 6 || fromScene === 6 || detail.isReplay) {
+        resetCopyBtn();
+      }
+    }
+
+    function onSceneReplay() {
+      deliverySeq += 1;
+      lastSentText = "";
+      lastSentAt = 0;
+      resetCopyBtn();
+      loadLastSavedWish();
+      if (metaRow) {
+        metaRow.hidden = !lastWish;
+        if (lastWish) {
+          setDeliveryNote(`Ready to send your latest wish to ${V3_CONFIG.senderName}`);
+        } else {
+          setDeliveryNote("");
+        }
+      }
     }
 
     function init() {
@@ -581,6 +813,12 @@
         },
         true
       );
+
+      if (!sceneEventsBound) {
+        sceneEventsBound = true;
+        document.addEventListener("scene:exit", onSceneExit);
+        document.addEventListener("scene:replay", onSceneReplay);
+      }
     }
 
     return { init };
@@ -594,9 +832,14 @@
     let barEl = null;
     let textEl = null;
     let ccBtn = null;
-    let bound = false;
+    let boundSong = null;
+    let songHandlers = null;
     let lastIdx = -1;
+    let swapGen = 0;
     let swapTimer = null;
+    let pollTimer = null;
+    let keydownBound = false;
+    let eventsBound = false;
     let enabled = true;
     const markedLog = [];
 
@@ -605,8 +848,43 @@
       if (saved === "0") enabled = false;
     } catch (_) {}
 
+    function isSongActivelyPlaying(song) {
+      if (document.hidden || !song || song.paused || song.ended || song.error) return false;
+      const ae = window.AudioEngine;
+      if (ae) {
+        if (typeof ae.isPlaying === "function" && !ae.isPlaying()) return false;
+        if (typeof ae.isUsingFallback === "function" && ae.isUsingFallback()) return false;
+        if (typeof ae.isSongFailed === "function" && ae.isSongFailed()) return false;
+      }
+      return true;
+    }
+
+    function clearSwapTimer() {
+      swapGen += 1;
+      if (swapTimer !== null) {
+        window.clearTimeout(swapTimer);
+        swapTimer = null;
+      }
+    }
+
+    function clearPollTimer() {
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function hideBar() {
+      clearSwapTimer();
+      lastIdx = -1;
+      if (barEl) {
+        barEl.classList.remove("is-swapping");
+        barEl.classList.remove("is-visible");
+      }
+    }
+
     function findActiveIndex(sec) {
-      if (!sorted.length) return -1;
+      if (!sorted.length || !Number.isFinite(sec)) return -1;
       for (let i = sorted.length - 1; i >= 0; i--) {
         const entry = sorted[i];
         if (sec >= entry.time) {
@@ -619,33 +897,49 @@
     }
 
     function setLine(idx) {
+      clearSwapTimer();
       if (!barEl || !textEl) return;
-      if (idx < 0 || !enabled) {
-        barEl.classList.remove("is-visible");
-        lastIdx = idx;
+      const songNow = window.__gardenSong;
+      if (idx < 0 || !enabled || !isSongActivelyPlaying(songNow)) {
+        hideBar();
         return;
       }
 
       const entry = sorted[idx];
-      const useBn = currentLang === "bn" && Boolean(entry.bn);
+      const expectedLang = currentLang;
+      const useBn = expectedLang === "bn" && Boolean(entry.bn);
       const line = useBn ? entry.bn : entry.text;
       if (!line) {
-        barEl.classList.remove("is-visible");
-        lastIdx = idx;
+        hideBar();
         return;
       }
 
       const applyText = () => {
+        if (!barEl || !textEl) return;
         barEl.classList.toggle("v3-is-bn", useBn);
         textEl.textContent = line;
         barEl.classList.remove("is-swapping");
         barEl.classList.add("is-visible");
       };
 
-      if (barEl.classList.contains("is-visible") && lastIdx !== idx && !prefersReducedMotion) {
+      if (barEl.classList.contains("is-visible") && lastIdx !== idx && !isReducedMotion()) {
+        const mySwapGen = swapGen;
         barEl.classList.add("is-swapping");
-        window.clearTimeout(swapTimer);
-        swapTimer = window.setTimeout(applyText, 200);
+        swapTimer = window.setTimeout(() => {
+          swapTimer = null;
+          const song = window.__gardenSong;
+          if (
+            mySwapGen !== swapGen ||
+            !enabled ||
+            expectedLang !== currentLang ||
+            !isSongActivelyPlaying(song) ||
+            findActiveIndex(song.currentTime || 0) !== idx
+          ) {
+            hideBar();
+            return;
+          }
+          applyText();
+        }, 200);
       } else {
         applyText();
       }
@@ -654,18 +948,19 @@
 
     function update() {
       const song = window.__gardenSong;
-      if (!sorted.length || !enabled || !song || song.paused) {
-        if (barEl) barEl.classList.remove("is-visible");
+      if (!sorted.length || !enabled || !isSongActivelyPlaying(song)) {
+        hideBar();
         return;
       }
       const idx = findActiveIndex(song.currentTime || 0);
-      if (idx !== lastIdx || (idx >= 0 && !barEl.classList.contains("is-visible"))) {
+      if (idx !== lastIdx || (idx >= 0 && barEl && !barEl.classList.contains("is-visible"))) {
         setLine(idx);
       }
     }
 
     function refresh() {
       if (!sorted.length) return;
+      tryBindSong();
       lastIdx = -2;
       update();
     }
@@ -693,27 +988,71 @@
       });
     }
 
+    function unbindSong() {
+      if (!boundSong || !songHandlers) return;
+      boundSong.removeEventListener("timeupdate", songHandlers.timeupdate);
+      boundSong.removeEventListener("seeked", songHandlers.seeked);
+      boundSong.removeEventListener("play", songHandlers.play);
+      boundSong.removeEventListener("pause", songHandlers.pause);
+      boundSong.removeEventListener("ended", songHandlers.ended);
+      boundSong.removeEventListener("error", songHandlers.error);
+      boundSong.removeEventListener("emptied", songHandlers.emptied);
+      boundSong = null;
+      songHandlers = null;
+    }
+
     function tryBindSong() {
-      if (bound || !window.__gardenSong) return false;
-      bound = true;
       const song = window.__gardenSong;
-      song.addEventListener("timeupdate", update);
-      song.addEventListener("seeked", refresh);
-      song.addEventListener("play", refresh);
-      song.addEventListener("pause", () => {
-        if (barEl) barEl.classList.remove("is-visible");
-      });
+      if (!song) return false;
+      if (boundSong === song) return true;
+      if (boundSong) unbindSong();
+
+      songHandlers = {
+        timeupdate: update,
+        seeked: refresh,
+        play: refresh,
+        pause: hideBar,
+        ended: hideBar,
+        error: hideBar,
+        emptied: hideBar
+      };
+
+      song.addEventListener("timeupdate", songHandlers.timeupdate);
+      song.addEventListener("seeked", songHandlers.seeked);
+      song.addEventListener("play", songHandlers.play);
+      song.addEventListener("pause", songHandlers.pause);
+      song.addEventListener("ended", songHandlers.ended);
+      song.addEventListener("error", songHandlers.error);
+      song.addEventListener("emptied", songHandlers.emptied);
+      boundSong = song;
       update();
       return true;
     }
 
+    function startPollingIfNeeded() {
+      const songReady = tryBindSong();
+      if (!songReady || !ccBtn) {
+        clearPollTimer();
+        let pollTries = 0;
+        const MAX_POLL_TRIES = 60;
+        pollTimer = window.setInterval(() => {
+          pollTries += 1;
+          injectVinylToggle();
+          const boundNow = tryBindSong();
+          if ((boundNow && ccBtn) || pollTries >= MAX_POLL_TRIES) {
+            clearPollTimer();
+          }
+        }, 700);
+      }
+    }
+
     function markTimestamp() {
       const song = window.__gardenSong;
-      if (!song) {
+      if (!song || !Number.isFinite(song.currentTime)) {
         console.info("Play song.mp3 first, then press Shift+L to mark each line.");
         return;
       }
-      const sec = Number((song.currentTime || 0).toFixed(1));
+      const sec = Number(song.currentTime.toFixed(1));
       const snippet = `{ time: ${sec}, text: "", bn: "" },`;
       markedLog.push(snippet);
       console.log(snippet);
@@ -722,30 +1061,78 @@
 
     function init() {
       window.__markLyric = markTimestamp;
-      window.addEventListener("keydown", (e) => {
-        if (e.target && e.target.matches("input, textarea")) return;
-        if (e.shiftKey && (e.key === "L" || e.key === "l")) {
-          markTimestamp();
-        }
-      });
+      if (!keydownBound) {
+        keydownBound = true;
+        window.addEventListener("keydown", (e) => {
+          const target = e.target;
+          if (
+            target &&
+            (target.isContentEditable ||
+              (typeof target.matches === "function" &&
+                target.matches("input, textarea, select, [contenteditable]")))
+          ) {
+            return;
+          }
+          if (e.shiftKey && (e.key === "L" || e.key === "l")) {
+            markTimestamp();
+          }
+        });
+      }
 
       if (!sorted.length) return;
 
-      barEl = document.createElement("div");
-      barEl.className = "v3-lyrics";
-      barEl.setAttribute("aria-live", "off");
-      textEl = document.createElement("span");
-      textEl.className = "v3-lyrics-text";
-      barEl.appendChild(textEl);
-      document.body.appendChild(barEl);
+      if (!barEl) {
+        barEl = document.createElement("div");
+        barEl.className = "v3-lyrics";
+        barEl.setAttribute("aria-live", "off");
+        textEl = document.createElement("span");
+        textEl.className = "v3-lyrics-text";
+        barEl.appendChild(textEl);
+        document.body.appendChild(barEl);
+      }
+
+      if (!eventsBound) {
+        eventsBound = true;
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) {
+            hideBar();
+          } else {
+            refresh();
+          }
+        });
+        document.addEventListener("garden:audio-state", (e) => {
+          const detail = (e && e.detail) || {};
+          tryBindSong();
+          if (!detail.isPlaying || detail.usingFallback || detail.songFailed) {
+            hideBar();
+          } else {
+            refresh();
+          }
+        });
+        document.addEventListener("scene:replay", () => {
+          hideBar();
+          refresh();
+        });
+        document.addEventListener("scene:enter", () => {
+          refresh();
+        });
+        window.addEventListener("pagehide", (e) => {
+          clearPollTimer();
+          hideBar();
+          if (!e || !e.persisted) {
+            unbindSong();
+          }
+        });
+        window.addEventListener("pageshow", (e) => {
+          if (e && e.persisted) {
+            refresh();
+            startPollingIfNeeded();
+          }
+        });
+      }
 
       injectVinylToggle();
-      if (!tryBindSong()) {
-        const poll = window.setInterval(() => {
-          injectVinylToggle();
-          if (tryBindSong()) window.clearInterval(poll);
-        }, 700);
-      }
+      startPollingIfNeeded();
     }
 
     return { init, refresh };
